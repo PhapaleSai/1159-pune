@@ -154,10 +154,12 @@ export function drawGagInto (ctx, rect, env) {
     const breath = env.reduced ? 0 : Math.sin(ck * 1.7) * unit * 0.010
     const fidget = env.reduced ? 0 : Math.sin(ck * 2.6 + 1.1) * unit * 0.006
 
-    const cx = win.x + win.w * (0.44 + pose.leanIn * 0.14)
-    const by = win.y + unit * pose.bodyY + breath
-    const bodyW = win.w * 0.30
-    const bodyH = unit * 0.50
+    // Sized and placed off the SCREEN, not off an abstract unit: measured
+    // the old way his head was cropped off the top of the television.
+    const cx = win.x + win.w * (0.40 + pose.leanIn * 0.12)
+    const by = win.y + win.h * (0.50 + pose.bodyY * 0.28) + breath
+    const bodyW = win.w * 0.19
+    const bodyH = win.h * 0.25
     const lw = Math.max(1, unit * 0.012)
     // Bright yellow kurta with a dark embroidered placket. That garment is
     // what makes anyone who watches the show recognise the joke -- and it
@@ -222,15 +224,15 @@ export function drawGagInto (ctx, rect, env) {
     ctx.beginPath()
     ctx.moveTo(cx + bodyW * 0.44, by - bodyH * 0.08)
     ctx.quadraticCurveTo(
-      cx + bodyW * (0.95 + pose.armR * 0.5), by + bodyH * (0.04 - pose.armR * 0.30),
-      cx + bodyW * (1.25 + pose.armR * 0.9), by + bodyH * (0.14 - pose.armR * 0.46))
+      cx + bodyW * (0.82 + pose.armR * 0.30), by + bodyH * (0.04 - pose.armR * 0.26),
+      cx + bodyW * (1.05 + pose.armR * 0.55), by + bodyH * (0.14 - pose.armR * 0.40))
     ctx.moveTo(cx - bodyW * 0.44, by - bodyH * 0.08)
     ctx.quadraticCurveTo(cx - bodyW * 0.80, by + bodyH * 0.20,
       cx - bodyW * (0.70 + pose.armL * 0.6), by + bodyH * (0.46 - pose.armL * 0.8))
     ctx.stroke()
     ctx.fillStyle = SKIN
     ctx.beginPath()
-    ctx.arc(cx + bodyW * (1.25 + pose.armR * 0.9), by + bodyH * (0.14 - pose.armR * 0.46),
+    ctx.arc(cx + bodyW * (1.05 + pose.armR * 0.55), by + bodyH * (0.14 - pose.armR * 0.40),
       bodyW * 0.13, 0, Math.PI * 2)
     ctx.arc(cx - bodyW * (0.70 + pose.armL * 0.6), by + bodyH * (0.46 - pose.armL * 0.8),
       bodyW * 0.13, 0, Math.PI * 2)

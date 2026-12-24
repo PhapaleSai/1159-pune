@@ -2,6 +2,27 @@
 import { clamp01, lerp } from '../core/ease.js'
 import { seededAt } from '../core/rand.js'
 
+/**
+ * How big one spark is drawn.
+ *
+ * It has to come from the SPACING between samples, not from the size of the
+ * screen. The greeting is sampled every 3px on a fixed 1400px canvas and
+ * then stretched across 84% of the frame, so on a wide screen adjacent
+ * sparks land only a few pixels apart -- and a dot as wide as the gap is
+ * not writing, it is a lit blob. That is why it read on a phone and turned
+ * to mush on a laptop.
+ */
+export function sparkRadius (frameW, frameH, count, viewMin) {
+  if (!count) return 1
+  // Mean distance between neighbouring sparks. The 0.18 matters: the
+  // sparks are not scattered over the whole block of text, they sit on the
+  // letter STROKES, which are about a fifth of it. Measured against the
+  // whole block the gaps come out nearly three times too generous, which
+  // is how the words still merged after the first attempt at this.
+  const spacing = Math.sqrt((frameW * 0.84 * frameH * 0.42 * 0.18) / count)
+  return Math.max(1, Math.min(spacing * 0.32, viewMin * 0.0035))
+}
+
 export function drawFinale (ctx, env) {
   const fin = env.finaleState
   const f = env.finale
@@ -62,9 +83,13 @@ export function drawFinale (ctx, env) {
     ctx.fillRect(bx - fr, by - fr, fr * 2, fr * 2)
   }
 
-  // Smaller than it was: at the old size neighbouring strokes touched and
-  // the words became one lit shape.
-  const dot = Math.max(1.15, Math.min(w, h) * 0.0034)
+  // The spark size has to come from the SPACING between samples, not from
+  // the size of the screen. The text is sampled on a fixed 1400px canvas
+  // every 3px and then stretched across 84% of the frame, so on a wide
+  // screen adjacent sparks land ~4px apart -- and a 4px dot at 4px spacing
+  // is not writing, it is a lit blob. That is what was happening on a
+  // laptop while the phone looked fine.
+  const dot = sparkRadius(frame.w, frame.h, pts.length, Math.min(w, h))
 
   // A warm pool under the words, so they are lit rather than floating on
   // black. It comes up with them, and it is what makes the greeting read
@@ -116,11 +141,11 @@ export function drawFinale (ctx, env) {
       // the bloom: wide, faint, warm
       ctx.fillStyle = `rgba(255,170,88,${0.042 * twinkle * (0.3 + 0.7 * u)})`
       ctx.beginPath()
-      ctx.arc(fx + driftX, fy + driftY, r * 2.7, 0, Math.PI * 2)
+      ctx.arc(fx + driftX, fy + driftY, r * 2.0, 0, Math.PI * 2)
       ctx.fill()
       ctx.fillStyle = `rgba(255,208,132,${0.075 * twinkle * (0.3 + 0.7 * u)})`
       ctx.beginPath()
-      ctx.arc(fx + driftX, fy + driftY, r * 1.55, 0, Math.PI * 2)
+      ctx.arc(fx + driftX, fy + driftY, r * 1.25, 0, Math.PI * 2)
       ctx.fill()
     } else {
       ctx.fillStyle = settled

@@ -1,4 +1,4 @@
-import { skyBursts } from '../src/layers/finaleLayer.js'
+import { skyBursts, sparkRadius } from '../src/layers/finaleLayer.js'
 import { test, expect } from 'vitest'
 import { createFinale, emberAt, sampleTextPoints, ASSEMBLE_S, HOLD_S, FADE_S } from '../src/finale.js'
 import { sleeperAt } from '../src/layers/prologue.js'
@@ -109,4 +109,20 @@ test('it arrives from out over the city, below and to the side', () => {
   expect(start.y).toBeGreaterThan(landedY())
   expect(start.x).toBeGreaterThan(emberAt(1).x)
   function landedY () { return emberAt(1).y }
+})
+
+test('spark size is governed by their spacing, not by the screen', () => {
+  // On a laptop the greeting turned to mush while the phone looked fine,
+  // because the dot grew with the viewport while the gap between sparks
+  // did not. Past the point where they would touch, the dot stops growing.
+  const phone = sparkRadius(840, 442, 1250, 840)
+  const laptop = sparkRadius(2560, 1347, 1750, 1280)
+  expect(laptop).toBeGreaterThan(phone)          // still scales up some
+  expect(laptop).toBeLessThan(phone * 3)         // but nothing like linearly
+  // at every size a spark stays well inside the gap it has to live in,
+  // so the strokes read as strokes rather than merging
+  for (const [fw, fh, n] of [[840, 442, 1250], [1800, 947, 1750], [2560, 1347, 1750], [3840, 2021, 1750]]) {
+    const spacing = Math.sqrt((fw * 0.84 * fh * 0.42 * 0.18) / n)
+    expect(sparkRadius(fw, fh, n, Math.min(fw, fh)) * 2).toBeLessThan(spacing)
+  }
 })
