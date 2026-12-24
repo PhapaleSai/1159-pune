@@ -43,13 +43,19 @@ export const EVENTS = [
 
 const PIANO_PHRASE = [392.00, 440.00, 523.25, 587.33, 659.25]  // the only melody
 
-export function createAudio ({ AudioCtor = (typeof window !== 'undefined' ? (window.AudioContext || window.webkitAudioContext) : null), store = (typeof localStorage !== 'undefined' ? localStorage : null) } = {}) {
+/** Reading the localStorage getter itself throws when storage is denied, so
+ *  `typeof` is not enough protection. */
+function safeStore () {
+  try { return typeof localStorage !== 'undefined' ? localStorage : null } catch { return null }
+}
+
+export function createAudio ({ AudioCtor = (typeof window !== 'undefined' ? (window.AudioContext || window.webkitAudioContext) : null), store = safeStore() } = {}) {
   let ac = null
   let master = null
   let bed = null
   let bedFilter = null
   let started = false
-  let muted = store?.getItem(MUTE_KEY) === '1'
+  let muted = (() => { try { return store?.getItem(MUTE_KEY) === '1' } catch { return false } })()
   let prevT = 0
   const fired = new Set()
   const skipped = new Set()
@@ -145,13 +151,20 @@ export function createAudio ({ AudioCtor = (typeof window !== 'undefined' ? (win
       case 'cracker': {
         // crackers crackle; they do not boom. Irregular stuttering clusters.
         const wall = ev.id === 'crackers-wall'
-        const n = wall ? 14 : 3
+        const n = wall ? 4 : 3
+        const rounds = wall ? 9 : 1
         voice(() => {
-          for (let i = 0; i < n; i++) {
-            const dur = 0.03 + Math.random() * 0.05
-            const g = (wall ? 0.085 : 0.03) * (0.5 + Math.random() * 0.5)
-            noiseBurst(dur, 900 + Math.random() * 2400, g)
-            if (wall && i % 5 === 0) noiseBurst(0.09, 160, 0.07)   // a deeper one
+          for (let round = 0; round < rounds; round++) {
+            // spread over time: a wall of crackers, not fifty nodes in one frame
+            setTimeout(() => {
+              if (!ac || muted) return
+              for (let i = 0; i < n; i++) {
+                const dur = 0.03 + Math.random() * 0.05
+                const g = (wall ? 0.085 : 0.03) * (0.5 + Math.random() * 0.5)
+                noiseBurst(dur, 900 + Math.random() * 2400, g)
+              }
+              if (wall && round % 3 === 0) noiseBurst(0.09, 160, 0.07)  // a deeper one
+            }, round * 170 + Math.random() * 90)
           }
         })
         break
@@ -189,12 +202,20 @@ export function createAudio ({ AudioCtor = (typeof window !== 'undefined' ? (win
 
     setMute (v) {
       muted = !!v
-      store?.setItem?.(MUTE_KEY, muted ? '1' : '0')
+      try { store?.setItem?.(MUTE_KEY, muted ? '1' : '0') } catch { /* storage denied */ }
       if (master) master.gain.value = muted ? 0 : 1
     },
 
     update (t, jump = 0) {
-      if (!started || muted) { prevT = t; return }
+      if (!started || muted) {
+        // Still walk the timeline. Without this, un-muting at 23:58 would play
+        // the whole evening's sound in a single frame.
+        for (const ev of EVENTS) {
+          if (ev.t <= t && !fired.has(ev.id)) skipped.add(ev.id)
+        }
+        prevT = t
+        return
+      }
 
       if (bed) bed.gain.value = bedGain(t)
       if (bedFilter) bedFilter.frequency.value = 180 + 320 * clamp01(t)

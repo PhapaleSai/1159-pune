@@ -27,9 +27,9 @@ test('beats tile the whole film with no gap or overlap', () => {
 })
 
 test('jethalal beat spans the spec window', () => {
-  expect(beatAt(0.40).name).toBe('jethalal')
-  expect(beatAt(0.28).name).toBe('jethalal')
-  expect(beatAt(0.52).name).not.toBe('jethalal')
+  expect(beatAt(0.40).name).toBe('neighbour')
+  expect(beatAt(0.28).name).toBe('neighbour')
+  expect(beatAt(0.52).name).not.toBe('neighbour')
 })
 
 test('beatAt reports local progress within the beat', () => {

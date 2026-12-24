@@ -18,14 +18,14 @@ function burstCount (t) {
   return Math.min(MAX_BURSTS, 4 + Math.floor(20 * range(t, MIDNIGHT, 1)))
 }
 
-export function crackerBursts (t) {
+export function crackerBursts (t, frozen = false) {
   const n = burstCount(t)
   const midnight = t >= MIDNIGHT
   const out = []
   for (let i = 0; i < n; i++) {
     const phase = seededAt(i, 90)
     const speed = 1.6 + seededAt(i, 91) * 1.8
-    const age = ((t * 24 * speed + phase) % 1)
+    const age = frozen ? phase : ((t * 24 * speed + phase) % 1)
     out.push({
       x: seededAt(i, 92),
       // early ones sit low over the rooftops; midnight fills the sky above them
@@ -40,10 +40,11 @@ export function crackerBursts (t) {
   return out
 }
 
+/** The sparks themselves, up in the sky behind everything. */
 export function drawCrackers (ctx, env) {
   const { w, h, t, horizonY } = env
   ctx._layer?.('crackers')
-  const bursts = crackerBursts(t)
+  const bursts = crackerBursts(t, env.reduced)
   if (!bursts.length) return
 
   const budget = particleBudget(w)
@@ -71,17 +72,35 @@ export function drawCrackers (ctx, env) {
       ctx.lineTo(cx + Math.cos(a) * rr, cy + Math.sin(a) * rr)
     }
     ctx.stroke()
-
-    // the flash it throws onto everything below
-    const glowR = r * 2.6
-    const g = ctx.createRadialGradient(cx, cy, 0, cx, cy, glowR)
-    g.addColorStop(0, `rgba(255,228,170,${0.30 * alpha})`)
-    g.addColorStop(1, 'rgba(255,210,140,0)')
-    ctx.fillStyle = g
-    const gl = Math.max(0, cx - glowR)
-    const gr = Math.min(w, cx + glowR)
-    ctx.fillRect(gl, Math.max(0, cy - glowR), gr - gl, glowR * 2)
   }
   ctx.globalAlpha = 1
   void h
+}
+
+/** The light they throw onto the parapets and the wires. Drawn AFTER the city:
+ *  behind it, the glow is occluded by the very rooftops it should be lighting. */
+export function drawCrackerGlow (ctx, env) {
+  const { w, t, horizonY } = env
+  ctx._layer?.('crackers-glow')
+  const bursts = crackerBursts(t, env.reduced)
+  if (!bursts.length) return
+  const skyH = horizonY
+  ctx.save()
+  ctx.globalCompositeOperation = 'lighter'
+  for (const b of bursts) {
+    const life = Math.pow(1 - b.age, 2.4)
+    if (life < 0.02) continue
+    const cx = b.x * w
+    const cy = b.y * skyH
+    const r = skyH * 0.09 * b.scale * (0.35 + 0.65 * b.age)
+    const alpha = clamp01(life * (b.deep ? 0.85 : 0.7))
+    const glowR = r * 3.2
+    const g = ctx.createRadialGradient(cx, cy, 0, cx, cy, glowR)
+    g.addColorStop(0, `rgba(255,228,170,${0.26 * alpha})`)
+    g.addColorStop(1, 'rgba(255,210,140,0)')
+    ctx.fillStyle = g
+    ctx.fillRect(cx - glowR, cy - glowR, glowR * 2, glowR * 2)
+  }
+  ctx.restore()
+  ctx.globalAlpha = 1
 }

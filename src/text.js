@@ -21,7 +21,7 @@ export function countdownAt (t) {
 export const BEAT_DESCRIPTIONS = {
   arrival: 'Eleven at night in Pune. A dark room, and a window you can mostly see yourself in. A few lights are on across the street, and two hills sit on the horizon.',
   lighting: 'More windows come on, some tube-light white, some bulb-yellow. A winter haze begins to settle and the farther hill softens into it.',
-  jethalal: 'Across the street a television comes on, and someone settles in front of it, a little too close. A firework on their parapet refuses to light, then goes off all at once.',
+  neighbour: 'Across the street a television comes on, and someone settles in front of it, a little too close. A firework on their parapet refuses to light, then goes off all at once.',
   quiet: 'The street below glows sodium-yellow. Diwali string lights are still up on one parapet. Somewhere far off, the first crackers.',
   breath: 'Every window is lit now, every light soft with mist. Only the temple light on the near hill is still sharp.',
   countdown: 'The last ten seconds of the year, counting down across the glass.',

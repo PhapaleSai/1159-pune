@@ -42,8 +42,9 @@ export function createScroll ({ win = window } = {}) {
     read () {
       if (locked) return { t: 0, raw: 0, jump: 0 }
       const raw = rawNow()
-      const jump = Math.abs(raw - prevRaw)
+      const rawJump = Math.abs(raw - prevRaw)
       prevRaw = raw
+      const before = smoothed
 
       // move toward the scroll target, but never faster than the film runs
       const gap = raw - smoothed
@@ -54,7 +55,11 @@ export function createScroll ({ win = window } = {}) {
       smoothed += capped
       if (Math.abs(gap) < MAX_FORWARD * 0.5) smoothed = raw
 
-      return { t: clamp01(smoothed), raw, jump }
+      // `jump` describes the value the audio actually consumes. Reporting the
+      // raw scroll delta instead means the flag is true for one frame while t
+      // has barely moved, and false for every frame in which the thresholds
+      // are really crossed.
+      return { t: clamp01(smoothed), raw, jump: Math.abs(smoothed - before), rawJump }
     },
 
     release () {

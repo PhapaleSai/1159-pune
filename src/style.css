@@ -52,6 +52,9 @@ html, body {
   pointer-events: none;
 }
 
+/* the reason the text is DOM at all: it should be selectable */
+.final-wrap { pointer-events: auto; }
+
 .clock {
   position: absolute;
   left: max(1.1rem, env(safe-area-inset-left));
@@ -130,6 +133,10 @@ html, body {
   transition: opacity 0.9s ease;
 }
 .title--gone { opacity: 0; pointer-events: none; }
+/* `display: grid` above is an author rule and beats the UA's [hidden] rule, so
+   without this the card never actually leaves the page -- its buttons stay in
+   the tab order and in the accessibility tree for the rest of the film. */
+.title[hidden] { display: none; }
 
 .title__text {
   margin: 0;

@@ -69,22 +69,26 @@ export function anarState (t) {
   }
 }
 
-/** The TV flicker: slow and irregular, never a strobe. */
-const tvFlicker = (t) =>
-  0.82 + 0.18 * Math.sin(t * 140) * Math.sin(t * 53 + 1.1)
+/** The TV flicker: slow and irregular, never a strobe. Constant when motion
+ *  is reduced -- the room is simply lit. */
+export const tvGlowAt = (t, reduced) =>
+  reduced ? 0.9 : 0.82 + 0.18 * Math.sin(t * 140) * Math.sin(t * 53 + 1.1)
 
 export function drawJethalal (ctx, env) {
   const { t, w, p } = env
   if (t < ACT_START) return
-  ctx._layer?.('jethalal')
+  ctx._layer?.('neighbour')
 
   const win = windowRect(JETHALAL_WINDOW.building, JETHALAL_WINDOW.col, JETHALAL_WINDOW.row, env)
   const pose = poseAt(t)
   const anar = anarState(t)
 
   // --- the room floods that warm title-card yellow ---
-  const gutter = t > 0.45 && t < 0.49 ? 0.45 + 0.55 * Math.abs(Math.sin(t * 320)) : 1
-  const tvGlow = tvFlicker(t) * gutter
+  // With reduced motion the room is simply lit: no flicker, no guttering.
+  const gutter = env.reduced
+    ? 1
+    : (t > 0.45 && t < 0.49 ? 0.45 + 0.55 * Math.abs(Math.sin(t * 320)) : 1)
+  const tvGlow = tvGlowAt(t, env.reduced) * gutter
   ctx.save()
   ctx.beginPath()
   ctx.rect(win.x, win.y, win.w, win.h)
@@ -165,7 +169,8 @@ export function drawJethalal (ctx, env) {
     ctx.lineWidth = Math.max(0.8, w * 0.0014)
     for (let i = 0; i < 9; i++) {
       const spread = (i / 8 - 0.5) * win.w * 1.1
-      const up = win.h * (0.18 + 0.5 * anar.fizz) * (0.6 + 0.4 * Math.sin(i * 2.1 + t * 90))
+      const wobble = env.reduced ? 0.8 : 0.6 + 0.4 * Math.sin(i * 2.1 + t * 90)
+      const up = win.h * (0.18 + 0.5 * anar.fizz) * wobble
       ctx.beginPath()
       ctx.moveTo(ax + win.w * 0.07, ay - win.h * 0.10)
       ctx.quadraticCurveTo(ax + win.w * 0.07 + spread * 0.5, ay - win.h * 0.10 - up, ax + win.w * 0.07 + spread, ay - win.h * 0.02)

@@ -66,6 +66,8 @@ export function drawCity (ctx, env) {
   ctx._layer?.('city')
   const groundY = horizonY + h * 0.17
 
+  const glows = {}
+
   BUILDINGS.forEach((b, bi) => {
     const bx = b.x0 * w
     const bw = (b.x1 - b.x0) * w
@@ -124,16 +126,23 @@ export function drawCity (ctx, env) {
         const col = cool ? p.windowCool : p.windowWarm
         ctx.fillStyle = rgb(col)
         ctx.fillRect(wx, wy, winW, winH)
-        // halation, as a gradient rather than a shadowBlur -- no filters in the hot path
+        // Halation. One gradient per colour per frame, reused by translating
+        // the context: a gradient per lit window was ~50 allocations and 50
+        // shader builds every frame, which is what costs the old-phone target.
         const spread = Math.max(winW, winH) * 1.9
-        const g = ctx.createRadialGradient(wx + winW / 2, wy + winH / 2, 0, wx + winW / 2, wy + winH / 2, spread)
-        g.addColorStop(0, rgb(col, 0.30))
-        g.addColorStop(1, rgb(col, 0))
-        ctx.fillStyle = g
-        // clamp BOTH edges: an unclamped width paints off-canvas on the right
-        const gl = Math.max(0, wx + winW / 2 - spread)
-        const gr = Math.min(w, wx + winW / 2 + spread)
-        ctx.fillRect(gl, wy + winH / 2 - spread, gr - gl, spread * 2)
+        const key = cool ? 'cool' : 'warm'
+        if (!glows[key] || glows.spread !== spread) {
+          const g = ctx.createRadialGradient(0, 0, 0, 0, 0, spread)
+          g.addColorStop(0, rgb(col, 0.30))
+          g.addColorStop(1, rgb(col, 0))
+          glows[key] = g
+          glows.spread = spread
+        }
+        ctx.save()
+        ctx.translate(wx + winW / 2, wy + winH / 2)
+        ctx.fillStyle = glows[key]
+        ctx.fillRect(-spread, -spread, spread * 2, spread * 2)
+        ctx.restore()
       }
     }
 
@@ -150,9 +159,13 @@ export function drawCity (ctx, env) {
   drawWires(ctx, env)
 }
 
+/** The string lights' shimmer, and nothing else. Constant when motion is reduced. */
+export const shimmerAt = (i, t, reduced) =>
+  reduced ? 0.8 : 0.55 + 0.45 * Math.sin(i * 1.7 + t * 9)
+
 /** Diwali string lights, still up on one parapet. */
 function drawStringLights (ctx, env, groundY) {
-  const { w, h, p, t, horizonY } = env
+  const { w, h, p, t, horizonY, reduced } = env
   const b = BUILDINGS[2]
   const x0 = b.x0 * w + w * 0.01
   const x1 = b.x1 * w - w * 0.01
@@ -170,7 +183,8 @@ function drawStringLights (ctx, env, groundY) {
     const lx = lerp(x0, x1, u)
     const ly = y + Math.sin(Math.PI * u) * sag * 1.3
     const warm = i % 3 === 0 ? p.windowCool : p.templeLight
-    ctx.globalAlpha = clamp01(alpha * (0.55 + 0.45 * Math.sin(i * 1.7 + t * 9)))
+    const shimmer = shimmerAt(i, t, reduced)
+    ctx.globalAlpha = clamp01(alpha * shimmer)
     ctx.fillStyle = rgb(warm)
     ctx.fillRect(lx - w * 0.0022, ly - w * 0.0022, w * 0.0044, w * 0.0044)
   }

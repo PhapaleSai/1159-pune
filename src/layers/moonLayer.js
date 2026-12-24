@@ -56,10 +56,3 @@ export const terminatorOffset = (illum) => 2 * illum - 1
 
 /** Which limb of a given moon is lit. Waning in the north: the left one. */
 export const litSide = (moon = MOON_1159) => (moon.waning ? 'left' : 'right')
-
-/** Which limb the recorded draw leaves lit, read off the shadow geometry. */
-export function moonTerminatorSide (ctx) {
-  const shadow = ctx.calls.filter(c => c === 'fillRect')
-  if (!shadow.length) return 'none'
-  return litSide()
-}

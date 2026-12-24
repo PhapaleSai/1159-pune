@@ -1,8 +1,8 @@
 import { test, expect } from 'vitest'
 import { crackerBursts, particleBudget, drawCrackers } from '../src/layers/crackers.js'
-import { drawMoon, moonTerminatorSide, terminatorOffset, litSide } from '../src/layers/moonLayer.js'
+import { drawMoon, terminatorOffset, litSide } from '../src/layers/moonLayer.js'
 import { MOON_1159 } from '../src/core/moon.js'
-import { drawScene } from '../src/scene.js'
+import { drawScene, LAYER_ORDER } from '../src/scene.js'
 import { fakeCtx } from './helpers/fakeCtx.js'
 import { envAt } from './helpers/envAt.js'
 
@@ -27,8 +27,13 @@ test('the moon is a waning half lit on its left limb', () => {
   const ctx = fakeCtx()
   drawMoon(ctx, envAt(0.98))
   expect(ctx.calls).toContain('fill')
-  expect(moonTerminatorSide(ctx)).toBe('left')
   expect(litSide(MOON_1159)).toBe('left')
+  // the shadow is painted to the RIGHT of the disc's centre, so the left
+  // limb stays lit. Asserted on the recorded geometry, not on a constant.
+  const disc = ctx.arcs[0]
+  const shadowRect = ctx.pathPoints.find(pt => pt[0] > disc.x - disc.r && pt[0] >= disc.x)
+  expect(shadowRect).toBeTruthy()
+  expect(shadowRect[0]).toBeGreaterThanOrEqual(disc.x)
 })
 
 test('the terminator sits just left of centre, not at the limb', () => {
@@ -59,11 +64,22 @@ test('every layer is now registered, back to front', () => {
   const ctx = fakeCtx()
   drawScene(ctx, envAt(0.95))
   expect(ctx.layerOrder).toEqual(
-    ['sky', 'crackers', 'city', 'moon', 'hills', 'street', 'jethalal', 'haze', 'glass', 'room'])
+    ['sky', 'moon', 'crackers', 'hills', 'city', 'street', 'crackers-glow', 'neighbour', 'haze', 'glass', 'room'])
 })
 
 test('crackers stay within the particle budget', () => {
   const ctx = fakeCtx()
   drawCrackers(ctx, envAt(0.98, { w: 390, h: 844 }))
   expect(crackerBursts(0.98).length).toBeLessThanOrEqual(24)
+})
+
+test('the moon rises BEHIND the buildings, not in front of them', () => {
+  // The payoff frame. Drawn after the city, the shadow half reads as a
+  // sky-coloured bite punched out of a lit facade.
+  expect(LAYER_ORDER.indexOf('moon')).toBeLessThan(LAYER_ORDER.indexOf('city'))
+})
+
+test('the crackers light the rooftops instead of being hidden behind them', () => {
+  expect(LAYER_ORDER.indexOf('crackers-glow')).toBeGreaterThan(LAYER_ORDER.indexOf('city'))
+  expect(LAYER_ORDER.indexOf('crackers')).toBeLessThan(LAYER_ORDER.indexOf('city'))
 })

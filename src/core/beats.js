@@ -4,7 +4,7 @@ import { clamp01, lerp } from './ease.js'
 export const BEATS = [
   { t0: 0.00, t1: 0.14, name: 'arrival' },   // 23:00  dark room, mostly reflection
   { t0: 0.14, t1: 0.28, name: 'lighting' },  // 23:20  windows wake, haze begins
-  { t0: 0.28, t1: 0.52, name: 'jethalal' },  // 23:30-23:45  the middle act
+  { t0: 0.28, t1: 0.52, name: 'neighbour' }, // 23:30-23:45  the middle act
   { t0: 0.52, t1: 0.68, name: 'quiet' },     // 23:50  deepest quiet, haze thickest
   { t0: 0.68, t1: 0.86, name: 'breath' },    // 23:59  held breath
   { t0: 0.86, t1: 0.92, name: 'countdown' }, // last ten seconds

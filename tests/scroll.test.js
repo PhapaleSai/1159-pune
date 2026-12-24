@@ -59,13 +59,18 @@ test('smoothing approaches the target without overshooting', () => {
   seen.slice(1).forEach((v, i) => expect(v).toBeGreaterThanOrEqual(seen[i]))
 })
 
-test('reports a big flick as a jump', () => {
+test('a flick shows up as a raw jump, while the film itself stays at pace', () => {
   const win = fakeWin(0)
   const s = createScroll({ win })
   s.release()
   s.read()
   win.scrollY = maxOf(win) * 0.95
-  expect(s.read().jump).toBeGreaterThan(0.15)
+  const r = s.read()
+  expect(r.rawJump).toBeGreaterThan(0.15)
+  // `jump` describes what the audio consumes: the film's own step, not the
+  // scrollbar's. Reporting the raw delta here is what let a flick fire the
+  // whole soundtrack in half a second.
+  expect(r.jump).toBeLessThan(0.01)
 })
 
 test('a gentle scroll is not reported as a jump', () => {

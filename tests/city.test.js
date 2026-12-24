@@ -1,5 +1,5 @@
 import { test, expect } from 'vitest'
-import { drawCity, windowLitCount, JETHALAL_WINDOW, windowIsLit } from '../src/layers/city.js'
+import { drawCity, windowLitCount, JETHALAL_WINDOW, windowIsLit, BUILDINGS, windowRect } from '../src/layers/city.js'
 import { fakeCtx } from './helpers/fakeCtx.js'
 import { envAt } from './helpers/envAt.js'
 
@@ -23,12 +23,19 @@ test('jethalal window is reserved and left dark by the city layer', () => {
   expect(windowIsLit(JETHALAL_WINDOW.building, JETHALAL_WINDOW.col, JETHALAL_WINDOW.row, 0.6)).toBe(false)
 })
 
-test('the city stays inside the viewport at 320px', () => {
-  const ctx = fakeCtx()
-  drawCity(ctx, envAt(0.6, { w: 320, h: 568 }))
-  const xs = ctx.pathPoints.map(p => p[0])
-  expect(Math.min(...xs)).toBeGreaterThanOrEqual(-1)
-  expect(Math.max(...xs)).toBeLessThanOrEqual(321)
+test('every building and window sits inside the viewport at 320px', () => {
+  // The halation glow deliberately bleeds past the edge -- the canvas clips it.
+  // What must stay in frame is the structure.
+  const env = envAt(0.6, { w: 320, h: 568 })
+  BUILDINGS.forEach((b, bi) => {
+    expect(b.x0 * env.w).toBeGreaterThanOrEqual(0)
+    expect(b.x1 * env.w).toBeLessThanOrEqual(320)
+    for (let c = 0; c < b.cols; c++) for (let r = 0; r < b.rows; r++) {
+      const w = windowRect(bi, c, r, env)
+      expect(w.x).toBeGreaterThanOrEqual(0)
+      expect(w.x + w.w).toBeLessThanOrEqual(320)
+    }
+  })
 })
 
 test('which window lights is stable under resize', () => {

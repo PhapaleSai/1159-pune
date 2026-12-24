@@ -98,3 +98,31 @@ test('nothing is heard before start is pressed', () => {
   expect(made).toBe(0)
   expect(a.fired.size).toBe(0)
 })
+
+test('unmuting mid-film does not dump the whole soundtrack in one frame', () => {
+  // The title card's quiet option sits right next to a sound toggle, so this
+  // is a path a viewer really takes.
+  const a = createAudio({ AudioCtor: FakeCtx, store: null })
+  a.setMute(true)
+  for (let i = 0; i <= 95; i++) a.update(i / 100, 0.01)
+  a.setMute(false)
+  a.start()
+  a.update(0.95, 0.001)
+  expect(a.fired.size).toBeLessThanOrEqual(2)
+})
+
+test('a locked-down browser that denies storage does not break construction', () => {
+  const hostile = { getItem () { throw new Error('SecurityError') }, setItem () { throw new Error('SecurityError') } }
+  expect(() => createAudio({ AudioCtor: FakeCtx, store: hostile })).not.toThrow()
+  const a = createAudio({ AudioCtor: FakeCtx, store: hostile })
+  expect(() => a.setMute(true)).not.toThrow()
+})
+
+test('the midnight wall is staggered, not fifty nodes in one frame', () => {
+  const ac = new FakeCtx()
+  const a = createAudio({ AudioCtor: function () { return ac }, store: null })
+  a.start()
+  const before = ac.made.length
+  a.update(0.93, 0.001)
+  expect(ac.made.length - before).toBeLessThan(20)
+})

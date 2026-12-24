@@ -9,23 +9,27 @@ import { drawCity } from './layers/city.js'
 import { drawStreet } from './layers/street.js'
 import { drawHaze, drawGlass, drawRoom } from './layers/glass.js'
 import { drawJethalal } from './layers/jethalal.js'
-import { drawCrackers } from './layers/crackers.js'
+import { drawCrackers, drawCrackerGlow } from './layers/crackers.js'
 import { drawMoon } from './layers/moonLayer.js'
 import { cameraAt } from './camera.js'
 
+// Back to front. The moon and the cracker sparks are sky; the hills are behind
+// the city, not on top of it; the crackers' glow lands on the rooftops, so it
+// is a second pass drawn after them.
 export const LAYER_ORDER = [
-  'sky', 'crackers', 'city', 'moon', 'hills', 'street',
-  'jethalal', 'haze', 'glass', 'room'
+  'sky', 'moon', 'crackers', 'hills', 'city', 'street', 'crackers-glow',
+  'neighbour', 'haze', 'glass', 'room'
 ]
 
 const LAYERS = {
   sky: drawSky,
-  crackers: drawCrackers,
-  city: drawCity,
   moon: drawMoon,
+  crackers: drawCrackers,
   hills: drawHills,
+  city: drawCity,
   street: drawStreet,
-  jethalal: drawJethalal,
+  'crackers-glow': drawCrackerGlow,
+  neighbour: drawJethalal,
   haze: drawHaze,
   glass: drawGlass,
   room: drawRoom

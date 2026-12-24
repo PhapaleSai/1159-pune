@@ -14,7 +14,13 @@ const hint = document.getElementById('hint')
 const renderer = createRenderer(canvas)
 const scroll = createScroll()
 const text = createTextLayer(document.getElementById('text'))
-const audio = createAudio()
+let audio
+try {
+  audio = createAudio()
+} catch {
+  // storage or Web Audio denied outright: a silent film still plays
+  audio = { muted: true, start () {}, setMute () {}, update () {} }
+}
 
 const reduced = prefersReducedMotion()
 renderer.setReduced(reduced)
@@ -28,19 +34,25 @@ let running = false
 function begin (withSound) {
   if (running) return
   running = true
-  if (withSound) {
-    audio.setMute(false)
-    audio.start()
-  } else {
-    audio.setMute(true)
-  }
-  muteBtn.hidden = false
-  muteBtn.textContent = audio.muted ? 'sound off' : 'sound on'
-  muteBtn.setAttribute('aria-label', audio.muted ? 'Unmute sound' : 'Mute sound')
+
+  // Lift the card and free the scroll FIRST. If audio construction throws --
+  // locked-down WebViews and hardware context limits both do it, on exactly
+  // the browser this will be opened in -- the film must still be reachable.
   hint.hidden = false
   titleCard.classList.add('title--gone')
   setTimeout(() => { titleCard.hidden = true }, 950)
   scroll.release()
+
+  try {
+    audio.setMute(!withSound)
+    if (withSound) audio.start()
+  } catch (err) {
+    console.warn('audio unavailable; playing silent', err)
+  }
+
+  muteBtn.hidden = false
+  muteBtn.textContent = audio.muted ? 'sound off' : 'sound on'
+  muteBtn.setAttribute('aria-label', audio.muted ? 'Unmute sound' : 'Mute sound')
 }
 
 document.getElementById('start').addEventListener('click', () => begin(true))
@@ -48,8 +60,12 @@ document.getElementById('start-silent').addEventListener('click', () => begin(fa
 
 muteBtn.addEventListener('click', () => {
   const next = !audio.muted
-  audio.setMute(next)
-  if (!next) audio.start()
+  try {
+    audio.setMute(next)
+    if (!next) audio.start()
+  } catch (err) {
+    console.warn('audio unavailable', err)
+  }
   muteBtn.textContent = next ? 'sound off' : 'sound on'
   muteBtn.setAttribute('aria-label', next ? 'Unmute sound' : 'Mute sound')
 })
