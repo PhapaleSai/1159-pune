@@ -9,8 +9,9 @@ import { rgb } from '../core/palette.js'
 import { range, clamp01, lerp } from '../core/ease.js'
 import { seededAt } from '../core/rand.js'
 
-/** Late-December Pune haze, thickening until the far roofline dissolves. */
-export const hazeAt = (t) => range(t, 0.30, 0.85)
+/** Late-December Pune haze, thickening until the far roofline dissolves, then
+ *  thinning a little at midnight so the crackers are not seen through milk. */
+export const hazeAt = (t) => range(t, 0.30, 0.82) * (1 - 0.42 * range(t, 0.90, 1.0))
 
 /** Dew accretes from the corners and never recedes. */
 export const dewAt = (t) => range(t, 0.18, 0.85)
@@ -30,8 +31,8 @@ export function drawHaze (ctx, env) {
   // shadowBlur: both are frame killers on a mid-range phone.
   const g = ctx.createLinearGradient(0, horizonY - h * 0.10, 0, horizonY + h * 0.22)
   g.addColorStop(0, rgb(p.haze, 0))
-  g.addColorStop(0.45, rgb(p.haze, 0.66 * a))
-  g.addColorStop(1, rgb(p.haze, 0.30 * a))
+  g.addColorStop(0.45, rgb(p.haze, 0.42 * a))
+  g.addColorStop(1, rgb(p.haze, 0.16 * a))
   ctx.fillStyle = g
   ctx.fillRect(0, horizonY - h * 0.10, w, h * 0.32)
 }
@@ -50,7 +51,7 @@ export function drawGlass (ctx, env) {
     const reach = Math.min(frame.w, frame.h) * (0.22 + 0.30 * d)
     for (const [cx, cy] of corners) {
       const g = ctx.createRadialGradient(cx, cy, 0, cx, cy, reach)
-      g.addColorStop(0, rgb(p.windowCool, 0.26 * d))
+      g.addColorStop(0, rgb(p.windowCool, 0.16 * d))
       g.addColorStop(1, rgb(p.windowCool, 0))
       ctx.fillStyle = g
       ctx.fillRect(cx - reach, cy - reach, reach * 2, reach * 2)

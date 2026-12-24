@@ -23,6 +23,11 @@ test('haze is absent early and thickest in the held-breath beat', () => {
   expect(hazeAt(0.8)).toBeGreaterThan(hazeAt(0.4))
 })
 
+test('the haze thins at midnight so the crackers are not seen through milk', () => {
+  expect(hazeAt(1)).toBeLessThan(hazeAt(0.85))
+  expect(hazeAt(1)).toBeGreaterThan(0.3)
+})
+
 test('no frost and no snow: nothing is drawn above the dew curve', () => {
   expect(dewAt(0)).toBe(0)
   expect(dewAt(1)).toBeLessThanOrEqual(1)
