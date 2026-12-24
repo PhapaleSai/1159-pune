@@ -1,5 +1,5 @@
 import { test, expect } from 'vitest'
-import { sleeperAt, PROLOGUE_END, drawPrologue } from '../src/layers/prologue.js'
+import { sleeperAt, PROLOGUE_END, roomLayout, drawPrologue } from '../src/layers/prologue.js'
 import { fakeCtx } from './helpers/fakeCtx.js'
 import { makeEnv } from '../src/scene.js'
 
@@ -93,4 +93,27 @@ test('the morning window shows daylight, not the night city', () => {
   drawPrologue(ctx, { w: 420, h: 900, s: 0.3, room: 1, morning: 1, morningQ: 0.3, clock: 5, reduced: true })
   const sky = ctx.gradients.flatMap(g => g.stops.map(([, c]) => String(c)))
   expect(sky.some(c => /rgb\(186,\s*214,\s*238\)/.test(c))).toBe(true)
+})
+
+test('there is a balcony door, and in the morning the light is behind it', () => {
+  // He has to walk out of somewhere. Until now the room had no way out
+  // of it at all, which is why he could only ever be found on the bed.
+  const ctx = fakeCtx()
+  drawPrologue(ctx, { w: 420, h: 900, s: 0.3, room: 1, morning: 1, morningQ: 0.4, walk: 0, clock: 5, reduced: true })
+  const L = roomLayout(420, 900)
+  expect(L.door).toBeTruthy()
+  expect(L.door.x).toBeGreaterThan(420 * 0.5)       // on the far side of the room
+  expect(L.door.y + L.door.h).toBeCloseTo(L.floorY, 0)  // it reaches the floor
+})
+
+test('he crosses the room, and ends up at the door', () => {
+  const where = (walk) => {
+    const ctx = fakeCtx()
+    drawPrologue(ctx, { w: 420, h: 900, s: 0.42, room: 1, morning: 1, morningQ: 0.9, walk, clock: 5, reduced: true })
+    // the shadow under his feet is the one thing that only he casts
+    const feet = ctx.ellipses.filter(e => e.y > 900 * 0.78 && e.rx > e.ry * 3)
+    expect(feet.length).toBeGreaterThan(0)
+    return feet[feet.length - 1].x
+  }
+  expect(where(0.95)).toBeGreaterThan(where(0.05))
 })

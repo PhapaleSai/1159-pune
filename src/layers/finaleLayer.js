@@ -24,6 +24,31 @@ export function emberLabelAt (ember, drift) {
   return settled * 0.92
 }
 
+/**
+ * How long a spark waits before it sets off, by how far down the block
+ * of text it belongs.
+ *
+ * All three lines landing at once is a flash, not an animation. Each
+ * line waits for the one above it, so the greeting WRITES itself.
+ */
+export function lineDelayAt (py) {
+  return 0.06 + Math.min(1, Math.max(0, py)) * 0.42
+}
+
+/**
+ * The highlight that travels through the settled greeting, 0..1.
+ *
+ * Once the sparks arrive they must not become a static image: a
+ * greeting that has stopped moving is a picture of having burnt rather
+ * than something burning. `x` is the position across the block of text.
+ */
+export function sweepAt (clock, x) {
+  const PERIOD = 5.2
+  const head = ((clock % PERIOD) / PERIOD) * 1.6 - 0.3   // runs off both ends
+  const d = (x - head) / 0.16
+  return Math.exp(-d * d)
+}
+
 export function sparkRadius (frameW, frameH, count, viewMin) {
   if (!count) return 1
   // Mean distance between neighbouring sparks. The 0.18 matters: the
@@ -168,8 +193,9 @@ export function drawFinale (ctx, env) {
   for (let i = 0; i < pts.length; i++) {
     const pt = pts[i]
     // each spark leaves the burst at its own angle and settles into place
-    const delay = seededAt(i, 151) * 0.35
-    const u = clamp01((p - delay) / (1 - delay))
+    // line by line, with a little scatter inside each line
+    const delay = lineDelayAt(pt.y) + seededAt(i, 151) * 0.10
+    const u = clamp01((p - delay) / Math.max(0.12, 1 - delay))
     const ease = 1 - Math.pow(1 - u, 3)
     const ang = seededAt(i, 152) * Math.PI * 2
     const throwR = Math.min(w, h) * 0.22 * (0.4 + seededAt(i, 153) * 0.6)
@@ -197,11 +223,12 @@ export function drawFinale (ctx, env) {
       ctx.arc(fx + driftX, fy + driftY, r * 1.25, 0, Math.PI * 2)
       ctx.fill()
     } else {
+      const sweep = settled && !env.reduced ? sweepAt(ck, pt.x) : 0
       ctx.fillStyle = settled
-        ? `rgba(255,248,230,${0.95 * twinkle})`
+        ? `rgba(255,${248 - Math.round(sweep * 10)},${230 + Math.round(sweep * 22)},${Math.min(1, 0.95 * twinkle + sweep * 0.5)})`
         : `rgba(255,214,150,${(0.35 + 0.6 * u) * twinkle})`
       ctx.beginPath()
-      ctx.arc(fx + driftX, fy + driftY, r, 0, Math.PI * 2)
+      ctx.arc(fx + driftX, fy + driftY, r * (1 + sweep * 0.45), 0, Math.PI * 2)
       ctx.fill()
     }
   }

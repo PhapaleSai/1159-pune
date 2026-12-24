@@ -1,4 +1,5 @@
-import { skyBursts, sparkRadius, emberLabelAt } from '../src/layers/finaleLayer.js'
+import { skyBursts, sparkRadius, emberLabelAt, lineDelayAt, sweepAt } from '../src/layers/finaleLayer.js'
+import { readFileSync } from 'node:fs'
 import { test, expect } from 'vitest'
 import { createFinale, emberAt, sampleTextPoints, ASSEMBLE_S, HOLD_S, FADE_S } from '../src/finale.js'
 import { sleeperAt } from '../src/layers/prologue.js'
@@ -134,4 +135,40 @@ test('the ember says what to do with it, once it has settled', () => {
   // an instruction about a moving target.
   expect(emberLabelAt({ r: 1.0, pulse: true }, 1)).toBeGreaterThan(0.7)
   expect(emberLabelAt({ r: 0.5, pulse: false }, 0.4)).toBe(0)   // still on its way
+})
+
+test('the greeting is sampled from an upright face, not a joined-up one', () => {
+  // Cursive rendered as a field of separate dots is the least legible
+  // thing you can do to a sentence: the strokes that join the letters
+  // become dots exactly like the strokes that form them, and the whole
+  // line turns into texture. An upright face with real weight survives
+  // being broken into points.
+  const src = readFileSync(new URL('../src/finale.js', import.meta.url), 'utf8')
+  const fontLine = /ctx\.font = `[^`]*\$\{size\}px ([^`]+)`/.exec(src)
+  expect(fontLine).toBeTruthy()
+  expect(fontLine[1]).not.toMatch(/cursive|Caveat|script/i)
+})
+
+test('the greeting arrives a line at a time', () => {
+  // All three lines landing together is a flash, not an animation. The
+  // sparks for a lower line wait for the line above it to finish.
+  expect(lineDelayAt(0.05)).toBeLessThan(lineDelayAt(0.55))
+  expect(lineDelayAt(0.55)).toBeLessThan(lineDelayAt(0.95))
+  expect(lineDelayAt(0.95)).toBeLessThan(0.6)   // and the last one still has time to land
+})
+
+test('the settled words keep moving', () => {
+  // Once the sparks arrive they must not become a static image. A
+  // highlight travels through the line, so the greeting is still burning
+  // while you read it rather than being a picture of having burnt.
+  const a = sweepAt(0, 0.1)
+  const b = sweepAt(1.4, 0.1)
+  expect(a).not.toBeCloseTo(b, 3)
+  // and it is a highlight, not a strobe: never dark, never blinding
+  for (let t = 0; t < 12; t += 0.11) {
+    for (const x of [0, 0.25, 0.5, 0.75, 1]) {
+      expect(sweepAt(t, x)).toBeGreaterThanOrEqual(0)
+      expect(sweepAt(t, x)).toBeLessThanOrEqual(1)
+    }
+  }
 })

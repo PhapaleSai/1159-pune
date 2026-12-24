@@ -1,5 +1,5 @@
 import { test, expect } from 'vitest'
-import { filmT, prologueAt, finaleAt, roomAt, tmkocAt, morningAt, clockLabel, ROOM_TWO } from '../src/timeline.js'
+import { filmT, prologueAt, finaleAt, roomAt, tmkocAt, morningAt, clockLabel, walkAt, ROOM_TWO } from '../src/timeline.js'
 import { transitionAt } from '../src/film.js'
 import { cardAt } from '../src/text.js'
 
@@ -18,12 +18,6 @@ test('he is indoors for the night and the morning, then out for good', () => {
   expect(roomAt(0.52)).toBe(0)          // out on the balcony
   expect(roomAt(0.75)).toBe(0)          // still out, for midnight
   expect(roomAt(0.99)).toBe(0)
-})
-
-test('the show is on in the morning, not at one in the morning', () => {
-  expect(tmkocAt(0.02)).toBe(0)         // that night it was the film
-  expect(tmkocAt(0.30)).toBe(1)         // half past nine on the 31st
-  expect(tmkocAt(0.80)).toBe(0)
 })
 
 test('the gag has room to play out', () => {
@@ -87,4 +81,24 @@ test('the second time indoors is the MORNING of the 31st', () => {
 test('the clock reads morning while it is morning', () => {
   expect(clockLabel(ROOM_TWO[0] + 0.005)).toMatch(/^09:/)
   expect(clockLabel(0.80)).toMatch(/^23:/)
+})
+
+test('the television show is gone from the film', () => {
+  // Taken out at the director's request. Nothing should be gated on it
+  // any more, at any point in the film.
+  for (let i = 0; i <= 500; i++) expect(tmkocAt(i / 500)).toBe(0)
+})
+
+test('he gets up and walks out at the end of the morning', () => {
+  expect(walkAt(0.22)).toBe(0)                    // still on the bed
+  expect(walkAt(0.40)).toBeGreaterThan(0)         // on his feet
+  expect(walkAt(ROOM_TWO[1] - 0.002)).toBeCloseTo(1, 1)   // at the door
+  expect(walkAt(0.60)).toBe(0)                    // outside; nothing to walk through
+  // it runs forward, never back
+  let prev = -1
+  for (let s = 0.37; s < ROOM_TWO[1]; s += 0.001) {
+    const v = walkAt(s)
+    expect(v).toBeGreaterThanOrEqual(prev)
+    prev = v
+  }
 })

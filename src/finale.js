@@ -44,7 +44,11 @@ export function sampleTextPoints (text, canvas, { step = 3, fontPx = 0, max = 0 
   ctx.fillStyle = '#fff'
   ctx.textAlign = 'center'
   ctx.textBaseline = 'middle'
-  ctx.font = `${size}px 'Caveat', cursive`
+  // Upright, and with weight. Cursive broken into a field of separate
+  // dots is the least legible thing you can do to a sentence: the
+  // strokes that JOIN the letters become dots exactly like the strokes
+  // that form them, and the line turns into texture you cannot read.
+  ctx.font = `600 ${size}px 'EB Garamond', Georgia, 'Times New Roman', serif`
   const lines = text.split('\n')
   lines.forEach((line, i) => {
     ctx.fillText(line, w / 2, h / 2 + (i - (lines.length - 1) / 2) * size * 1.08)

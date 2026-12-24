@@ -119,9 +119,13 @@ html, body {
   font-size: clamp(1.05rem, 4.2vw, 1.45rem);
   letter-spacing: 0.42em;
   text-indent: 0.42em;
-  opacity: 0.78;
-  /* it sits over a lit city, so it needs its own darkness behind it */
-  text-shadow: 0 0 14px rgba(0, 0, 0, 0.85), 0 0 36px rgba(0, 0, 0, 0.6);
+  opacity: 0.92;
+  /* It sits over a lit city, and a glow alone was not enough to lift it
+     off a field of small bright windows: it needs a plate as well. */
+  padding: 0.34em 0.9em 0.30em;
+  border-radius: 999px;
+  background: rgba(8, 8, 14, 0.45);
+  text-shadow: 0 0 14px rgba(0, 0, 0, 0.9), 0 0 36px rgba(0, 0, 0, 0.7);
 }
 
 /* Present for a screen reader, never on screen. */

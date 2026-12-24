@@ -73,11 +73,26 @@ export function clockLabel (s) {
     // half past nine, and creeping on while the programme runs
     const mins = Math.round(30 + morningProgress(s) * 48)
     const hh = 9 + Math.floor(mins / 60)
-    return `0${hh}:${String(mins % 60).padStart(2, '0')}`
+    return `${String(hh).padStart(2, '0')}:${String(mins % 60).padStart(2, '0')}`
   }
   return formatClock(filmT(s))   // otherwise the countdown to midnight
 }
 
-export function tmkocAt (s) {
-  return (s >= ROOM_TWO[0] && s < ROOM_TWO[1]) ? 1 : 0
+/**
+ * The television programme, which is no longer in the film.
+ *
+ * Kept as a zero rather than deleted outright because the television is
+ * still in the room and still drawn; this is the one switch that says
+ * nothing is playing on it.
+ */
+export function tmkocAt () {
+  return 0
+}
+
+/** When he gets off the bed and crosses the room to the balcony door. */
+export const WALK_START = 0.380
+
+export function walkAt (s) {
+  if (s < WALK_START || s >= ROOM_TWO[1]) return 0
+  return clamp01((s - WALK_START) / (ROOM_TWO[1] - WALK_START))
 }

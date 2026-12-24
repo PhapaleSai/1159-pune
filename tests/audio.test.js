@@ -1,5 +1,5 @@
 import { test, expect } from 'vitest'
-import { createAudio, bedGain, bedFilterHz, EVENTS , padGainAt } from '../src/audio.js'
+import { createAudio, bedGain, bedFilterHz, EVENTS , padGainAt, MOTIF } from '../src/audio.js'
 
 /** Minimal Web Audio stand-in that counts the nodes it hands out. */
 function FakeCtx () {
@@ -278,4 +278,16 @@ test('the morning sounds like a morning', () => {
   const birds = EVENTS.filter(e => e.kind === 'birds')
   expect(alarm.t).toBeLessThan(birds[0].t)
   expect(birds.length).toBeGreaterThanOrEqual(2)
+})
+
+test('the theme is the tune people sing at New Year', () => {
+  // Auld Lang Syne: a traditional Scottish melody, long out of copyright,
+  // and the one tune that means this night and no other. An invented
+  // four-note figure says "a film"; this says "midnight".
+  // Opening phrase in G: D | G G G B | A G A B
+  const want = [293.66, 392.00, 392.00, 392.00, 493.88, 440.00, 392.00, 440.00, 493.88]
+  expect(MOTIF.map(n => n[0])).toEqual(want)
+  // and it is sung, not strummed: the notes are not all the same length
+  const lens = new Set(MOTIF.map(n => n[1]))
+  expect(lens.size).toBeGreaterThan(1)
 })

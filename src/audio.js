@@ -86,8 +86,30 @@ export function padGainAt (t) {
   return 0.030 + 0.045 * Math.min(1, Math.max(0, t / 0.55)) + 0.030 * Math.min(1, Math.max(0, (t - 0.86) / 0.14))
 }
 
-/** The film's theme: four notes, and it never plays anything else. */
-export const MOTIF = [392.00, 523.25, 587.33, 784.00]
+/**
+ * The film's theme: the opening phrase of Auld Lang Syne, in G.
+ *
+ * "Should auld acquaintance be forgot" -- a traditional Scottish melody,
+ * long out of copyright, and the one tune that means THIS night and no
+ * other. An invented four-note figure says "a film"; this says midnight.
+ *
+ * [frequency, length in beats]. The dotted rhythm is the whole character
+ * of it: sung, not strummed.
+ */
+export const MOTIF = [
+  [293.66, 1.0],   // D  -- "Should"
+  [392.00, 1.5],   // G  -- "auld"
+  [392.00, 0.5],   // G  -- "ac-"
+  [392.00, 1.0],   // G  -- "quain-"
+  [493.88, 1.0],   // B  -- "-tance"
+  [440.00, 1.5],   // A  -- "be"
+  [392.00, 0.5],   // G  -- "for-"
+  [440.00, 1.0],   // A  -- "-got"
+  [493.88, 2.0]    // B  -- and held
+]
+
+/** How long one beat of the theme lasts, in milliseconds. */
+export const MOTIF_BEAT = 430
 
 const PIANO_PHRASE = [392.00, 440.00, 523.25, 587.33, 659.25]  // the only melody
 
@@ -289,14 +311,18 @@ export function createAudio ({ AudioCtor = (typeof window !== 'undefined' ? (win
         // between a set of sound effects and a score.
         const voices = [1, 2, 3][ev.v % 3]
         voice(() => {
-          MOTIF.forEach((f, i) => {
+          let at = 0
+          for (const [f, beats] of MOTIF) {
+            const when = at
+            at += beats * MOTIF_BEAT
             setTimeout(() => {
               if (!ac || muted) return
-              tone(f, 1.9, 0.085, 'sine')
-              if (voices > 1) tone(f * 2, 1.2, 0.030, 'triangle')
-              if (voices > 2) tone(f * 0.5, 2.4, 0.045, 'sine')
-            }, i * 430)
-          })
+              const dur = Math.max(0.5, beats * (MOTIF_BEAT / 1000) * 1.45)
+              tone(f, dur, 0.085, 'sine')
+              if (voices > 1) tone(f * 2, dur * 0.62, 0.026, 'triangle')
+              if (voices > 2) tone(f * 0.5, dur * 1.25, 0.042, 'sine')
+            }, when)
+          }
         })
         break
       }

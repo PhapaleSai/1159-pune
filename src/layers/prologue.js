@@ -51,6 +51,7 @@ export function roomLayout (w, h) {
         table: { x: w * 0.54, y: h * 0.63, w: w * 0.34 },
         bed: { x: w * 0.05, y: h * 0.64, w: w * 0.48, h: h * 0.095 },
         clock: { x: w * 0.76, y: h * 0.21, r: Math.min(w, h) * 0.036 },
+        door: { x: w * 0.60, y: h * 0.455, w: w * 0.30, h: h * 0.345 },
         floorY: h * 0.80
       }
     : {
@@ -59,6 +60,7 @@ export function roomLayout (w, h) {
         table: { x: w * 0.40, y: h * 0.62, w: w * 0.19 },
         bed: { x: w * 0.12, y: h * 0.59, w: w * 0.30, h: h * 0.13 },
         clock: { x: w * 0.49, y: h * 0.22, r: Math.min(w, h) * 0.034 },
+        door: { x: w * 0.70, y: h * 0.40, w: w * 0.22, h: h * 0.36 },
         floorY: h * 0.76
       }
 }
@@ -250,6 +252,43 @@ export function drawPrologue (ctx, env) {
   // prop on it. A room anybody lives in has things against its walls.
   drawDressing(ctx, w, h, L, morning)
 
+  // --- the balcony door ---
+  //
+  // Until now the room had no way out of it, which is the reason he
+  // could only ever be found on the bed. He walks through this.
+  const dr = L.door
+  ctx.fillStyle = morning ? 'rgb(132,110,92)' : 'rgb(24,22,29)'
+  ctx.fillRect(dr.x - w * 0.012, dr.y - h * 0.008, dr.w + w * 0.024, dr.h + h * 0.008)
+  const pane = ctx.createLinearGradient(dr.x, dr.y, dr.x, dr.y + dr.h)
+  if (morning) {
+    pane.addColorStop(0, 'rgb(214,230,242)')
+    pane.addColorStop(0.7, 'rgb(236,234,224)')
+    pane.addColorStop(1, 'rgb(198,188,172)')
+  } else {
+    pane.addColorStop(0, 'rgb(16,17,30)')
+    pane.addColorStop(1, 'rgb(22,21,32)')
+  }
+  ctx.fillStyle = pane
+  ctx.fillRect(dr.x, dr.y, dr.w, dr.h)
+  // the rail of the balcony, seen through it
+  ctx.fillStyle = morning ? 'rgba(96,88,80,0.55)' : 'rgba(120,124,150,0.20)'
+  ctx.fillRect(dr.x, dr.y + dr.h * 0.62, dr.w, Math.max(1.5, h * 0.004))
+  for (let i = 0; i < 7; i++) {
+    const bx = dr.x + dr.w * (0.06 + i * 0.148)
+    ctx.fillRect(bx, dr.y + dr.h * 0.62, Math.max(1.2, w * 0.004), dr.h * 0.38)
+  }
+  // the frame between the two leaves
+  ctx.fillStyle = morning ? 'rgb(132,110,92)' : 'rgb(24,22,29)'
+  ctx.fillRect(dr.x + dr.w * 0.49, dr.y, dr.w * 0.025, dr.h)
+  // and the light it throws onto the floor in front of it
+  if (morning) {
+    const spill = ctx.createLinearGradient(0, dr.y + dr.h, 0, h)
+    spill.addColorStop(0, 'rgba(255,242,206,0.30)')
+    spill.addColorStop(1, 'rgba(255,238,196,0)')
+    ctx.fillStyle = spill
+    ctx.fillRect(dr.x - w * 0.05, dr.y + dr.h, dr.w + w * 0.10, h - dr.y - dr.h)
+  }
+
   // --- the window ---
   //
   // At night it is the city leaking in. In the morning it is the sun, and
@@ -337,6 +376,27 @@ export function drawPrologue (ctx, env) {
     drawGagInto(ctx, tv, env)
     ctx.globalAlpha = 1
     ctx.restore()
+  } else if (morning) {
+    // The morning after. The set is off -- he watched that film last
+    // night, and a television still playing at half past nine says he
+    // never went to sleep.
+    ctx.fillStyle = 'rgb(26,27,34)'
+    ctx.fillRect(tv.x, tv.y, tv.w, tv.h)
+    // the room reflected in the dead glass, and the window in it
+    const refl = ctx.createLinearGradient(tv.x, tv.y, tv.x + tv.w * 0.6, tv.y + tv.h)
+    refl.addColorStop(0, 'rgba(206,214,226,0.16)')
+    refl.addColorStop(0.45, 'rgba(206,214,226,0.05)')
+    refl.addColorStop(1, 'rgba(206,214,226,0)')
+    ctx.fillStyle = refl
+    ctx.fillRect(tv.x, tv.y, tv.w, tv.h)
+    ctx.fillStyle = 'rgba(228,236,246,0.13)'
+    ctx.fillRect(tv.x + tv.w * 0.07, tv.y + tv.h * 0.12, tv.w * 0.26, tv.h * 0.34)
+    // the standby light
+    ctx.fillStyle = 'rgba(226,92,70,0.75)'
+    ctx.beginPath()
+    ctx.arc(tv.x + tv.w * 0.94, tv.y + tv.h * 1.03, Math.max(1.2, tv.h * 0.018), 0, Math.PI * 2)
+    ctx.fill()
+    ctx.restore()
   } else {
     // the 30th: the big picture he fell asleep to.
     //
@@ -346,17 +406,19 @@ export function drawPrologue (ctx, env) {
     drawFeatureInto(ctx, tv, { clock: env.clock, reduced: env.reduced })
     ctx.restore()
   }
-  const spill = ctx.createRadialGradient(tv.x + tv.w / 2, tv.y + tv.h / 2, 0, tv.x + tv.w / 2, tv.y + tv.h / 2, Math.max(w, h) * 0.6)
-  const warmNight = (env.tmkoc || 0) > 0.01
-  const sc = warmNight ? '236,186,112' : '150,186,214'
-  // On the 30th the room is lit by that storm, so the strike has to reach
-  // the walls too -- a flash that stops at the edge of the screen looks
-  // like a bug in the television, not like lightning in the room.
-  const strike = warmNight ? 0 : (env.reduced ? 0.1 : flashAt(env.clock || 0))
-  spill.addColorStop(0, `rgba(${sc},${0.32 * flick + strike * 0.38})`)
-  spill.addColorStop(1, `rgba(${sc},0)`)
-  ctx.fillStyle = spill
-  ctx.fillRect(0, 0, w, h)
+  // The television's light on the room. Only at night: in the morning
+  // the set is off, and the sun is doing the lighting.
+  if (!morning) {
+    const spill = ctx.createRadialGradient(tv.x + tv.w / 2, tv.y + tv.h / 2, 0, tv.x + tv.w / 2, tv.y + tv.h / 2, Math.max(w, h) * 0.6)
+    // On the 30th the room is lit by that storm, so the strike has to
+    // reach the walls too -- a flash that stops at the edge of the screen
+    // looks like a bug in the television, not like lightning in the room.
+    const strike = env.reduced ? 0.1 : flashAt(env.clock || 0)
+    spill.addColorStop(0, `rgba(150,186,214,${0.32 * flick + strike * 0.38})`)
+    spill.addColorStop(1, 'rgba(150,186,214,0)')
+    ctx.fillStyle = spill
+    ctx.fillRect(0, 0, w, h)
+  }
 
   // --- the clock, past one in the morning ---
   const ck = L.clock
@@ -453,8 +515,8 @@ export function drawPrologue (ctx, env) {
   ctx.ellipse(sf.x + sf.w * 0.14, sf.y - sf.h * 0.04, sf.w * 0.11, sf.h * 0.25, 0, 0, Math.PI * 2)
   ctx.fill()
 
-  const watching = (env.tmkoc || 0) > 0.01
   const s2 = sleeperAt(q)
+  const walk = env.walk || 0
   const body = 'rgba(6,6,10,0.97)'
   const tick = env.reduced ? 0 : beat
   ctx.fillStyle = body
@@ -462,11 +524,40 @@ export function drawPrologue (ctx, env) {
   ctx.lineCap = 'round'
   ctx.lineJoin = 'round'
 
-  if (watching) {
-    // The 31st, sat on the end of the bed, enjoying it far too much.
-    const laugh = env.reduced ? 0 : Math.max(0, Math.sin(tick * 2.1)) * Math.max(0, Math.sin(tick * 0.55))
-    // his shadow on the bed, thrown away from the screen
-    ctx.fillStyle = 'rgba(0,0,0,0.34)'
+  if (walk > 0.001) {
+    // --- he gets up and crosses to the balcony door ---
+    //
+    // The one thing the room never let him do. He starts at the foot of
+    // the bed and finishes in the doorway, and the camera is wide enough
+    // to watch him do it.
+    const fromX = sf.x + sf.w * 0.52
+    const toX = L.door.x + L.door.w * 0.34
+    const bx = fromX + (toX - fromX) * walk
+    const bh = sf.h * 2.3
+    // paces per crossing: slow enough to read, fast enough not to mince
+    const phase = walk * 3.1
+    const groundY = L.floorY + h * 0.012
+
+    // his shadow, short and under him because the sun is high and behind
+    ctx.save()
+    ctx.fillStyle = 'rgba(40,26,14,0.30)'
+    ctx.beginPath()
+    ctx.ellipse(bx - bh * 0.03, groundY + h * 0.004, bh * 0.20, h * 0.012, 0, 0, Math.PI * 2)
+    ctx.fill()
+    ctx.restore()
+
+    drawBoy(ctx, {
+      x: bx,
+      y: groundY,
+      h: bh,
+      pose: 'walk',
+      phase,
+      clock: tick,
+      reduced: env.reduced
+    })
+  } else if (morning) {
+    // --- the morning, sat on the edge of the bed, coming round ---
+    ctx.fillStyle = 'rgba(40,26,14,0.26)'
     ctx.beginPath()
     ctx.ellipse(sf.x + sf.w * 0.60, sf.y + sf.h * 0.22, sf.h * 0.72, sf.h * 0.17, 0, 0, Math.PI * 2)
     ctx.fill()
@@ -475,26 +566,11 @@ export function drawPrologue (ctx, env) {
       y: sf.y + sf.h * 0.02,
       h: sf.h * 2.25,
       pose: 'sit',
-      laugh,
       clock: tick,
       reduced: env.reduced
     })
-    // The television's light on him. A radial pool, not a rectangle: an
-    // additive box has hard edges and reads as a pale panel stuck on the
-    // wall, which is exactly what it looked like.
-    ctx.save()
-    ctx.globalCompositeOperation = 'lighter'
-    const lx = sf.x + sf.w * 0.80
-    const ly = sf.y - sf.h * 1.4
-    const lr = sf.h * 2.6
-    const lit = ctx.createRadialGradient(lx, ly, 0, lx, ly, lr)
-    lit.addColorStop(0, `rgba(238,180,104,${0.13 + 0.04 * laugh})`)
-    lit.addColorStop(1, 'rgba(238,180,104,0)')
-    ctx.fillStyle = lit
-    ctx.fillRect(lx - lr, ly - lr, lr * 2, lr * 2)
-    ctx.restore()
   } else {
-    // The 30th. He is asleep where he sat down to watch the film.
+    // --- the 30th, asleep where he sat down to watch the film ---
     drawBoy(ctx, {
       x: sf.x + sf.w * 0.06,
       y: sf.y + sf.h * 0.10,

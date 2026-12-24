@@ -164,6 +164,77 @@ export function drawBoy (ctx, o) {
     ctx.lineTo(x + h * 0.150 + lean, shoulderY)
     ctx.stroke()
     headBack(ctx, x + lean * 1.4, shoulderY - r * 0.92, r, lw)
+  } else if (pose === 'walk') {
+    // Side on, walking to his right. A figure that slides across the
+    // floor with its feet together is a cut-out being dragged; what
+    // makes a walk read is the two legs swapping over and the body
+    // dropping a little on each step.
+    const ph = ((o.phase || 0) % 1 + 1) % 1
+    const a = Math.sin(ph * Math.PI * 2)          // front leg
+    const b = Math.sin(ph * Math.PI * 2 + Math.PI) // back leg
+    const bob = Math.abs(Math.cos(ph * Math.PI * 2)) * h * 0.018
+    const groundY = y - bob
+    const hipY = groundY - h * 0.40
+    const shoulderY = groundY - h * 0.70
+
+    // --- legs ---
+    ctx.strokeStyle = TROUSER
+    ctx.lineWidth = h * 0.085
+    ctx.lineCap = 'round'
+    for (const swing of [b, a]) {
+      const kneeX = x + swing * h * 0.09
+      const footX = x + swing * h * 0.20
+      // the trailing foot stays down; the leading one lifts
+      const lift = Math.max(0, swing) * h * 0.055
+      ctx.beginPath()
+      ctx.moveTo(x, hipY)
+      ctx.lineTo(kneeX, hipY + h * 0.20)
+      ctx.lineTo(footX, groundY - lift)
+      ctx.stroke()
+      ctx.fillStyle = SHOE
+      ctx.beginPath()
+      ctx.roundRect?.(footX - h * 0.045, groundY - lift - h * 0.012, h * 0.115, h * 0.042, h * 0.016)
+      ctx.fill()
+      ctx.strokeStyle = TROUSER
+    }
+
+    // --- body ---
+    ctx.fillStyle = COAT
+    ctx.beginPath()
+    ctx.moveTo(x - h * 0.075, hipY + h * 0.02)
+    ctx.quadraticCurveTo(x - h * 0.090, shoulderY + h * 0.09, x - h * 0.055, shoulderY)
+    ctx.lineTo(x + h * 0.070, shoulderY)
+    ctx.quadraticCurveTo(x + h * 0.098, shoulderY + h * 0.12, x + h * 0.082, hipY + h * 0.02)
+    ctx.closePath(); ctx.fill()
+    ctx.fillStyle = SHIRT
+    ctx.beginPath()
+    ctx.moveTo(x + h * 0.012, shoulderY + h * 0.01)
+    ctx.lineTo(x + h * 0.066, shoulderY + h * 0.01)
+    ctx.quadraticCurveTo(x + h * 0.088, shoulderY + h * 0.12, x + h * 0.070, hipY)
+    ctx.lineTo(x + h * 0.020, hipY)
+    ctx.closePath(); ctx.fill()
+
+    // --- arms, opposite to the legs ---
+    ctx.lineCap = 'round'
+    ctx.strokeStyle = COAT_DARK
+    ctx.lineWidth = h * 0.050
+    ctx.beginPath()
+    ctx.moveTo(x - h * 0.010, shoulderY + h * 0.03)
+    ctx.lineTo(x + b * h * 0.085, shoulderY + h * 0.26)
+    ctx.stroke()
+    ctx.strokeStyle = COAT
+    ctx.beginPath()
+    ctx.moveTo(x + h * 0.020, shoulderY + h * 0.03)
+    ctx.lineTo(x + a * h * 0.095, shoulderY + h * 0.27)
+    ctx.stroke()
+    ctx.fillStyle = SKIN
+    ctx.beginPath()
+    ctx.arc(x + a * h * 0.095, shoulderY + h * 0.27, h * 0.034, 0, Math.PI * 2)
+    ctx.fill()
+
+    // --- head, looking where he is going ---
+    headSide(ctx, x + h * 0.030, shoulderY - r * 0.84, r, lw, { smile: 0.35 })
+
   } else if (pose === 'sit') {
     const hipX = x
     const hipY = y
