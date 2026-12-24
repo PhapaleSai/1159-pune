@@ -20,3 +20,26 @@ export const prologueAt = (s) => clamp01(1 - range(s, 0.10, FILM_START + 0.03))
 
 /** The ember at the glass. */
 export const finaleAt = (s) => range(s, FINALE_START, 1.0)
+
+/**
+ * He is indoors twice: the night of the 30th, asleep in front of the
+ * television, and again on the evening of the 31st watching the show he
+ * never misses. In between and after, he is out on the balcony.
+ *
+ * Returns 0..1 for how much the room is on screen.
+ */
+export const ROOM_ONE_END = 0.205
+export const ROOM_TWO = [0.44, 0.64]
+
+export function roomAt (s) {
+  const first = clamp01(1 - range(s, ROOM_ONE_END - 0.02, ROOM_ONE_END))
+  const second = range(s, ROOM_TWO[0] - 0.015, ROOM_TWO[0]) *
+                 clamp01(1 - range(s, ROOM_TWO[1] - 0.015, ROOM_TWO[1]))
+  return Math.max(first, second)
+}
+
+/** True while the television is showing the show, not the film. */
+export function tmkocAt (s) {
+  return range(s, ROOM_TWO[0] - 0.015, ROOM_TWO[0]) *
+         clamp01(1 - range(s, ROOM_TWO[1] - 0.015, ROOM_TWO[1]))
+}

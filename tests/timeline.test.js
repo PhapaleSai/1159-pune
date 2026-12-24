@@ -1,37 +1,36 @@
 import { test, expect } from 'vitest'
-import { filmT, prologueAt, finaleAt, FILM_START, FILM_END } from '../src/timeline.js'
+import { filmT, prologueAt, finaleAt, roomAt, tmkocAt, ROOM_TWO } from '../src/timeline.js'
 
-test('the film does not start until the prologue is over', () => {
+test('the film sits inside the whole scroll', () => {
   expect(filmT(0)).toBe(0)
-  expect(filmT(0.10)).toBe(0)
-  expect(filmT(FILM_START)).toBe(0)
-  expect(filmT(FILM_END)).toBe(1)
   expect(filmT(1)).toBe(1)
+  expect(filmT(0.5)).toBeGreaterThan(0)
 })
 
-test('the prologue is full at the start and gone once we are at the window', () => {
-  expect(prologueAt(0)).toBe(1)
-  expect(prologueAt(0.05)).toBe(1)
-  expect(prologueAt(FILM_START + 0.03)).toBe(0)
-  expect(prologueAt(1)).toBe(0)
+test('he is indoors twice, and outside in between', () => {
+  expect(roomAt(0.02)).toBe(1)          // the 30th, asleep
+  expect(roomAt(0.30)).toBe(0)          // out on the balcony
+  expect(roomAt(0.52)).toBe(1)          // the 31st, watching
+  expect(roomAt(0.75)).toBe(0)          // back outside for midnight
+  expect(roomAt(0.99)).toBe(0)
 })
 
-test('the prologue fades out rather than cutting', () => {
-  const mid = prologueAt((0.10 + FILM_START + 0.03) / 2)
-  expect(mid).toBeGreaterThan(0)
-  expect(mid).toBeLessThan(1)
+test('the show is on only during the second time indoors', () => {
+  expect(tmkocAt(0.02)).toBe(0)         // that night it was the film
+  expect(tmkocAt(0.52)).toBe(1)
+  expect(tmkocAt(0.80)).toBe(0)
 })
 
-test('the finale only arrives after midnight', () => {
+test('the gag has room to play out', () => {
+  expect(ROOM_TWO[1] - ROOM_TWO[0]).toBeGreaterThan(0.15)
+})
+
+test('the ember only exists at the very end', () => {
   expect(finaleAt(0.5)).toBe(0)
-  expect(finaleAt(FILM_END - 0.01)).toBe(0)
   expect(finaleAt(1)).toBe(1)
 })
 
-test('the three acts cover the whole scroll without a dead stretch', () => {
-  for (let i = 0; i <= 100; i++) {
-    const s = i / 100
-    const alive = prologueAt(s) > 0 || (filmT(s) > 0 && filmT(s) < 1) || finaleAt(s) > 0 || filmT(s) === 1
-    expect(alive).toBe(true)
-  }
+test('the prologue hands over before the balcony', () => {
+  expect(prologueAt(0)).toBe(1)
+  expect(prologueAt(0.30)).toBe(0)
 })

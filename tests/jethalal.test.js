@@ -1,6 +1,7 @@
-import { jethalalRect, windowRect } from '../src/layers/city.js'
+/** A television screen, in place of the window across the street. */
+const SCREEN = { x: 40, y: 60, w: 200, h: 120 }
 import { test, expect } from 'vitest'
-import { POSES, poseAt, anarState, drawJethalal } from '../src/layers/jethalal.js'
+import { POSES, poseAt, anarState, drawGagInto } from '../src/layers/jethalal.js'
 import { fakeCtx } from './helpers/fakeCtx.js'
 import { envAt } from './helpers/envAt.js'
 
@@ -43,16 +44,17 @@ test('scrubbing backwards reproduces the pose exactly', () => {
 test('no text is ever drawn in or near the window', () => {
   for (const t of [0.30, 0.35, 0.40, 0.45, 0.50, 0.70]) {
     const ctx = fakeCtx()
-    drawJethalal(ctx, envAt(t))
+    drawGagInto(ctx, SCREEN, envAt(t))
     expect(ctx.calls).not.toContain('fillText')
     expect(ctx.calls).not.toContain('strokeText')
   }
 })
 
-test('nothing is drawn before the window lights', () => {
-  const ctx = fakeCtx()
-  drawJethalal(ctx, envAt(0.20))
-  expect(ctx.calls.length).toBe(0)
+test('nobody is on screen before the act starts', () => {
+  // the television is gated by the timeline now, not by this function, so
+  // what matters is that the performance has not begun
+  expect(poseAt(0.20).offstage).toBe(true)
+  expect(anarState(0.20).lit).toBe(false)
 })
 
 test('the spark is the only hard light before midnight', () => {
@@ -71,10 +73,3 @@ test('poses interpolate without gaps across the whole act', () => {
   expect(POSES.length).toBeGreaterThanOrEqual(5)
 })
 
-test('his window is big enough to hold a close-up', () => {
-  const env = envAt(0.5, 420, 900)
-  const r = jethalalRect(env)
-  const ordinary = windowRect(1, 0, 0, env)
-  expect(r.w).toBeGreaterThan(ordinary.w * 3)
-  expect(r.h).toBeGreaterThan(ordinary.h * 2.5)
-})

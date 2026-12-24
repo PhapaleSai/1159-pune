@@ -3,6 +3,7 @@
 // yet noticed what day it is about to be.
 import { range, clamp01, lerp } from '../core/ease.js'
 import { seededAt } from '../core/rand.js'
+import { drawGagInto } from './jethalal.js'
 
 export const TICKET_TEXT = 'AVENGERS: DOOMSDAY'
 export const TICKET_DATE = '30 DEC  9:40 PM'
@@ -46,7 +47,7 @@ export function roomLayout (w, h) {
         win: { x: w * 0.09, y: h * 0.13, w: w * 0.48, h: h * 0.19 },
         tv: { x: w * 0.58, y: h * 0.41, w: w * 0.32, h: w * 0.32 * 0.60 },
         table: { x: w * 0.54, y: h * 0.63, w: w * 0.34 },
-        sofa: { x: w * 0.07, y: h * 0.65, w: w * 0.42, h: h * 0.085 },
+        bed: { x: w * 0.05, y: h * 0.64, w: w * 0.48, h: h * 0.095 },
         clock: { x: w * 0.76, y: h * 0.21, r: Math.min(w, h) * 0.036 },
         floorY: h * 0.80
       }
@@ -54,14 +55,14 @@ export function roomLayout (w, h) {
         win: { x: w * 0.07, y: h * 0.16, w: w * 0.26, h: h * 0.36 },
         tv: { x: w * 0.62, y: h * 0.34, w: w * 0.28, h: h * 0.30 },
         table: { x: w * 0.40, y: h * 0.62, w: w * 0.19 },
-        sofa: { x: w * 0.14, y: h * 0.60, w: w * 0.24, h: h * 0.12 },
+        bed: { x: w * 0.12, y: h * 0.59, w: w * 0.30, h: h * 0.13 },
         clock: { x: w * 0.49, y: h * 0.22, r: Math.min(w, h) * 0.034 },
         floorY: h * 0.76
       }
 }
 
 export function drawPrologue (ctx, env) {
-  const amount = env.prologue
+  const amount = env.room ?? env.prologue
   if (!amount) return
   ctx._layer?.('prologue')
   const { w, h } = env
@@ -133,6 +134,13 @@ export function drawPrologue (ctx, env) {
   ctx.beginPath()
   ctx.rect(tv.x, tv.y, tv.w, tv.h)
   ctx.clip()
+  if (env.tmkoc > 0.01) {
+    // the 31st: the programme he never misses
+    ctx.globalAlpha = env.tmkoc
+    drawGagInto(ctx, tv, env)
+    ctx.globalAlpha = 1
+    ctx.restore()
+  } else {
   for (let i = 0; i < 18; i++) {
     const crawl = (i * 0.12 + (env.reduced ? 0.2 : beat * 0.05)) % 1.7
     const ly = tv.y + tv.h - crawl * tv.h
@@ -141,9 +149,12 @@ export function drawPrologue (ctx, env) {
     ctx.fillRect(tv.x + (tv.w - lw) / 2, ly, lw, Math.max(1, h * 0.0032))
   }
   ctx.restore()
+  }
   const spill = ctx.createRadialGradient(tv.x + tv.w / 2, tv.y + tv.h / 2, 0, tv.x + tv.w / 2, tv.y + tv.h / 2, Math.max(w, h) * 0.6)
-  spill.addColorStop(0, `rgba(104,150,124,${0.32 * flick})`)
-  spill.addColorStop(1, 'rgba(104,150,124,0)')
+  const warmNight = (env.tmkoc || 0) > 0.01
+  const sc = warmNight ? '236,186,112' : '104,150,124'
+  spill.addColorStop(0, `rgba(${sc},${0.32 * flick})`)
+  spill.addColorStop(1, `rgba(${sc},0)`)
   ctx.fillStyle = spill
   ctx.fillRect(0, 0, w, h)
 
@@ -169,10 +180,12 @@ export function drawPrologue (ctx, env) {
   ctx.fillRect(tb.x + tb.w * 0.08, tb.y + h * 0.014, tb.w * 0.05, h * 0.05)
   ctx.fillRect(tb.x + tb.w * 0.87, tb.y + h * 0.014, tb.w * 0.05, h * 0.05)
 
+  const watchingTicket = (env.tmkoc || 0) > 0.01
   const tkW = Math.min(tb.w * 0.62, w * 0.30)
   const tkH = tkW * 0.42
   const tkX = tb.x + tb.w * 0.04
   const tkY = tb.y - tkH
+  ctx.globalAlpha = amount * (watchingTicket ? 0.5 : 1)
   ctx.fillStyle = 'rgba(234,226,208,0.94)'
   ctx.fillRect(tkX, tkY, tkW, tkH)
   ctx.fillStyle = 'rgba(234,226,208,0.55)'
@@ -195,6 +208,7 @@ export function drawPrologue (ctx, env) {
   fit(TICKET_DATE, tkW - pad * 2, tkH * 0.24)
   ctx.fillText(TICKET_DATE, tkX + pad, tkY + tkH * 0.70)
 
+  ctx.globalAlpha = amount
   const mgW = tb.w * 0.14
   const mgX = tb.x + tb.w - mgW * 1.8
   const mgY = tb.y - mgW * 1.1
@@ -207,14 +221,26 @@ export function drawPrologue (ctx, env) {
   ctx.stroke()
 
   // --- the sofa, and the man asleep on it ---
-  const sf = L.sofa
-  ctx.fillStyle = 'rgb(26,24,33)'
-  ctx.fillRect(sf.x, sf.y, sf.w, sf.h)
+  // --- the bed ---
+  // It was a sofa with a back along its whole length, which is why he
+  // looked like he had fallen asleep in a living room. A bed has a
+  // headboard at one end only, a sheet over the side, and a pillow.
+  const sf = L.bed
   ctx.fillStyle = 'rgb(20,19,26)'
-  ctx.fillRect(sf.x, sf.y - sf.h * 0.52, sf.w, sf.h * 0.56)
-  ctx.fillStyle = 'rgb(31,29,39)'
-  ctx.fillRect(sf.x, sf.y + sf.h, sf.w, sf.h * 0.18)
+  ctx.fillRect(sf.x, sf.y - sf.h * 1.00, sf.w * 0.085, sf.h * 1.55)   // headboard
+  ctx.fillStyle = 'rgb(29,27,36)'
+  ctx.fillRect(sf.x, sf.y, sf.w, sf.h)                                 // mattress
+  ctx.fillStyle = 'rgb(23,21,29)'
+  ctx.fillRect(sf.x, sf.y + sf.h, sf.w, sf.h * 0.40)                   // the sheet over the side
+  ctx.fillStyle = 'rgb(14,13,19)'
+  ctx.fillRect(sf.x + sf.w * 0.03, sf.y + sf.h * 1.40, sf.w * 0.045, sf.h * 0.46)
+  ctx.fillRect(sf.x + sf.w * 0.92, sf.y + sf.h * 1.40, sf.w * 0.045, sf.h * 0.46)
+  ctx.fillStyle = 'rgb(42,39,51)'                                      // the pillow
+  ctx.beginPath()
+  ctx.ellipse(sf.x + sf.w * 0.14, sf.y - sf.h * 0.04, sf.w * 0.11, sf.h * 0.25, 0, 0, Math.PI * 2)
+  ctx.fill()
 
+  const watching = (env.tmkoc || 0) > 0.01
   const s2 = sleeperAt(q)
   const body = 'rgba(6,6,10,0.97)'
   const tick = env.reduced ? 0 : beat
@@ -223,7 +249,53 @@ export function drawPrologue (ctx, env) {
   ctx.lineCap = 'round'
   ctx.lineJoin = 'round'
 
-  if (s2.lying) {
+  if (watching) {
+    // The 31st: sat on the end of the bed, leaning in, enjoying it far too
+    // much.
+    //
+    // Drawn as ONE silhouette rather than a set of strokes. Assembled from
+    // separate limbs he came out as a pile of disconnected sticks: at this
+    // size the shape has to read in a single glance or it reads as nothing.
+    const u = sf.h * 1.25                // one unit, a little larger than life
+    const laugh = env.reduced ? 0 : Math.max(0, Math.sin(tick * 2.1)) * Math.max(0, Math.sin(tick * 0.5))
+    const hx = sf.x + sf.w * 0.60        // the hip
+    const hy = sf.y - u * 0.06
+    const lean = u * 0.20 + laugh * u * 0.09
+    const headR = u * 0.26
+    const topY = hy - u * 1.12 - laugh * u * 0.05
+
+    ctx.beginPath()
+    // down the back
+    ctx.moveTo(hx - u * 0.30, hy + u * 0.16)
+    ctx.quadraticCurveTo(hx - u * 0.36, hy - u * 0.60, hx + lean - u * 0.26, topY + u * 0.10)
+    // across the shoulders
+    ctx.quadraticCurveTo(hx + lean, topY - u * 0.04, hx + lean + u * 0.24, topY + u * 0.14)
+    // down the chest to the lap
+    ctx.quadraticCurveTo(hx + lean + u * 0.30, hy - u * 0.42, hx + u * 0.26, hy - u * 0.02)
+    // the thighs, running away along the bed
+    ctx.lineTo(hx + u * 0.96, hy + u * 0.06)
+    ctx.quadraticCurveTo(hx + u * 1.12, hy + u * 0.10, hx + u * 1.10, hy + u * 0.30)
+    // the shin, hanging off the end
+    ctx.lineTo(hx + u * 0.94, hy + u * 0.92)
+    ctx.quadraticCurveTo(hx + u * 0.92, hy + u * 1.04, hx + u * 0.78, hy + u * 1.02)
+    ctx.quadraticCurveTo(hx + u * 0.70, hy + u * 0.58, hx + u * 0.60, hy + u * 0.30)
+    ctx.lineTo(hx - u * 0.10, hy + u * 0.26)
+    ctx.closePath()
+    ctx.fill()
+
+    // the head
+    ctx.beginPath()
+    ctx.ellipse(hx + lean + u * 0.02, topY - headR * 0.74,
+      headR * 0.94, headR, laugh * 0.14, 0, Math.PI * 2)
+    ctx.fill()
+
+    // the arm he is propped on
+    ctx.lineWidth = u * 0.17
+    ctx.beginPath()
+    ctx.moveTo(hx + lean - u * 0.18, topY + u * 0.30)
+    ctx.quadraticCurveTo(hx - u * 0.46, hy - u * 0.52, hx - u * 0.52, hy + u * 0.14)
+    ctx.stroke()
+  } else if (s2.lying) {
     // Asleep, but drawn the way animation draws asleep: the whole body
     // swells on the breath in and settles on the breath out, rather than a
     // rigid shape sliding up and down.

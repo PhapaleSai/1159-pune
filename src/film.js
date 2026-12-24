@@ -34,9 +34,9 @@ export const SHOTS = [
   { at: 0.205, until: 0.300, trans: 'dip',      scale: 1.00, x: 0.50, y: 0.50, to: 1.04, tx: 0.50, ty: 0.49 , secs: 10, endsScene: false }, // establishing
   { at: 0.300, until: 0.380, trans: 'dissolve', scale: 1.55, x: 0.30, y: 0.62, to: 1.60, tx: 0.32, ty: 0.62 , secs: 8, endsScene: false }, // the far block
   { at: 0.380, until: 0.440, trans: 'cut',      scale: 1.70, x: 0.72, y: 0.40, to: 1.74, tx: 0.70, ty: 0.41 , secs: 7, endsScene: false }, // the hills
-  { at: 0.440, until: 0.530, trans: 'dissolve', scale: 2.30, x: 0.46, y: 0.49, to: 2.34, tx: 0.46, ty: 0.49 , secs: 10, endsScene: false }, // his window
-  { at: 0.530, until: 0.580, trans: 'cut',      scale: 2.70, x: 0.46, y: 0.50, to: 2.70, tx: 0.46, ty: 0.50 , secs: 6, endsScene: false }, // the anar, close
-  { at: 0.580, until: 0.640, trans: 'cut',      scale: 1.90, x: 0.46, y: 0.47, to: 1.84, tx: 0.47, ty: 0.47 , secs: 7, endsScene: true }, // what he did
+  { at: 0.440, until: 0.530, trans: 'dissolve', scale: 1.42, x: 0.60, y: 0.54, to: 1.48, tx: 0.62, ty: 0.53 , secs: 10, endsScene: false }, // the room, the 31st
+  { at: 0.530, until: 0.580, trans: 'cut',      scale: 2.00, x: 0.74, y: 0.50, to: 2.04, tx: 0.74, ty: 0.50 , secs: 6, endsScene: false }, // in on the television
+  { at: 0.580, until: 0.640, trans: 'cut',      scale: 1.34, x: 0.46, y: 0.56, to: 1.28, tx: 0.47, ty: 0.55 , secs: 7, endsScene: true }, // and his face full of it
   { at: 0.640, until: 0.740, trans: 'dip',      scale: 1.02, x: 0.50, y: 0.52, to: 1.08, tx: 0.50, ty: 0.50 , secs: 9, endsScene: false }, // the quiet
   { at: 0.740, until: 0.830, trans: 'dissolve', scale: 1.34, x: 0.50, y: 0.42, to: 1.40, tx: 0.50, ty: 0.40 , secs: 8, endsScene: false }, // held breath
   { at: 0.830, until: 0.895, trans: 'cut',      scale: 1.22, x: 0.50, y: 0.46, to: 1.16, tx: 0.50, ty: 0.44 , secs: 8, endsScene: false }, // the countdown

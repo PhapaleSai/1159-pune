@@ -1,5 +1,9 @@
 import { test, expect } from 'vitest'
-import { sleeperAt, PROLOGUE_END } from '../src/layers/prologue.js'
+import { sleeperAt, PROLOGUE_END, drawPrologue } from '../src/layers/prologue.js'
+import { fakeCtx } from './helpers/fakeCtx.js'
+import { makeEnv } from '../src/scene.js'
+
+const envAt = (s) => makeEnv(s, 420, 900)
 import { SHOTS } from '../src/film.js'
 
 test('he is asleep for the shots that are about him asleep', () => {
@@ -25,4 +29,17 @@ test('he moves through every shot of the prologue, never frozen', () => {
 
 test('the prologue hands over where the window shot begins', () => {
   expect(SHOTS.some(sh => Math.abs(sh.at - PROLOGUE_END) < 0.002)).toBe(true)
+})
+
+test('nothing he is drawn with is NaN', () => {
+  // A NaN coordinate does not throw: the canvas drops that path segment
+  // and carries on, so a broken figure renders as a plausible-looking
+  // fragment. His whole upper body went missing this way.
+  const ctx = fakeCtx()
+  ctx.measureText = (s) => ({ width: String(s).length * 7 })
+  for (const m of ['strokeRect', 'setLineDash', 'roundRect']) if (!ctx[m]) ctx[m] = () => {}
+  const env = { ...envAt(0.46), room: 1, tmkoc: 1, clock: 3.4, reduced: false }
+  drawPrologue(ctx, env)
+  const bad = (ctx.pathPoints || []).filter(p => !Number.isFinite(p[0]) || !Number.isFinite(p[1]))
+  expect(bad).toEqual([])
 })

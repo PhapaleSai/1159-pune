@@ -14,7 +14,7 @@
 import { rgb } from '../core/palette.js'
 import { clamp01, lerp, range } from '../core/ease.js'
 import { seededAt } from '../core/rand.js'
-import { jethalalRect } from './city.js'
+
 
 // Film-time bounds of the gag. These are keyed to the three shots that are
 // ABOUT him (global 0.44 -> 0.64): when they were keyed to the old
@@ -81,14 +81,24 @@ export function anarState (t) {
 export const tvGlowAt = (t, reduced, clock) =>
   reduced ? 0.9 : 0.82 + 0.18 * Math.sin((clock || 0) * 13) * Math.sin((clock || 0) * 5.1 + 1.1)
 
-export function drawJethalal (ctx, env) {
-  const { t, w, p } = env
-  if (t < ACT_START) return
-  ctx._layer?.('neighbour')
-
-  const win = jethalalRect(env)
+/**
+ * The show, playing on his television.
+ *
+ * It used to be a window across the street, which only worked while there
+ * was a building opposite. There is not one any more -- he is on top of the
+ * city -- and besides, this is better: it is not a neighbour he is watching,
+ * it is the programme he never misses, on his own set, on the last evening
+ * of the year.
+ *
+ * STILL NOT NEGOTIABLE: no likeness, no still, no frame, no logo, no music,
+ * no catchphrase, no named scene. Original physical comedy, performed by a
+ * silhouette. If it needs a caption to land, it has failed.
+ */
+export function drawGagInto (ctx, rect, env) {
+  const t = env.t
   const pose = poseAt(t)
   const anar = anarState(t)
+  const win = rect
 
   // --- the room floods that warm title-card yellow ---
   // With reduced motion the room is simply lit: no flicker, no guttering.
@@ -101,9 +111,8 @@ export function drawJethalal (ctx, env) {
   ctx.rect(win.x, win.y, win.w, win.h)
   ctx.clip()
 
-  // Enlarged to hold a close-up, a flat fill reads as a brown rectangle
-  // stuck on the building. It has to be a room seen through a window:
-  // light that falls off, a back wall, and a frame around the glass.
+  // A flat fill reads as a brown rectangle. It has to be a room on a
+  // screen: light that falls off, and a back wall behind him.
   const room = ctx.createLinearGradient(win.x, win.y, win.x, win.y + win.h)
   room.addColorStop(0, rgb([150, 104, 44], 0.80 * tvGlow))
   room.addColorStop(0.45, rgb([226, 168, 72], 0.92 * tvGlow))
@@ -231,7 +240,7 @@ export function drawJethalal (ctx, env) {
   // --- the anar on the parapet, outside his window ---
   const ax = win.x + win.w * 1.08
   const ay = win.y + win.h * 1.02
-  ctx.fillStyle = rgb(p.hillFar)
+  ctx.fillStyle = rgb(env.p.hillFar)
   ctx.fillRect(ax, ay - win.h * 0.10, win.w * 0.14, win.h * 0.10)
   if (anar.lit) {
     // the only hard light in the film before midnight, and the only moment the
