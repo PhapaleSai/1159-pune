@@ -1,0 +1,227 @@
+// The soundscape. Synthesised entirely -- oscillators and filtered noise, no
+// sample files, no convolution reverb.
+//
+// There is no silent stretch in this film: a distant-traffic bed runs from the
+// first frame to the last. What the gag does NOT get is scoring. The anar has a
+// hiss and a fizz because a firework across a street makes a noise; the man
+// himself makes none. No thump when he falls, no clatter for the plate. The
+// comedy stays in the picture -- you overhear it, you are not told it is funny.
+//
+// Nothing is constructed until start() is called: audio that begins without
+// being asked for is an anti-goal, and a WhatsApp in-app browser will not allow
+// it anyway.
+import { range, clamp01 } from './core/ease.js'
+import { beatAt } from './core/beats.js'
+
+const PERSISTENT_NODES = 5     // noise source, lowpass, bed gain, master, LFO
+const MAX_VOICES = 3
+const JUMP_LIMIT = 0.15
+const MUTE_KEY = '1159:mute'
+
+/** Distant traffic. Never zero, at any scroll position in the film. */
+export function bedGain (t) {
+  const base = 0.14 + 0.06 * range(t, 0.0, 0.5)
+  const breathDip = 1 - 0.32 * range(t, 0.68, 0.84)   // held breath, not silence
+  const midnight = 1 + 1.6 * range(t, 0.90, 0.97)
+  return base * breathDip * midnight
+}
+
+export const EVENTS = [
+  { id: 'dog-1',          t: 0.08, kind: 'dog' },
+  { id: 'cracker-far-1',  t: 0.20, kind: 'cracker' },
+  { id: 'bell-1',         t: 0.30, kind: 'bell' },    // Parvati, across the haze
+  { id: 'anar',           t: 0.37, kind: 'anar' },    // ambience, not scoring
+  { id: 'cracker-far-2',  t: 0.38, kind: 'cracker' },
+  { id: 'dog-2',          t: 0.46, kind: 'dog' },
+  { id: 'cracker-far-3',  t: 0.58, kind: 'cracker' },
+  { id: 'bell-2',         t: 0.66, kind: 'bell' },
+  { id: 'dog-3',          t: 0.72, kind: 'dog' },
+  { id: 'cracker-far-4',  t: 0.80, kind: 'cracker' },
+  { id: 'crackers-wall',  t: 0.92, kind: 'cracker' },
+  { id: 'piano',          t: 0.93, kind: 'piano' }
+]
+
+const PIANO_PHRASE = [392.00, 440.00, 523.25, 587.33, 659.25]  // the only melody
+
+export function createAudio ({ AudioCtor = (typeof window !== 'undefined' ? (window.AudioContext || window.webkitAudioContext) : null), store = (typeof localStorage !== 'undefined' ? localStorage : null) } = {}) {
+  let ac = null
+  let master = null
+  let bed = null
+  let bedFilter = null
+  let started = false
+  let muted = store?.getItem(MUTE_KEY) === '1'
+  let prevT = 0
+  const fired = new Set()
+  const skipped = new Set()
+  let voices = 0
+
+  function buildBed () {
+    // brown-ish noise through a lowpass: the hum of a city two streets away
+    const len = Math.floor(ac.sampleRate * 2)
+    const buf = ac.createBuffer(1, len, ac.sampleRate)
+    const data = buf.getChannelData(0)
+    let last = 0
+    for (let i = 0; i < len; i++) {
+      const white = Math.random() * 2 - 1
+      last = (last + 0.02 * white) / 1.02
+      data[i] = last * 3.5
+    }
+    const src = ac.createBufferSource()
+    src.buffer = buf
+    src.loop = true
+    bedFilter = ac.createBiquadFilter()
+    bedFilter.type = 'lowpass'
+    bedFilter.frequency.value = 180
+    bed = ac.createGain()
+    bed.gain.value = 0
+    src.connect(bedFilter).connect(bed).connect(master)
+    src.start()
+
+    // a slow wandering LFO on the cutoff: a vehicle going past
+    const lfo = ac.createOscillator()
+    lfo.frequency.value = 0.06
+    const lfoGain = ac.createGain()
+    lfoGain.gain.value = 70
+    lfo.connect(lfoGain).connect(bedFilter.frequency)
+    lfo.start()
+  }
+
+  function voice (make) {
+    if (voices >= MAX_VOICES) return
+    voices++
+    make()
+    // voices are short; release the slot on the next update
+    setTimeout?.(() => { voices = Math.max(0, voices - 1) }, 1200)
+  }
+
+  function noiseBurst (dur, freq, gain, pan = 0) {
+    const len = Math.max(1, Math.floor(ac.sampleRate * dur))
+    const buf = ac.createBuffer(1, len, ac.sampleRate)
+    const d = buf.getChannelData(0)
+    for (let i = 0; i < len; i++) d[i] = (Math.random() * 2 - 1) * (1 - i / len)
+    const src = ac.createBufferSource()
+    src.buffer = buf
+    const f = ac.createBiquadFilter()
+    f.type = 'bandpass'
+    f.frequency.value = freq
+    const g = ac.createGain()
+    g.gain.value = gain
+    src.connect(f).connect(g).connect(master)
+    src.start()
+    void pan
+  }
+
+  function tone (freq, dur, gain, type = 'sine') {
+    const o = ac.createOscillator()
+    o.type = type
+    o.frequency.value = freq
+    const g = ac.createGain()
+    const now = ac.currentTime
+    g.gain.setValueAtTime(0, now)
+    g.gain.linearRampToValueAtTime(gain, now + 0.012)
+    g.gain.exponentialRampToValueAtTime(0.0001, now + dur)
+    o.connect(g).connect(master)
+    o.start(now)
+    o.stop(now + dur + 0.05)
+  }
+
+  function play (ev, t) {
+    switch (ev.kind) {
+      case 'dog':
+        voice(() => noiseBurst(0.18, 520, 0.05))
+        break
+      case 'bell':
+        // three detuned partials, long decay, very low gain
+        voice(() => {
+          tone(523.25, 4.0, 0.045)
+          tone(527.0, 4.0, 0.030)
+          tone(1046.5, 3.2, 0.018)
+        })
+        break
+      case 'anar':
+        // a faint hiss, then a soft fizzing fountain. Across a street.
+        voice(() => noiseBurst(1.6, 2600, 0.035))
+        break
+      case 'cracker': {
+        // crackers crackle; they do not boom. Irregular stuttering clusters.
+        const wall = ev.id === 'crackers-wall'
+        const n = wall ? 14 : 3
+        voice(() => {
+          for (let i = 0; i < n; i++) {
+            const dur = 0.03 + Math.random() * 0.05
+            const g = (wall ? 0.085 : 0.03) * (0.5 + Math.random() * 0.5)
+            noiseBurst(dur, 900 + Math.random() * 2400, g)
+            if (wall && i % 5 === 0) noiseBurst(0.09, 160, 0.07)   // a deeper one
+          }
+        })
+        break
+      }
+      case 'piano':
+        voice(() => {
+          PIANO_PHRASE.forEach((f, i) => {
+            setTimeout(() => {
+              if (!ac || muted) return
+              tone(f, 1.6, 0.075, 'sine')
+              tone(f * 2, 1.1, 0.022, 'triangle')
+            }, i * 420)
+          })
+        })
+        break
+    }
+    void t
+  }
+
+  return {
+    get muted () { return muted },
+    get fired () { return fired },
+    get nodeCount () { return started ? PERSISTENT_NODES + voices * 2 : 0 },
+
+    start () {
+      if (started || muted || !AudioCtor) return
+      ac = new AudioCtor()
+      master = ac.createGain()
+      master.gain.value = 1
+      master.connect(ac.destination)
+      buildBed()
+      started = true
+      ac.resume?.()
+    },
+
+    setMute (v) {
+      muted = !!v
+      store?.setItem?.(MUTE_KEY, muted ? '1' : '0')
+      if (master) master.gain.value = muted ? 0 : 1
+    },
+
+    update (t, jump = 0) {
+      if (!started || muted) { prevT = t; return }
+
+      if (bed) bed.gain.value = bedGain(t)
+      if (bedFilter) bedFilter.frequency.value = 180 + 320 * clamp01(t)
+
+      const beat = beatAt(t)
+      const bigJump = jump > JUMP_LIMIT
+
+      for (const ev of EVENTS) {
+        if (fired.has(ev.id) || skipped.has(ev.id)) continue
+        if (ev.t > t) continue
+        if (bigJump) {
+          // A flick must not fire the whole film at once. Everything scrolled
+          // past is marked as missed, and only the beat you landed in sounds.
+          if (beatAt(ev.t).name !== beat.name) { skipped.add(ev.id); continue }
+        }
+        fired.add(ev.id)
+        play(ev, t)
+      }
+      prevT = t
+    },
+
+    get prevT () { return prevT },
+
+    dispose () {
+      ac?.close?.()
+      ac = null
+      started = false
+    }
+  }
+}

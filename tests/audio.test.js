@@ -1,0 +1,100 @@
+import { test, expect } from 'vitest'
+import { createAudio, bedGain, EVENTS } from '../src/audio.js'
+
+/** Minimal Web Audio stand-in that counts the nodes it hands out. */
+function FakeCtx () {
+  const made = []
+  const node = (kind) => {
+    const n = {
+      kind,
+      frequency: param(), detune: param(), gain: param(), Q: param(),
+      type: 'sine', buffer: null, loop: false,
+      connect: () => n, disconnect: () => {}, start: () => {}, stop: () => {}
+    }
+    made.push(n)
+    return n
+  }
+  const param = () => ({
+    value: 0,
+    setValueAtTime () { return this },
+    linearRampToValueAtTime () { return this },
+    exponentialRampToValueAtTime () { return this },
+    setTargetAtTime () { return this },
+    cancelScheduledValues () { return this }
+  })
+  this.currentTime = 0
+  this.sampleRate = 48000
+  this.state = 'running'
+  this.destination = { connect: () => {} }
+  this.made = made
+  this.createGain = () => node('gain')
+  this.createOscillator = () => node('osc')
+  this.createBiquadFilter = () => node('filter')
+  this.createBufferSource = () => node('bufsrc')
+  this.createStereoPanner = () => node('panner')
+  this.createBuffer = (ch, len) => ({ getChannelData: () => new Float32Array(len), length: len })
+  this.resume = () => Promise.resolve()
+  this.close = () => Promise.resolve()
+}
+
+test('the bed is never silent anywhere in the film', () => {
+  for (let i = 0; i <= 100; i++) expect(bedGain(i / 100)).toBeGreaterThan(0)
+})
+
+test('events latch and do not re-fire on scroll-back', () => {
+  const a = createAudio({ AudioCtor: FakeCtx })
+  a.start()
+  a.update(0.35, 0.01)
+  const n = a.fired.size
+  expect(n).toBeGreaterThan(0)
+  a.update(0.20, 0.15)
+  a.update(0.35, 0.15)
+  expect(a.fired.size).toBe(n)
+})
+
+test('a fast flick does not fire every event at once', () => {
+  const a = createAudio({ AudioCtor: FakeCtx })
+  a.start()
+  a.update(0.95, 0.85)
+  expect(a.fired.size).toBeLessThanOrEqual(2)
+})
+
+test('muted path never constructs an AudioContext', () => {
+  let made = 0
+  class Counting { constructor () { made++ } }
+  const a = createAudio({ AudioCtor: Counting })
+  a.setMute(true)
+  for (let i = 0; i <= 100; i++) a.update(i / 100, 0.01)
+  expect(made).toBe(0)
+})
+
+test('the gag gets ambience but is never scored', () => {
+  const ids = EVENTS.filter(e => e.t >= 0.28 && e.t <= 0.52).map(e => e.id)
+  expect(ids).toContain('anar')
+  expect(ids.some(i => /thump|fall|clatter|plate|sting|laugh/.test(i))).toBe(false)
+})
+
+test('node count stays within budget', () => {
+  const a = createAudio({ AudioCtor: FakeCtx })
+  a.start()
+  a.update(0.95, 0.01)
+  expect(a.nodeCount).toBeLessThanOrEqual(12)
+})
+
+test('crackers build across the hour and the piano only plays at midnight', () => {
+  const crackers = EVENTS.filter(e => e.kind === 'cracker')
+  expect(crackers.length).toBeGreaterThan(3)
+  expect(Math.min(...crackers.map(e => e.t))).toBeLessThan(0.3)
+  const piano = EVENTS.filter(e => e.kind === 'piano')
+  expect(piano.length).toBe(1)
+  expect(piano[0].t).toBeGreaterThanOrEqual(0.92)
+})
+
+test('nothing is heard before start is pressed', () => {
+  let made = 0
+  class Counting { constructor () { made++ } }
+  const a = createAudio({ AudioCtor: Counting })
+  a.update(0.5, 0.01)
+  expect(made).toBe(0)
+  expect(a.fired.size).toBe(0)
+})
