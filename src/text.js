@@ -59,7 +59,6 @@ export function createTextLayer (root) {
   root.innerHTML = `
     <p class="clock" aria-hidden="true"></p>
     <p class="countdown" aria-hidden="true"></p>
-    <p class="touch-hint" aria-hidden="true">touch it</p>
     <div class="final-wrap" aria-hidden="true">
       <p class="year"></p>
     </div>
@@ -69,7 +68,6 @@ export function createTextLayer (root) {
   const countdown = root.querySelector('.countdown')
   const finalWrap = root.querySelector('.final-wrap')
   const year = root.querySelector('.year')
-  const touchHint = root.querySelector('.touch-hint')
   const sr = root.querySelector('.sr-film')
 
   year.textContent = FINAL_YEAR
@@ -96,8 +94,6 @@ export function createTextLayer (root) {
       // only DOM text at the end is the year, and the line itself lives in
       // .sr-film for anyone who cannot see the canvas.
       const prompt = waiting && burstProgress === 0
-      touchHint.style.opacity = prompt ? '1' : '0'
-      touchHint.classList.toggle('touch-hint--on', prompt)
 
       const reveal = clamp01((burstProgress - 0.72) / 0.28)
       finalWrap.style.opacity = String(reveal)

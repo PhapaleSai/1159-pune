@@ -15,6 +15,13 @@ import { fogAt } from './layers/balcony.js'
 const canvas = document.getElementById('film')
 const titleCard = document.getElementById('title')
 const muteBtn = document.getElementById('mute')
+const replayBtn = document.getElementById('replay')
+replayBtn?.addEventListener('click', () => {
+  // Straight back to the first frame, behind the curtain, rather than a
+  // page reload: the audio graph is already running and tearing it down
+  // would cost the viewer the browser's sound permission all over again.
+  location.reload()
+})
 
 const renderer = createRenderer(canvas)
 const projector = createProjector()
@@ -178,7 +185,9 @@ function frame (now) {
     heldFor: projector.heldFor
   })
   // the film's own furniture steps aside for the last page
-  document.body.classList.toggle('ending', finale.epilogue > 0.04)
+  const ending = finale.epilogue > 0.04
+  document.body.classList.toggle('ending', ending)
+  if (ending && replayBtn.hidden) replayBtn.hidden = false
   renderer.draw(s)
   // the film's own position, for tooling to wait on
   canvas.dataset.s = s.toFixed(4)

@@ -44,13 +44,14 @@ test('the final block stays centred while it rises', () => {
   expect(root.querySelector('.final-wrap').style.transform).toContain('-50%')
 })
 
-test('a touch prompt appears only while the ember is waiting', () => {
+test('the touch prompt is on the canvas, not floating in HTML over it', () => {
+  // There were two of them at once: a faint HTML line saying "touch it"
+  // and the label drawn on the ember itself. The canvas one knows where
+  // the ember actually is and waits for it to settle; the HTML one sat
+  // in a fixed spot and pointed at nothing in particular.
   const root = document.createElement('div')
-  const layer = createTextLayer(root)
-  layer.update(0.99, 0, true)
-  expect(root.querySelector('.touch-hint').style.opacity).toBe('1')
-  layer.update(0.99, 0.3, true)
-  expect(root.querySelector('.touch-hint').style.opacity).toBe('0')
+  createTextLayer(root)
+  expect(root.querySelector('.touch-hint')).toBe(null)
 })
 
 test('beat descriptions exist for every beat', () => {

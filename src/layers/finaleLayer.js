@@ -12,6 +12,18 @@ import { seededAt } from '../core/rand.js'
  * not writing, it is a lit blob. That is why it read on a phone and turned
  * to mush on a laptop.
  */
+/**
+ * How strongly the "tap the spark" label is drawn.
+ *
+ * Zero until the ember has finished its journey to the rail. Pointing at
+ * something that is still moving tells the viewer to chase it.
+ */
+export function emberLabelAt (ember, drift) {
+  if (!ember || !ember.pulse) return 0
+  const settled = Math.max(0, Math.min(1, ((drift ?? 1) - 0.82) / 0.14))
+  return settled * 0.92
+}
+
 export function sparkRadius (frameW, frameH, count, viewMin) {
   if (!count) return 1
   // Mean distance between neighbouring sparks. The 0.18 matters: the
@@ -62,6 +74,43 @@ export function drawFinale (ctx, env) {
       ctx.arc(tx, ty, r * 0.30 * (1 - u), 0, Math.PI * 2)
       ctx.fill()
     }
+
+    // --- what to do with it ---
+    //
+    // The one thing the viewer has to DO in this entire film, and until
+    // now nothing on screen said so. It waits for the ember to settle:
+    // an instruction attached to something still crossing the frame is
+    // an instruction about a moving target.
+    const lab = emberLabelAt(e, e.drift ?? 1)
+    if (lab > 0.01) {
+      ctx.globalCompositeOperation = 'source-over'
+      const fs = Math.max(11, Math.min(w, h) * 0.036)
+      ctx.font = `${Math.round(fs)}px 'EB Garamond', Georgia, serif`
+      ctx.textAlign = 'center'
+      ctx.textBaseline = 'middle'
+      const label = 'tap the spark'
+      const tw = ctx.measureText ? ctx.measureText(label).width : fs * 6
+      const padX = fs * 0.85
+      const ly = ey + base * e.r * 7.5 + fs * 1.1
+      ctx.globalAlpha = lab
+      // a plate, because this sits over a city made of lights
+      ctx.fillStyle = 'rgba(8,8,14,0.58)'
+      const pw = tw + padX * 2
+      const ph = fs * 1.9
+      const rad = ph / 2
+      ctx.beginPath()
+      ctx.moveTo(ex - pw / 2 + rad, ly - ph / 2)
+      ctx.lineTo(ex + pw / 2 - rad, ly - ph / 2)
+      ctx.arc(ex + pw / 2 - rad, ly, rad, -Math.PI / 2, Math.PI / 2)
+      ctx.lineTo(ex - pw / 2 + rad, ly + ph / 2)
+      ctx.arc(ex - pw / 2 + rad, ly, rad, Math.PI / 2, -Math.PI / 2)
+      ctx.closePath()
+      ctx.fill()
+      ctx.fillStyle = 'rgba(252,246,232,0.95)'
+      ctx.fillText(label, ex, ly)
+      ctx.globalAlpha = 1
+    }
+
     ctx.restore()
     return
   }

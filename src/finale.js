@@ -24,6 +24,7 @@ export function emberAt (f) {
     x: lerp(0.88, 0.415, drift) + swing,
     y: lerp(1.06, 0.775, drift) - Math.sin(drift * Math.PI) * 0.16,
     r: lerp(0.4, 1.0, drift),
+    drift,                 // how far it has come, so the label can wait for it
     pulse: f >= 0.72,
     waiting: f >= 0.72
   }

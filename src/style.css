@@ -251,12 +251,38 @@ html, body {
    sound control have no business on top of it. */
 body.ending .clock,
 body.ending .final-wrap,
-body.ending .mute,
-body.ending .touch-hint {
+body.ending .mute {
   opacity: 0 !important;
   transition: opacity 1.4s ease;
   pointer-events: none;
 }
+
+/* ...and the one thing that does: a way back to the beginning. It fades
+   up well after the message, so it never competes with it. */
+.replay {
+  position: fixed;
+  left: 50%;
+  bottom: 9vh;
+  transform: translateX(-50%);
+  z-index: 6;
+  padding: 0.62rem 1.5rem;
+  border: 1px solid rgba(236, 230, 218, 0.34);
+  border-radius: 999px;
+  background: rgba(10, 10, 16, 0.5);
+  color: rgba(242, 238, 230, 0.86);
+  font: 400 0.95rem/1 'EB Garamond', Georgia, serif;
+  letter-spacing: 0.04em;
+  cursor: pointer;
+  opacity: 0;
+  transition: opacity 1.6s ease;
+  pointer-events: none;
+}
+body.ending .replay {
+  opacity: 1;
+  pointer-events: auto;
+  transition-delay: 2.2s;
+}
+.replay:hover { background: rgba(22, 22, 30, 0.72); }
 
 
 /* ---- the house curtain ---------------------------------------------- */

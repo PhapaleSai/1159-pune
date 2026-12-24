@@ -1,4 +1,4 @@
-import { skyBursts, sparkRadius } from '../src/layers/finaleLayer.js'
+import { skyBursts, sparkRadius, emberLabelAt } from '../src/layers/finaleLayer.js'
 import { test, expect } from 'vitest'
 import { createFinale, emberAt, sampleTextPoints, ASSEMBLE_S, HOLD_S, FADE_S } from '../src/finale.js'
 import { sleeperAt } from '../src/layers/prologue.js'
@@ -125,4 +125,13 @@ test('spark size is governed by their spacing, not by the screen', () => {
     const spacing = Math.sqrt((fw * 0.84 * fh * 0.42 * 0.18) / n)
     expect(sparkRadius(fw, fh, n, Math.min(fw, fh)) * 2).toBeLessThan(spacing)
   }
+})
+
+test('the ember says what to do with it, once it has settled', () => {
+  // The one thing the viewer has to DO in the whole film, and nothing on
+  // screen said so. The label waits until the ember has arrived -- an
+  // instruction attached to something still flying across the frame is
+  // an instruction about a moving target.
+  expect(emberLabelAt({ r: 1.0, pulse: true }, 1)).toBeGreaterThan(0.7)
+  expect(emberLabelAt({ r: 0.5, pulse: false }, 0.4)).toBe(0)   // still on its way
 })
