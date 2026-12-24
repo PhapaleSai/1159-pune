@@ -3,10 +3,19 @@
 // renderer cannot use and jank is an anti-goal.
 import { clamp01 } from './core/ease.js'
 
-const SMOOTHING = 0.12          // per frame; settles in well under a second
-export const HEIGHT_VH = 600    // ~100s at a steady scroll -- under two minutes
+// A film has a running time. Tying t directly to the scrollbar means one flick
+// of a thumb plays the whole hour in a second, which is what a scrolling
+// background does, not what a film does. So the scrollbar sets the TARGET and
+// the film advances toward it at its own pace: a fling still plays out.
+const MIN_RUNTIME_S = 95
+const FPS = 60
+const MAX_FORWARD = 1 / (MIN_RUNTIME_S * FPS)   // the film's top speed
+const MAX_BACK = MAX_FORWARD * 4                // rewinding may be quicker
+const EASE = 0.10                               // softens starts and stops
 
-export function createScroll ({ win = window, smoothing = SMOOTHING } = {}) {
+export const HEIGHT_VH = 900
+
+export function createScroll ({ win = window } = {}) {
   const doc = win.document
 
   // A refresh can restore a mid-page scroll position. The viewer must still
@@ -35,8 +44,16 @@ export function createScroll ({ win = window, smoothing = SMOOTHING } = {}) {
       const raw = rawNow()
       const jump = Math.abs(raw - prevRaw)
       prevRaw = raw
-      smoothed += (raw - smoothed) * smoothing
-      if (Math.abs(raw - smoothed) < 0.0004) smoothed = raw
+
+      // move toward the scroll target, but never faster than the film runs
+      const gap = raw - smoothed
+      const eased = gap * EASE
+      const capped = eased > 0
+        ? Math.min(eased, MAX_FORWARD)
+        : Math.max(eased, -MAX_BACK)
+      smoothed += capped
+      if (Math.abs(gap) < MAX_FORWARD * 0.5) smoothed = raw
+
       return { t: clamp01(smoothed), raw, jump }
     },
 

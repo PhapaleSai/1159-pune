@@ -21,16 +21,42 @@ test('starts locked at zero and ignores a restored scroll position', () => {
   expect(s.read().t).toBe(0)
 })
 
+test('the film cannot be skipped: a fling still plays at film pace', () => {
+  const win = fakeWin(0)
+  const s = createScroll({ win })
+  s.release()
+  win.scrollY = maxOf(win)          // fling straight to the bottom
+  let frames = 0
+  while (s.read().t < 0.99 && frames < 200000) frames++
+  expect(frames).toBeGreaterThan(60 * 60)      // at least 60 seconds at 60fps
+  expect(frames).toBeLessThan(60 * 200)        // and not more than ~200
+})
+
+test('rewinding is quicker than playing forward', () => {
+  const win = fakeWin(0)
+  const s = createScroll({ win })
+  s.release()
+  win.scrollY = maxOf(win)
+  let fwd = 0
+  while (s.read().t < 0.5 && fwd < 200000) fwd++
+  win.scrollY = 0
+  let back = 0
+  while (s.read().t > 0.01 && back < 200000) back++
+  expect(back).toBeLessThan(fwd)
+})
+
 test('smoothing approaches the target without overshooting', () => {
   const win = fakeWin(0)
   const s = createScroll({ win })
   s.release()
   win.scrollY = maxOf(win)
   const seen = []
-  for (let i = 0; i < 60; i++) seen.push(s.read().t)
+  for (let i = 0; i < 20000; i++) seen.push(s.read().t)
   expect(seen[0]).toBeLessThan(0.5)
   expect(Math.max(...seen)).toBeLessThanOrEqual(1)
   expect(seen.at(-1)).toBeGreaterThan(0.99)
+  // monotonic: the film never jerks backwards while running forward
+  seen.slice(1).forEach((v, i) => expect(v).toBeGreaterThanOrEqual(seen[i]))
 })
 
 test('reports a big flick as a jump', () => {

@@ -11,6 +11,7 @@ import { drawHaze, drawGlass, drawRoom } from './layers/glass.js'
 import { drawJethalal } from './layers/jethalal.js'
 import { drawCrackers } from './layers/crackers.js'
 import { drawMoon } from './layers/moonLayer.js'
+import { cameraAt } from './camera.js'
 
 export const LAYER_ORDER = [
   'sky', 'crackers', 'city', 'moon', 'hills', 'street',
@@ -77,7 +78,14 @@ export function createRenderer (canvas, { win = window } = {}) {
     setReduced (v) { reduced = v },
     draw (t) {
       ctx.clearRect(0, 0, w, h)
+      const cam = cameraAt(t)
+      ctx.save()
+      // put the shot's focus point at the centre of the viewport
+      ctx.translate(w / 2, h / 2)
+      ctx.scale(cam.scale, cam.scale)
+      ctx.translate(-w * cam.x, -h * cam.y)
       drawScene(ctx, makeEnv(t, w, h, reduced))
+      ctx.restore()
     },
     get size () { return { w, h } }
   }

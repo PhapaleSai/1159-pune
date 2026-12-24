@@ -41,8 +41,9 @@ html, body {
   z-index: 0;
 }
 
-/* 600vh: a steady scroll crosses the film in roughly 100 seconds. */
-#spacer { height: 600vh; }
+/* The scrollbar sets where the film is headed; src/scroll.js caps how fast it
+   gets there, so the running time holds however hard you flick. */
+#spacer { height: 900vh; }
 
 #text {
   position: fixed;
