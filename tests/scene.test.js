@@ -7,7 +7,7 @@ import { envAt } from './helpers/envAt.js'
 test('registered layers are drawn back to front', () => {
   const ctx = fakeCtx()
   drawScene(ctx, envAt(0.5))
-  expect(ctx.layerOrder).toEqual(['sky', 'city', 'hills', 'street', 'haze', 'glass', 'room'])
+  expect(ctx.layerOrder).toEqual(['sky', 'city', 'hills', 'street', 'jethalal', 'haze', 'glass', 'room'])
 })
 
 test('drawScene tolerates an unregistered layer', () => {

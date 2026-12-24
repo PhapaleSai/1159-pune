@@ -42,6 +42,25 @@ export function windowLitCount (t) {
   return n
 }
 
+/** Geometry of one window, shared with layers/jethalal.js so they cannot drift. */
+export function windowRect (bi, col, row, env) {
+  const { w, h, horizonY } = env
+  const b = BUILDINGS[bi]
+  const bx = b.x0 * w
+  const bw = (b.x1 - b.x0) * w
+  const roofY = horizonY - h * (b.roofY - 0.22) - h * 0.04
+  const groundY = horizonY + h * 0.17
+  const padX = bw * 0.12, padY = h * 0.012
+  const cellW = (bw - padX * 2) / b.cols
+  const cellH = (groundY - roofY - padY * 2) / b.rows
+  const winW = cellW * 0.52, winH = cellH * 0.46
+  return {
+    x: bx + padX + col * cellW + (cellW - winW) / 2,
+    y: roofY + padY + row * cellH + (cellH - winH) / 2,
+    w: winW, h: winH
+  }
+}
+
 export function drawCity (ctx, env) {
   const { w, h, p, t, horizonY } = env
   ctx._layer?.('city')

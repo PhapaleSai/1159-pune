@@ -8,6 +8,7 @@ import { drawHills } from './layers/hills.js'
 import { drawCity } from './layers/city.js'
 import { drawStreet } from './layers/street.js'
 import { drawHaze, drawGlass, drawRoom } from './layers/glass.js'
+import { drawJethalal } from './layers/jethalal.js'
 
 export const LAYER_ORDER = [
   'sky', 'crackers', 'city', 'moon', 'hills', 'street',
@@ -19,6 +20,7 @@ const LAYERS = {
   city: drawCity,
   hills: drawHills,
   street: drawStreet,
+  jethalal: drawJethalal,
   haze: drawHaze,
   glass: drawGlass,
   room: drawRoom
