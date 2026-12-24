@@ -8,6 +8,7 @@ function FakeCtx () {
     const n = {
       kind,
       frequency: param(), detune: param(), gain: param(), Q: param(),
+      playbackRate: param(),
       type: 'sine', buffer: null, loop: false,
       connect: () => n, disconnect: () => {}, start: () => {}, stop: () => {}
     }
@@ -68,11 +69,19 @@ test('muted path never constructs an AudioContext', () => {
   expect(made).toBe(0)
 })
 
-test('the gag gets ambience but is never scored', () => {
-  // the gag now runs 0.385 -> 0.625 in film time
+test('the gag is never scored, but the television is audible', () => {
+  // The gag runs 0.385 -> 0.625 in film time. It is never SCORED: no sting
+  // on the fall, no music telling you it was funny -- it lands on its own
+  // or not at all.
+  //
+  // An audience is a different thing. He is watching a television now, not
+  // a neighbour through a window, and a programme with an audience on it is
+  // what a television sounds like. It is diegetic: it says "that is a TV",
+  // which the picture alone cannot.
   const ids = EVENTS.filter(e => e.t >= 0.385 && e.t <= 0.625).map(e => e.id)
   expect(ids).toContain('anar')
-  expect(ids.some(i => /thump|fall|clatter|plate|sting|laugh/.test(i))).toBe(false)
+  expect(ids.some(i => /thump|fall|clatter|plate|sting/.test(i))).toBe(false)
+  expect(ids.some(i => /laugh/.test(i))).toBe(true)
 })
 
 test('node count stays within budget', () => {
@@ -205,4 +214,29 @@ test('the firework is built from more than one sound', () => {
   const before = a.nodeCount
   a.burst()
   expect(a.nodeCount - before).toBeGreaterThanOrEqual(6)
+})
+
+test('the wind rises and falls with the fog', () => {
+  // The fog banks drift across the cuts and you can see the string lights
+  // move. Silent weather reads as a glitch, so the bed carries a wind layer
+  // driven by exactly the same number the picture uses.
+  const a = createAudio({ AudioCtor: FakeCtx })
+  a.start()
+  a.wind(0)
+  const calm = a.windGain
+  a.wind(1)
+  expect(a.windGain).toBeGreaterThan(calm)
+  expect(a.windGain).toBeLessThanOrEqual(0.3)
+})
+
+test('wind is silent while he is indoors', () => {
+  // Through a closed window you would not hear it, and it would fight the
+  // television.
+  const a = createAudio({ AudioCtor: FakeCtx })
+  a.start()
+  a.wind(0.8)
+  const outside = a.windGain
+  a.room(0)          // fully indoors
+  a.wind(0.8)
+  expect(a.windGain).toBeLessThan(outside)
 })

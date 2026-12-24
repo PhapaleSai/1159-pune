@@ -235,6 +235,15 @@ export function drawPrologue (ctx, env) {
   ctx.fillStyle = 'rgb(14,13,19)'
   ctx.fillRect(sf.x + sf.w * 0.03, sf.y + sf.h * 1.40, sf.w * 0.045, sf.h * 0.46)
   ctx.fillRect(sf.x + sf.w * 0.92, sf.y + sf.h * 1.40, sf.w * 0.045, sf.h * 0.46)
+  // Contact shadow on the floor. The television is to the right, so it goes
+  // left, and it is softest furthest from where the bed meets the ground.
+  const floorShade = ctx.createLinearGradient(sf.x - sf.w * 0.22, 0, sf.x + sf.w, 0)
+  floorShade.addColorStop(0, 'rgba(0,0,0,0)')
+  floorShade.addColorStop(0.35, 'rgba(0,0,0,0.30)')
+  floorShade.addColorStop(1, 'rgba(0,0,0,0.05)')
+  ctx.fillStyle = floorShade
+  ctx.fillRect(sf.x - sf.w * 0.22, sf.y + sf.h * 1.70, sf.w * 1.22, sf.h * 0.40)
+
   ctx.fillStyle = 'rgb(42,39,51)'                                      // the pillow
   ctx.beginPath()
   ctx.ellipse(sf.x + sf.w * 0.14, sf.y - sf.h * 0.04, sf.w * 0.11, sf.h * 0.25, 0, 0, Math.PI * 2)
@@ -253,37 +262,59 @@ export function drawPrologue (ctx, env) {
     // The 31st: sat on the end of the bed, leaning in, enjoying it far too
     // much.
     //
-    // Drawn as ONE silhouette rather than a set of strokes. Assembled from
-    // separate limbs he came out as a pile of disconnected sticks: at this
-    // size the shape has to read in a single glance or it reads as nothing.
-    const u = sf.h * 1.25                // one unit, a little larger than life
-    const laugh = env.reduced ? 0 : Math.max(0, Math.sin(tick * 2.1)) * Math.max(0, Math.sin(tick * 0.5))
-    const hx = sf.x + sf.w * 0.60        // the hip
+    // SHADOW RULE for this room: the television is the only light in it. So
+    // every shadow here falls AWAY from the screen -- to the left and down
+    // -- and every lit edge is the edge facing it. Get that backwards once
+    // and the room stops being a room.
+    const u = sf.h * 1.25
+    const laugh = env.reduced ? 0 : Math.max(0, Math.sin(tick * 2.1)) * Math.max(0, Math.sin(tick * 0.55))
+    const hx = sf.x + sf.w * 0.60
     const hy = sf.y - u * 0.06
     const lean = u * 0.20 + laugh * u * 0.09
     const headR = u * 0.26
     const topY = hy - u * 1.12 - laugh * u * 0.05
 
+    // His shape, as one path, so it can be drawn more than once.
+    const seated = (ox, oy) => {
+      ctx.beginPath()
+      ctx.moveTo(hx - u * 0.30 + ox, hy + u * 0.16 + oy)
+      ctx.quadraticCurveTo(hx - u * 0.36 + ox, hy - u * 0.60 + oy,
+        hx + lean - u * 0.26 + ox, topY + u * 0.10 + oy)
+      ctx.quadraticCurveTo(hx + lean + ox, topY - u * 0.04 + oy,
+        hx + lean + u * 0.24 + ox, topY + u * 0.14 + oy)
+      ctx.quadraticCurveTo(hx + lean + u * 0.30 + ox, hy - u * 0.42 + oy,
+        hx + u * 0.26 + ox, hy - u * 0.02 + oy)
+      ctx.lineTo(hx + u * 0.96 + ox, hy + u * 0.06 + oy)
+      ctx.quadraticCurveTo(hx + u * 1.12 + ox, hy + u * 0.10 + oy,
+        hx + u * 1.10 + ox, hy + u * 0.30 + oy)
+      ctx.lineTo(hx + u * 0.94 + ox, hy + u * 0.92 + oy)
+      ctx.quadraticCurveTo(hx + u * 0.92 + ox, hy + u * 1.04 + oy,
+        hx + u * 0.78 + ox, hy + u * 1.02 + oy)
+      ctx.quadraticCurveTo(hx + u * 0.70 + ox, hy + u * 0.58 + oy,
+        hx + u * 0.60 + ox, hy + u * 0.30 + oy)
+      ctx.lineTo(hx - u * 0.10 + ox, hy + u * 0.26 + oy)
+      ctx.closePath()
+      ctx.fill()
+    }
+
+    // The lit edge, first: a warm copy shifted TOWARD the screen, which the
+    // body then covers all but a sliver of. Cheaper than a real rim light
+    // and, at this size, indistinguishable from one.
+    ctx.fillStyle = `rgba(226,168,96,${0.50 + 0.12 * laugh})`
+    seated(u * 0.055, -u * 0.012)
     ctx.beginPath()
-    // down the back
-    ctx.moveTo(hx - u * 0.30, hy + u * 0.16)
-    ctx.quadraticCurveTo(hx - u * 0.36, hy - u * 0.60, hx + lean - u * 0.26, topY + u * 0.10)
-    // across the shoulders
-    ctx.quadraticCurveTo(hx + lean, topY - u * 0.04, hx + lean + u * 0.24, topY + u * 0.14)
-    // down the chest to the lap
-    ctx.quadraticCurveTo(hx + lean + u * 0.30, hy - u * 0.42, hx + u * 0.26, hy - u * 0.02)
-    // the thighs, running away along the bed
-    ctx.lineTo(hx + u * 0.96, hy + u * 0.06)
-    ctx.quadraticCurveTo(hx + u * 1.12, hy + u * 0.10, hx + u * 1.10, hy + u * 0.30)
-    // the shin, hanging off the end
-    ctx.lineTo(hx + u * 0.94, hy + u * 0.92)
-    ctx.quadraticCurveTo(hx + u * 0.92, hy + u * 1.04, hx + u * 0.78, hy + u * 1.02)
-    ctx.quadraticCurveTo(hx + u * 0.70, hy + u * 0.58, hx + u * 0.60, hy + u * 0.30)
-    ctx.lineTo(hx - u * 0.10, hy + u * 0.26)
-    ctx.closePath()
+    ctx.ellipse(hx + lean + u * 0.02 + u * 0.055, topY - headR * 0.74 - u * 0.012,
+      headR * 0.94, headR, laugh * 0.14, 0, Math.PI * 2)
     ctx.fill()
 
-    // the head
+    // His shadow on the bed, thrown away from the screen.
+    ctx.fillStyle = 'rgba(0,0,0,0.34)'
+    ctx.beginPath()
+    ctx.ellipse(hx - u * 0.22, sf.y + sf.h * 0.16, u * 0.62, sf.h * 0.19, 0, 0, Math.PI * 2)
+    ctx.fill()
+
+    ctx.fillStyle = body
+    seated(0, 0)
     ctx.beginPath()
     ctx.ellipse(hx + lean + u * 0.02, topY - headR * 0.74,
       headR * 0.94, headR, laugh * 0.14, 0, Math.PI * 2)

@@ -66,9 +66,11 @@ while (Date.now() < deadline) {
 await page.waitForTimeout(1200)
 await page.screenshot({ path: `${OUT}/z1-ember.png` })
 await page.mouse.click(W / 2, H / 2)
-await page.waitForTimeout(3200)
+await page.waitForTimeout(3000)
 await page.screenshot({ path: `${OUT}/z2-message.png` })
-await page.waitForTimeout(8000)
+await page.waitForTimeout(2500)
+await page.screenshot({ path: `${OUT}/z2b-message.png` })
+await page.waitForTimeout(9000)
 await page.screenshot({ path: `${OUT}/z3-endcard.png` })
 
 console.log(errors.length ? 'PAGE ERRORS:\n' + errors.slice(0, 5).join('\n') : 'no page errors')

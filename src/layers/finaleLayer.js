@@ -62,7 +62,35 @@ export function drawFinale (ctx, env) {
     ctx.fillRect(bx - fr, by - fr, fr * 2, fr * 2)
   }
 
-  const dot = Math.max(1.4, Math.min(w, h) * 0.0042)
+  // Smaller than it was: at the old size neighbouring strokes touched and
+  // the words became one lit shape.
+  const dot = Math.max(1.15, Math.min(w, h) * 0.0034)
+
+  // A warm pool under the words, so they are lit rather than floating on
+  // black. It comes up with them, and it is what makes the greeting read
+  // as fire in the air instead of dots on a screen.
+  const pool = 0.86 * clamp01((p - 0.35) / 0.4)
+  if (pool > 0.01) {
+    const pw = frame.w * 0.56
+    const ph = frame.h * 0.34
+    const cy = frame.y + frame.h * 0.40
+    const g2 = ctx.createRadialGradient(bx, cy, 0, bx, cy, Math.max(pw, ph))
+    g2.addColorStop(0, `rgba(255,186,96,${0.13 * pool})`)
+    g2.addColorStop(0.5, `rgba(240,142,66,${0.065 * pool})`)
+    g2.addColorStop(1, 'rgba(220,120,60,0)')
+    ctx.save()
+    ctx.globalCompositeOperation = 'lighter'
+    ctx.fillStyle = g2
+    ctx.fillRect(bx - pw * 1.9, cy - ph * 1.9, pw * 3.8, ph * 3.8)
+    ctx.restore()
+  }
+
+  // Two passes over the sparks: a soft bloom underneath, then the sharp
+  // grain on top. One pass alone is either a blur or a stipple; together
+  // they look photographed.
+  for (let pass = 0; pass < 2; pass++) {
+  ctx.save()
+  if (pass === 0) ctx.globalCompositeOperation = 'lighter'
   for (let i = 0; i < pts.length; i++) {
     const pt = pts[i]
     // each spark leaves the burst at its own angle and settles into place
@@ -73,7 +101,7 @@ export function drawFinale (ctx, env) {
     const throwR = Math.min(w, h) * 0.22 * (0.4 + seededAt(i, 153) * 0.6)
     // the message sits across the middle of the glass, not the whole pane
     const tx = frame.x + frame.w * (0.08 + pt.x * 0.84)
-    const ty = frame.y + frame.h * (0.26 + pt.y * 0.46)
+    const ty = frame.y + frame.h * (0.19 + pt.y * 0.42)
     const fx = lerp(bx + Math.cos(ang) * throwR * (1 - ease), tx, ease)
     const fy = lerp(by + Math.sin(ang) * throwR * (1 - ease), ty, ease)
     const settled = u > 0.98
@@ -83,12 +111,27 @@ export function drawFinale (ctx, env) {
     const twinkle = env.reduced ? 1 : 0.72 + 0.28 * Math.sin(ck * 3.4 + i * 0.7)
     const driftX = settled && !env.reduced ? Math.sin(ck * 1.3 + i) * dot * 0.55 : 0
     const driftY = settled && !env.reduced ? Math.cos(ck * 1.1 + i * 1.7) * dot * 0.45 : 0
-    ctx.fillStyle = settled
-      ? `rgba(255,246,224,${0.92 * twinkle})`
-      : `rgba(255,214,150,${(0.35 + 0.6 * u) * twinkle})`
-    ctx.beginPath()
-    ctx.arc(fx + driftX, fy + driftY, dot * (settled ? 0.85 + 0.3 * twinkle : 1.5 - u * 0.5), 0, Math.PI * 2)
-    ctx.fill()
+    const r = dot * (settled ? 0.85 + 0.3 * twinkle : 1.5 - u * 0.5)
+    if (pass === 0) {
+      // the bloom: wide, faint, warm
+      ctx.fillStyle = `rgba(255,170,88,${0.042 * twinkle * (0.3 + 0.7 * u)})`
+      ctx.beginPath()
+      ctx.arc(fx + driftX, fy + driftY, r * 2.7, 0, Math.PI * 2)
+      ctx.fill()
+      ctx.fillStyle = `rgba(255,208,132,${0.075 * twinkle * (0.3 + 0.7 * u)})`
+      ctx.beginPath()
+      ctx.arc(fx + driftX, fy + driftY, r * 1.55, 0, Math.PI * 2)
+      ctx.fill()
+    } else {
+      ctx.fillStyle = settled
+        ? `rgba(255,248,230,${0.95 * twinkle})`
+        : `rgba(255,214,150,${(0.35 + 0.6 * u) * twinkle})`
+      ctx.beginPath()
+      ctx.arc(fx + driftX, fy + driftY, r, 0, Math.PI * 2)
+      ctx.fill()
+    }
+  }
+  ctx.restore()
   }
 
   // --- the night goes on celebrating behind the words ---
@@ -101,14 +144,23 @@ export function drawFinale (ctx, env) {
     halo.addColorStop(1, 'rgba(255,190,110,0)')
     ctx.fillStyle = halo
     ctx.fillRect(sx - sr * 1.5, sy - sr * 1.5, sr * 3, sr * 3)
-    ctx.strokeStyle = `rgba(255,228,180,${0.5 * b.life})`
-    ctx.lineWidth = Math.max(0.8, dot * 0.5)
-    for (let k = 0; k < 11; k++) {
-      const a = (k / 11) * Math.PI * 2 + b.spin
+    // A shell of embers, NOT a wheel of symmetric spokes. Eleven straight
+    // lines radiating from a point is a spider, and it read as one.
+    // A real burst is a lot of individual sparks at uneven angles and
+    // uneven speeds, slowing and falling as they go.
+    const n = 34
+    for (let k = 0; k < n; k++) {
+      const jitter = (seededAt(k + b.seed * 7, 311) - 0.5) * 0.30
+      const a = (k / n) * Math.PI * 2 + b.spin + jitter
+      const reach = sr * b.open * (0.55 + seededAt(k + b.seed * 7, 312) * 0.62)
+      const px = sx + Math.cos(a) * reach
+      // gravity takes them before the light goes
+      const py = sy + Math.sin(a) * reach + sr * 0.55 * b.open * b.open
+      const fade = b.life * (0.45 + seededAt(k + b.seed * 7, 313) * 0.55)
+      ctx.fillStyle = `rgba(255,${212 - Math.floor(b.open * 40)},${150 - Math.floor(b.open * 60)},${fade})`
       ctx.beginPath()
-      ctx.moveTo(sx + Math.cos(a) * sr * 0.25, sy + Math.sin(a) * sr * 0.25)
-      ctx.lineTo(sx + Math.cos(a) * sr * b.open, sy + Math.sin(a) * sr * b.open)
-      ctx.stroke()
+      ctx.arc(px, py, Math.max(0.9, dot * (0.85 - b.open * 0.35)), 0, Math.PI * 2)
+      ctx.fill()
     }
   }
 
@@ -136,6 +188,7 @@ export function skyBursts (clock, reduced) {
       size: 0.7 + seededAt(idx, 313) * 0.8,
       spin: seededAt(idx, 314) * Math.PI,
       open: 0.35 + 0.65 * Math.min(1, age / 0.5),
+      seed: idx,
       life
     })
   }

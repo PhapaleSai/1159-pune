@@ -61,17 +61,22 @@ export function drawCrackers (ctx, env) {
     const r = skyH * 0.09 * b.scale * (0.35 + 0.65 * b.age)
     const alpha = clamp01(life * (b.deep ? 0.85 : 0.7))
 
+    // Sparks, not spokes. Straight lines radiating from a centre read as a
+    // spider or a snowflake -- the shape the eye finds in symmetry -- and
+    // they were doing exactly that against the sky. A firework is a cloud of
+    // separate embers at uneven angles and speeds, dimming as they fall.
     ctx.globalAlpha = alpha
-    ctx.strokeStyle = b.deep ? 'rgb(255,206,128)' : 'rgb(255,238,206)'
-    ctx.lineWidth = Math.max(0.6, w * (b.deep ? 0.0022 : 0.0013))
-    ctx.beginPath()
+    ctx.fillStyle = b.deep ? 'rgb(255,206,128)' : 'rgb(255,238,206)'
+    const er = Math.max(0.7, w * (b.deep ? 0.0030 : 0.0019))
     for (let k = 0; k < perBurst; k++) {
-      const a = (k / perBurst) * Math.PI * 2 + seededAt(bi * 97 + k, 95) * 0.5
-      const rr = r * (0.55 + seededAt(bi * 97 + k, 96) * 0.6)
-      ctx.moveTo(cx + Math.cos(a) * rr * 0.35, cy + Math.sin(a) * rr * 0.35)
-      ctx.lineTo(cx + Math.cos(a) * rr, cy + Math.sin(a) * rr)
+      const a = (k / perBurst) * Math.PI * 2 + (seededAt(bi * 97 + k, 95) - 0.5) * 0.9
+      const rr = r * (0.48 + seededAt(bi * 97 + k, 96) * 0.70)
+      const sag = r * 0.30 * b.age * b.age            // gravity, late in the life
+      ctx.beginPath()
+      ctx.arc(cx + Math.cos(a) * rr, cy + Math.sin(a) * rr + sag,
+        er * (1 - 0.35 * b.age), 0, Math.PI * 2)
+      ctx.fill()
     }
-    ctx.stroke()
   }
   ctx.globalAlpha = 1
   void h

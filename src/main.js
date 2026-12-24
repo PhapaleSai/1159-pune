@@ -8,8 +8,9 @@ import { createAudio } from './audio.js'
 import { prefersReducedMotion } from './a11y.js'
 import { createFinale, sampleTextPoints } from './finale.js'
 import { crackerBursts, poppedIndices } from './layers/crackers.js'
-import { filmT, finaleAt, prologueAt } from './timeline.js'
+import { filmT, finaleAt, prologueAt, roomAt } from './timeline.js'
 import { FINAL_LINE, GREETING } from './text.js'
+import { fogAt } from './layers/balcony.js'
 
 const canvas = document.getElementById('film')
 const titleCard = document.getElementById('title')
@@ -43,8 +44,11 @@ function resample () {
     off.height = 700
     points = sampleTextPoints(GREETING, off, {
       step: 3,
-      fontPx: 118,
-      max: window.innerWidth < 500 ? 780 : 1100
+      fontPx: 134,
+      // Denser than it looks like it needs to be. Below roughly a thousand
+      // sparks the letters stop being letters and become a texture that you
+      // can tell IS writing without being able to read it.
+      max: window.innerWidth < 500 ? 1250 : 1750
     })
   } catch {
     points = []
@@ -61,6 +65,10 @@ text.update(0, 0, false)
 
 let running = false
 
+/** How long the curtain takes to clear the frame. Matches the CSS. */
+const CURTAIN_MS = 2100
+const curtains = document.getElementById('curtains')
+
 function begin (withSound) {
   if (running) return
   running = true
@@ -69,6 +77,17 @@ function begin (withSound) {
   // it does in locked-down WebViews, the film must still be reachable.
   titleCard.classList.add('title--gone')
   setTimeout(() => { titleCard.hidden = true }, 950)
+
+  // The house curtain goes up WITH the card, so the plain little page gives
+  // way to a closed theatre, and only then does it open. The film starts
+  // behind it and is already running when the panels part -- the same way a
+  // projector is already running when the curtain goes.
+  curtains.hidden = false
+  requestAnimationFrame(() => {
+    requestAnimationFrame(() => curtains.classList.add('curtains--open'))
+  })
+  setTimeout(() => { curtains.hidden = true }, CURTAIN_MS + 400)
+
   projector.start()
 
   try {
@@ -174,7 +193,10 @@ function frame (now) {
     prevBursts = bursts
   }
   popBudget = Math.min(POP_MAX, popBudget + dt * POP_RATE)
-  if (prologueAt(s) > 0.02) audio.room(1 - prologueAt(s))
+  audio.room(1 - roomAt(s))
+  // the same number the fog is drawn with, so what you hear is the weather
+  // you can see
+  audio.wind?.(fogAt(filmT(s), s))
   requestAnimationFrame(frame)
 }
 requestAnimationFrame(frame)

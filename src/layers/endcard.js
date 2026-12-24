@@ -37,7 +37,10 @@ export function drawEndCard (ctx, env) {
 
   // The night settles back. This has to go far enough that the greeting
   // does not ghost through the words that replace it.
-  ctx.fillStyle = `rgba(5,5,9,${0.985 * e})`
+  // Fully opaque once it has arrived. At 0.985 the greeting stayed faintly
+  // visible behind the closing words, which reads as a rendering fault
+  // rather than as a dissolve.
+  ctx.fillStyle = `rgba(5,5,9,${Math.min(1, e * 1.12)})`
   ctx.fillRect(0, 0, w, h)
 
   ctx.textAlign = 'center'

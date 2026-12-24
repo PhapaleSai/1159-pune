@@ -88,8 +88,10 @@ html, body {
 .final-wrap {
   position: absolute;
   left: 50%;
-  bottom: 14vh;
+  bottom: 31vh;
   width: min(92vw, 34rem);
+  /* Below the sparks but clear of the rail. At 14vh the year landed in the
+     balcony railing among the city lights and was unreadable. */
   transform: translateX(-50%);
   text-align: center;
   opacity: 0;
@@ -114,10 +116,12 @@ html, body {
 
 .year {
   margin: 0;
-  font-size: clamp(0.9rem, 3.4vw, 1.2rem);
+  font-size: clamp(1.05rem, 4.2vw, 1.45rem);
   letter-spacing: 0.42em;
   text-indent: 0.42em;
-  opacity: 0.66;
+  opacity: 0.78;
+  /* it sits over a lit city, so it needs its own darkness behind it */
+  text-shadow: 0 0 14px rgba(0, 0, 0, 0.85), 0 0 36px rgba(0, 0, 0, 0.6);
 }
 
 /* Present for a screen reader, never on screen. */
@@ -133,13 +137,20 @@ html, body {
 }
 
 /* ---- title card ---- */
+/* The door is deliberately plain.
+   It is an ordinary little greeting-card page in a plain system font on a
+   plain grey -- nothing promised, nothing styled. Everything behind it is
+   the opposite, and the gap between the two is the point: dress this up and
+   you spend the surprise before anyone has tapped anything. */
 .title {
   position: fixed;
   inset: 0;
   z-index: 5;
   display: grid;
   place-items: center;
-  background: var(--night);
+  background: #f2f1ee;
+  color: #4a4844;
+  font-family: system-ui, -apple-system, "Segoe UI", Roboto, sans-serif;
   text-align: center;
   padding: 2rem 1.25rem;
   transition: opacity 0.9s ease;
@@ -152,17 +163,16 @@ html, body {
 
 .title__text {
   margin: 0;
-  font-size: clamp(3.4rem, 19vw, 7rem);
-  font-weight: 400;
-  letter-spacing: 0.02em;
-  line-height: 1;
+  font-size: clamp(1.15rem, 5.2vw, 1.5rem);
+  font-weight: 500;
+  letter-spacing: 0;
+  line-height: 1.3;
 }
 .title__place {
-  margin: 0.6rem 0 2.2rem;
-  font-size: clamp(0.82rem, 3.2vw, 1rem);
-  letter-spacing: 0.3em;
-  text-indent: 0.3em;
-  opacity: 0.55;
+  margin: 0.45rem 0 1.9rem;
+  font-size: 0.88rem;
+  letter-spacing: 0;
+  opacity: 0.6;
 }
 .title__actions {
   display: flex;
@@ -172,21 +182,21 @@ html, body {
 }
 .btn {
   font: inherit;
-  font-size: 1rem;
-  color: var(--ink);
-  background: transparent;
-  border: 1px solid rgba(233, 228, 218, 0.28);
-  border-radius: 999px;
-  padding: 0.6rem 1.8rem;
+  font-size: 0.95rem;
+  color: #3c3a37;
+  background: #fff;
+  border: 1px solid #c9c6c0;
+  border-radius: 4px;
+  padding: 0.52rem 1.5rem;
   cursor: pointer;
-  transition: border-color 0.3s, background 0.3s;
+  transition: border-color 0.2s, background 0.2s;
 }
-.btn:hover, .btn:focus-visible { border-color: rgba(233, 228, 218, 0.7); }
-.btn--primary { background: rgba(233, 228, 218, 0.08); }
+.btn:hover, .btn:focus-visible { border-color: #8c8880; }
+.btn--primary { background: #e6e4df; }
 .title__sound {
-  margin: 2.4rem 0 0;
-  font-size: 0.82rem;
-  opacity: 0.42;
+  margin: 2.1rem 0 0;
+  font-size: 0.78rem;
+  opacity: 0.5;
   display: flex;
   gap: 0.5rem;
   align-items: center;
@@ -246,4 +256,61 @@ body.ending .touch-hint {
   opacity: 0 !important;
   transition: opacity 1.4s ease;
   pointer-events: none;
+}
+
+
+/* ---- the house curtain ---------------------------------------------- */
+/* Drawn apart once, at the start, and then gone. The folds are a repeating
+   gradient rather than an image: a flat red rectangle sliding sideways reads
+   as a wipe, and what makes it read as cloth is the vertical banding
+   catching the light. */
+.curtains {
+  position: fixed;
+  inset: 0;
+  z-index: 4;
+  pointer-events: none;
+  overflow: hidden;
+}
+.curtains[hidden] { display: none; }
+
+.curtains__panel {
+  position: absolute;
+  top: 0;
+  bottom: 0;
+  width: 51%;
+  background:
+    repeating-linear-gradient(
+      90deg,
+      #4a0d14 0px,
+      #7d1a22 14px,
+      #9b2630 26px,
+      #7d1a22 38px,
+      #4a0d14 52px);
+  box-shadow: 0 0 60px rgba(0, 0, 0, 0.65) inset;
+  transition: transform 2.1s cubic-bezier(0.62, 0.02, 0.24, 1);
+  will-change: transform;
+}
+.curtains__panel--left  { left: 0;  transform: translateX(0); border-right: 1px solid #2d070c; }
+.curtains__panel--right { right: 0; transform: translateX(0); border-left: 1px solid #2d070c; }
+
+/* the valance across the top, so the panels hang from something */
+.curtains__pelmet {
+  position: absolute;
+  top: 0;
+  left: 0;
+  right: 0;
+  height: 7%;
+  z-index: 1;
+  background: linear-gradient(180deg, #6b1119 0%, #8d1f29 45%, #3c0a10 100%);
+  box-shadow: 0 6px 22px rgba(0, 0, 0, 0.6);
+}
+
+.curtains--open .curtains__panel--left  { transform: translateX(-102%); }
+.curtains--open .curtains--panel--right,
+.curtains--open .curtains__panel--right { transform: translateX(102%); }
+
+@media (prefers-reduced-motion: reduce) {
+  .curtains__panel { transition: opacity 0.6s linear; }
+  .curtains--open .curtains__panel--left,
+  .curtains--open .curtains__panel--right { transform: none; opacity: 0; }
 }

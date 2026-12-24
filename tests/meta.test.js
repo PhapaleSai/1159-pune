@@ -2,6 +2,7 @@ import { test, expect } from 'vitest'
 import { readFileSync } from 'node:fs'
 
 const html = readFileSync('index.html', 'utf8')
+const css = readFileSync('src/style.css', 'utf8')
 
 test('index.html carries the required meta', () => {
   expect(html).toMatch(/<title>11:59<\/title>/)
@@ -15,11 +16,21 @@ test('no reference to the show appears anywhere in the shipped page', () => {
 })
 
 test('the static first frame needs no JavaScript', () => {
-  expect(html).toMatch(/class="title__text"[^>]*>11:59/)
-  expect(html).toMatch(/Best with headphones/)
+  // The door says what it is, plainly, and nothing more.
+  expect(html).toMatch(/class="title__text"[^>]*>Welcome to Greeting Card/)
+  expect(html).toMatch(/Sound recommended/)
 })
 
 test('the title card offers a soundless way through', () => {
   expect(html).toMatch(/id="start-silent"/)
   expect(html).toMatch(/id="start"/)
+})
+
+test('the curtain is scenery, not content', () => {
+  // It must not reach a screen reader, and it must not be in the way of a
+  // tap: the film takes taps to advance and the curtain covers the whole
+  // frame while it opens.
+  expect(html).toMatch(/id="curtains"[^>]*aria-hidden="true"/)
+  expect(html).toMatch(/id="curtains"[^>]*hidden/)
+  expect(css).toMatch(/\.curtains\s*\{[^}]*pointer-events:\s*none/)
 })

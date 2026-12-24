@@ -30,7 +30,7 @@ export const SWATCHES = [
     haze: [70, 70, 92], glass: [30, 30, 46], templeLight: [246, 200, 120]
   },
   { // 00:00 -- violet and gold
-    skyTop: [58, 34, 82], skyBottom: [104, 62, 104], hill: [28, 23, 40], hillFar: [42, 38, 58],
+    skyTop: [27, 16, 44], skyBottom: [56, 32, 62], hill: [20, 16, 29], hillFar: [31, 27, 43],
     windowWarm: [250, 196, 112], windowCool: [216, 228, 242], street: [188, 138, 60],
     haze: [84, 76, 104], glass: [40, 36, 58], templeLight: [252, 212, 136]
   }

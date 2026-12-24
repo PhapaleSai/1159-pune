@@ -42,17 +42,25 @@
 
     <div id="title" class="title">
       <div class="title__inner">
-        <h1 class="title__text">11:59</h1>
-        <p class="title__place">Pune &middot; 31 December</p>
+        <h1 class="title__text">Welcome to Greeting Card</h1>
+        <p class="title__place">Please open below</p>
         <div class="title__actions">
-          <button id="start" class="btn btn--primary" type="button">Start</button>
-          <button id="start-silent" class="btn" type="button">Continue without sound</button>
+          <button id="start" class="btn btn--primary" type="button">Open</button>
+          <button id="start-silent" class="btn" type="button">Open without sound</button>
         </div>
         <p class="title__sound">
           <svg viewBox="0 0 24 24" aria-hidden="true"><path d="M4 14v-2a8 8 0 0 1 16 0v2M4 14h2.2v6H5a1 1 0 0 1-1-1zM20 14h-2.2v6H19a1 1 0 0 0 1-1z"/></svg>
-          Best with headphones on and the sound up.
+          Sound recommended. About two minutes.
         </p>
       </div>
+    </div>
+
+    <!-- The house curtain. Shown over the film, drawn apart once, never
+         seen again. aria-hidden because it is scenery, not content. -->
+    <div id="curtains" class="curtains" aria-hidden="true" hidden>
+      <div class="curtains__pelmet"></div>
+      <div class="curtains__panel curtains__panel--left"></div>
+      <div class="curtains__panel curtains__panel--right"></div>
     </div>
 
     <button id="mute" class="mute" type="button" hidden aria-label="Mute sound">sound on</button>

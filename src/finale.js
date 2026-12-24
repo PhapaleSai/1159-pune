@@ -5,7 +5,8 @@ import { range, clamp01, lerp } from './core/ease.js'
 
 export const ASSEMBLE_S = 2.6      // how long the sparks take to find their places
 /** How long the greeting is held before the closing page arrives. */
-export const HOLD_S = 5.0
+// Three lines of handwriting made of sparks takes longer to read than one.
+export const HOLD_S = 8.0
 export const FADE_S = 2.4
 
 /** Where the ember is, as a fraction of the window, for finale progress f. */

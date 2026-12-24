@@ -54,9 +54,14 @@ export const EVENTS = [
   { id: 'horn',           t: 0.34, kind: 'horn',    v: 0 },  // somebody impatient, far off
   { id: 'cracker-far-2',  t: 0.40, kind: 'cracker', v: 1 },
   { id: 'dog-2',          t: 0.46, kind: 'dog',     v: 1 },
-  { id: 'rocket',         t: 0.50, kind: 'rocket',  v: 0 },  // a whistle, then a pop
-  { id: 'anar',           t: 0.546, kind: 'anar',   v: 0 },  // his, and it is close
-  { id: 'cheer',          t: 0.60, kind: 'cheer',   v: 0 },  // a balcony enjoying it
+  { id: 'rocket',         t: 0.42, kind: 'rocket',  v: 0 },  // a whistle, then a pop
+  // 0.44 to 0.64 he is indoors with the television on, so what plays in
+  // that stretch has to sound like it is coming OUT of a television --
+  // thin, band-limited, a little too loud for the room.
+  { id: 'laugh-1',        t: 0.470, kind: 'laugh',  v: 0 },
+  { id: 'anar',           t: 0.546, kind: 'anar',   v: 0 },  // on the screen
+  { id: 'laugh-2',        t: 0.580, kind: 'laugh',  v: 1 },
+  { id: 'cheer',          t: 0.675, kind: 'cheer',  v: 0 },  // outside again
   { id: 'cracker-far-3',  t: 0.66, kind: 'cracker', v: 2 },
   { id: 'bell-2',         t: 0.70, kind: 'bell',    v: 1 },
   { id: 'dog-3',          t: 0.76, kind: 'dog',     v: 2 },
@@ -65,6 +70,9 @@ export const EVENTS = [
   { id: 'crackers-wall',  t: 0.92, kind: 'cracker', v: 4 },
   { id: 'piano',          t: 0.93, kind: 'piano',   v: 0 }
 ]
+
+/** Ceiling on the wind, so it never competes with a cue. */
+export const WIND_MAX = 0.17
 
 const PIANO_PHRASE = [392.00, 440.00, 523.25, 587.33, 659.25]  // the only melody
 
@@ -100,6 +108,23 @@ export function createAudio ({ AudioCtor = (typeof window !== 'undefined' ? (win
     const src = ac.createBufferSource()
     src.buffer = buf
     src.loop = true
+
+    // --- the wind ---
+    // Bandpassed noise, not lowpassed: wind on a balcony is the sound of air
+    // moving PAST something, which lives in the middle of the spectrum. A
+    // lowpass version is just more rumble, and the bed already has rumble.
+    const windSrc = ac.createBufferSource()
+    windSrc.buffer = buf
+    windSrc.loop = true
+    windSrc.playbackRate.value = 1.7
+    windFilter = ac.createBiquadFilter()
+    windFilter.type = 'bandpass'
+    windFilter.frequency.value = 520
+    windFilter.Q.value = 0.7
+    windNode = ac.createGain()
+    windNode.gain.value = 0
+    windSrc.connect(windFilter).connect(windNode).connect(master)
+    windSrc.start()
     bedFilter = ac.createBiquadFilter()
     bedFilter.type = 'lowpass'
     bedFilter.frequency.value = bedFilterHz(0)
@@ -256,6 +281,24 @@ export function createAudio ({ AudioCtor = (typeof window !== 'undefined' ? (win
         }, 1420))
         break
 
+      case 'laugh':
+        // The show's audience, heard through a small speaker across a room.
+        // Everything above 2 kHz and below 400 Hz is gone, which is most of
+        // what makes a laugh sound like people; what is left sounds like
+        // television, and that is the point.
+        voice(() => {
+          const n = ev.v === 0 ? 7 : 5
+          for (let i = 0; i < n; i++) {
+            setTimeout(() => {
+              if (!ac || muted) return
+              const f = 620 + Math.random() * 760
+              noiseBurst(0.34 + Math.random() * 0.22, f, 0.05)
+              tone(f * 0.5, 0.26, 0.010, 'square')
+            }, i * 105 + Math.random() * 150)
+          }
+        })
+        break
+
       case 'cheer':
         // a balcony enjoying someone else's misfortune: voices, no words
         voice(() => {
@@ -350,6 +393,18 @@ export function createAudio ({ AudioCtor = (typeof window !== 'undefined' ? (win
 
   // the prologue sits before the film's own clock, so it needs its own cue
   let lastRoom = -1
+  let windNode = null
+  let windFilter = null
+  let windLevel = 0
+  let indoors = 0
+
+  function applyWind () {
+    if (!windNode) return
+    const g = WIND_MAX * windLevel * (1 - indoors * 0.92)
+    windNode.gain.value = g
+    // a stiffer wind sits higher as well as louder
+    if (windFilter) windFilter.frequency.value = 430 + 340 * windLevel
+  }
 
   return {
     get muted () { return muted },
@@ -362,6 +417,11 @@ export function createAudio ({ AudioCtor = (typeof window !== 'undefined' ? (win
      * Safe to call every frame; it rations itself.
      */
     room (q) {
+      // Recorded before the rationing guard below: how muffled the wind is
+      // must track him going indoors on every frame, not only on the frames
+      // that happen to trigger a new room tone.
+      indoors = 1 - Math.max(0, Math.min(1, q))
+      applyWind()
       if (!started || muted || !ac) return
       if (lastRoom >= 0 && q - lastRoom < 0.10) return
       lastRoom = q
@@ -369,6 +429,20 @@ export function createAudio ({ AudioCtor = (typeof window !== 'undefined' ? (win
         noiseBurst(1.5, 700, 0.10)                  // room tone
         tone(330 + Math.random() * 90, 1.2, 0.055, 'triangle')
       })
+    },
+
+    /**
+     * The wind, driven by the same number the fog is drawn with.
+     * Weather you can see but not hear reads as a glitch.
+     */
+    wind (amount) {
+      windLevel = Math.max(0, Math.min(1, amount || 0))
+      applyWind()
+    },
+
+    get windGain () {
+      // what the wind is actually set to, muffling included
+      return WIND_MAX * windLevel * (1 - indoors * 0.92)
     },
 
     start () {

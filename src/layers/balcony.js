@@ -59,6 +59,17 @@ export function drawBalcony (ctx, env) {
   ctx.fillStyle = floor
   ctx.fillRect(0, railY, w, h - railY)
 
+  // SHADOW RULE out here: the light is the city, and the city is BELOW him.
+  // So the rail is lit along its underside and dark on top, and the floor
+  // catches a band of that glow at its leading edge rather than being
+  // uniformly dark. Lighting this from above would make the balcony read as
+  // a daylight set at midnight.
+  const upglow = ctx.createLinearGradient(0, railY + h * 0.012, 0, railY - h * 0.02)
+  upglow.addColorStop(0, 'rgba(0,0,0,0)')
+  upglow.addColorStop(1, 'rgba(236,168,96,0.11)')
+  ctx.fillStyle = upglow
+  ctx.fillRect(0, railY - h * 0.02, w, h * 0.032)
+
   // the rail: a top bar, a lower bar, and the uprights between them
   const topY = railY - h * 0.055
   ctx.strokeStyle = 'rgba(14,13,18,0.95)'
@@ -72,6 +83,15 @@ export function drawBalcony (ctx, env) {
   ctx.moveTo(0, topY + h * 0.030)
   ctx.lineTo(w, topY + h * 0.030)
   ctx.stroke()
+  // the underside of the top bar, catching the city
+  ctx.strokeStyle = 'rgba(232,170,104,0.30)'
+  ctx.lineWidth = Math.max(1, h * 0.0016)
+  ctx.beginPath()
+  ctx.moveTo(0, topY + Math.max(1.4, h * 0.0046))
+  ctx.lineTo(w, topY + Math.max(1.4, h * 0.0046))
+  ctx.stroke()
+
+  ctx.strokeStyle = 'rgba(14,13,18,0.95)'
   ctx.lineWidth = Math.max(1.2, w * 0.006)
   const n = Math.max(7, Math.round(w / 46))
   for (let i = 0; i <= n; i++) {
