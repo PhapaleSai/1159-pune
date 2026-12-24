@@ -184,8 +184,57 @@ export function createAudio ({ AudioCtor = (typeof window !== 'undefined' ? (win
     void t
   }
 
+  // the prologue sits before the film's own clock, so it needs its own cue
+  let lastRoom = -1
+
   return {
     get muted () { return muted },
+
+    /**
+     * The room the film opens in: the low hum of a television left on, and
+     * the occasional murmur of its credits music through a wall.
+     * Safe to call every frame; it rations itself.
+     */
+    room (q) {
+      if (!started || muted || !ac) return
+      if (lastRoom >= 0 && q - lastRoom < 0.10) return
+      lastRoom = q
+      voice(() => {
+        noiseBurst(1.4, 180, 0.016)                 // room tone
+        tone(110 + Math.random() * 30, 1.1, 0.008, 'triangle')
+      })
+    },
+
+    /**
+     * The ember, touched. One sharp crack close to the glass, then the
+     * shimmer of it opening out, then the phrase resolving.
+     */
+    burst () {
+      if (!started || muted || !ac) return
+      voice(() => {
+        noiseBurst(0.07, 1400, 0.11)                // the crack
+        noiseBurst(0.05, 220, 0.09)                 // its body
+      })
+      voice(() => {
+        // the shimmer, spreading
+        for (let i = 0; i < 7; i++) {
+          setTimeout(() => {
+            if (!ac || muted) return
+            noiseBurst(0.10 + Math.random() * 0.18, 2200 + Math.random() * 2600, 0.030)
+          }, 90 + i * 85 + Math.random() * 70)
+        }
+      })
+      voice(() => {
+        // and the phrase lands under it
+        ;[523.25, 659.25, 783.99, 1046.5].forEach((f, i) => {
+          setTimeout(() => {
+            if (!ac || muted) return
+            tone(f, 2.4, 0.055, 'sine')
+            tone(f * 2, 1.4, 0.014, 'triangle')
+          }, i * 300)
+        })
+      })
+    },
     get fired () { return fired },
     get nodeCount () { return started ? PERSISTENT_NODES + voices * 2 : 0 },
 

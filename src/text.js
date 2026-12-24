@@ -73,7 +73,9 @@ export function createTextLayer (root) {
 
       const reveal = clamp01((burstProgress - 0.72) / 0.28)
       finalWrap.style.opacity = String(reveal)
-      finalWrap.style.transform = `translateY(${(1 - reveal) * 14}px)`
+      // translate BOTH axes: setting only Y here wipes the CSS translateX(-50%)
+      // that centres the block, and the year slides off the right edge.
+      finalWrap.style.transform = `translate(-50%, ${(1 - reveal) * 14}px)`
       void finaleAt
     }
   }

@@ -126,3 +126,31 @@ test('the midnight wall is staggered, not fifty nodes in one frame', () => {
   a.update(0.93, 0.001)
   expect(ac.made.length - before).toBeLessThan(20)
 })
+
+test('touching the firework makes a sound', () => {
+  // main.js calls audio.burst() on the touch; optional-chained, a missing
+  // method is a silent no-op and the payoff of the whole film is silent.
+  const a = createAudio({ AudioCtor: FakeCtx })
+  a.start()
+  const before = a.nodeCount
+  a.burst()
+  expect(a.nodeCount).toBeGreaterThan(before)
+})
+
+test('the burst respects mute', () => {
+  const a = createAudio({ AudioCtor: FakeCtx })
+  a.setMute(true)
+  a.start()
+  expect(() => a.burst()).not.toThrow()
+  expect(a.nodeCount).toBe(0)
+})
+
+test('prologue room tone plays before the film starts', () => {
+  // the prologue sits at filmT === 0, so without its own cue the room is
+  // silent until the window
+  const a = createAudio({ AudioCtor: FakeCtx })
+  a.start()
+  const before = a.nodeCount
+  a.room(0.3)
+  expect(a.nodeCount).toBeGreaterThan(before)
+})

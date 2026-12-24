@@ -6,7 +6,7 @@ import { createTextLayer } from './text.js'
 import { createAudio } from './audio.js'
 import { prefersReducedMotion } from './a11y.js'
 import { createFinale, sampleTextPoints } from './finale.js'
-import { filmT, finaleAt } from './timeline.js'
+import { filmT, finaleAt, prologueAt } from './timeline.js'
 import { FINAL_LINE } from './text.js'
 
 const canvas = document.getElementById('film')
@@ -34,18 +34,25 @@ renderer.setReduced(reduced)
 let points = []
 function resample () {
   try {
+    // Sample at a fixed high resolution, independent of the viewport: the
+    // glyph strokes have to be several pixels wide or the sparks never
+    // resolve into words.
     const off = document.createElement('canvas')
-    off.width = Math.max(320, Math.min(1600, window.innerWidth))
-    off.height = Math.round(off.width * 0.42)
+    off.width = 1400
+    off.height = 560
     points = sampleTextPoints('Happy New Year\nto you and your family', off, {
-      step: off.width > 900 ? 4 : 3,
-      fontPx: Math.round(off.height * 0.21)
+      step: 3,
+      fontPx: 150,
+      max: window.innerWidth < 500 ? 780 : 1100
     })
   } catch {
     points = []
   }
 }
 resample()
+// re-sample once the handwriting face has loaded: sampled against the fallback
+// it spells the message in the wrong letterforms
+if (document.fonts?.ready) document.fonts.ready.then(resample).catch(() => {})
 window.addEventListener('resize', resample)
 
 renderer.draw(0)
@@ -116,6 +123,7 @@ function frame (now) {
   canvas.dataset.s = s.toFixed(4)
   text.update(s, finale.progress, finale.ember.waiting && !finale.burst)
   audio.update(filmT(s), jump)
+  if (prologueAt(s) > 0.02) audio.room(1 - prologueAt(s))
   if (s > 0.03 && !hint.hidden) hint.hidden = true
   requestAnimationFrame(frame)
 }

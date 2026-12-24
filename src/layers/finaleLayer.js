@@ -62,7 +62,7 @@ export function drawFinale (ctx, env) {
     ctx.fillRect(bx - fr, by - fr, fr * 2, fr * 2)
   }
 
-  const dot = Math.max(1.1, Math.min(w, h) * 0.0032)
+  const dot = Math.max(1.4, Math.min(w, h) * 0.0042)
   for (let i = 0; i < pts.length; i++) {
     const pt = pts[i]
     // each spark leaves the burst at its own angle and settles into place
@@ -71,8 +71,9 @@ export function drawFinale (ctx, env) {
     const ease = 1 - Math.pow(1 - u, 3)
     const ang = seededAt(i, 152) * Math.PI * 2
     const throwR = Math.min(w, h) * 0.22 * (0.4 + seededAt(i, 153) * 0.6)
-    const tx = frame.x + frame.w * pt.x
-    const ty = frame.y + frame.h * pt.y
+    // the message sits across the middle of the glass, not the whole pane
+    const tx = frame.x + frame.w * (0.08 + pt.x * 0.84)
+    const ty = frame.y + frame.h * (0.26 + pt.y * 0.46)
     const fx = lerp(bx + Math.cos(ang) * throwR * (1 - ease), tx, ease)
     const fy = lerp(by + Math.sin(ang) * throwR * (1 - ease), ty, ease)
     const settled = u > 0.98

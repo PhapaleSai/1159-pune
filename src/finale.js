@@ -22,7 +22,7 @@ export function emberAt (f) {
  * canvas and reading back the lit pixels. The message is written in sparks,
  * not set in a typeface.
  */
-export function sampleTextPoints (text, canvas, { step = 3, fontPx = 0 } = {}) {
+export function sampleTextPoints (text, canvas, { step = 3, fontPx = 0, max = 0 } = {}) {
   const ctx = canvas.getContext('2d')
   const w = canvas.width
   const h = canvas.height
@@ -42,6 +42,14 @@ export function sampleTextPoints (text, canvas, { step = 3, fontPx = 0 } = {}) {
     for (let x = 0; x < w; x += step) {
       if (data[(y * w + x) * 4 + 3] > 128) pts.push({ x: x / w, y: y / h })
     }
+  }
+  // Thin the set evenly rather than sampling coarsely: a wide step puts two
+  // dots across a letter stroke and the words stop being words.
+  if (max && pts.length > max) {
+    const keep = []
+    const stride = pts.length / max
+    for (let i = 0; i < max; i++) keep.push(pts[Math.floor(i * stride)])
+    return keep
   }
   return pts
 }

@@ -34,6 +34,15 @@ test('countdown runs 10 down to 1 then stops', () => {
   expect(countdownAt(0.95)).toBeNull()
 })
 
+test('the final block stays centred while it rises', () => {
+  const root = document.createElement('div')
+  const layer = createTextLayer(root)
+  layer.update(1, 0.9)
+  // setting only translateY would drop the CSS translateX(-50%) and push the
+  // year off the right edge
+  expect(root.querySelector('.final-wrap').style.transform).toContain('-50%')
+})
+
 test('a touch prompt appears only while the ember is waiting', () => {
   const root = document.createElement('div')
   const layer = createTextLayer(root)
