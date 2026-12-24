@@ -4,7 +4,10 @@ import { formatClock, BEATS } from './core/beats.js'
 import { range, clamp01 } from './core/ease.js'
 import { filmT, prologueAt, finaleAt } from './timeline.js'
 
-export const FINAL_LINE = 'Happy New Year to you and your family.'
+/** What the sparks spell out. */
+export const GREETING = 'Wishing you a very\nHappy New Year\nto you and your family'
+
+export const FINAL_LINE = 'Wishing you a very Happy New Year to you and your family.'
 export const FINAL_YEAR = '2027'
 
 const CD_START = 0.86

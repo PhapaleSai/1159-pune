@@ -13,6 +13,7 @@
 // window.
 import { rgb } from '../core/palette.js'
 import { clamp01, lerp, range } from '../core/ease.js'
+import { seededAt } from '../core/rand.js'
 import { jethalalRect } from './city.js'
 
 // Film-time bounds of the gag. These are keyed to the three shots that are
@@ -100,13 +101,22 @@ export function drawJethalal (ctx, env) {
   ctx.rect(win.x, win.y, win.w, win.h)
   ctx.clip()
 
-  ctx.fillStyle = rgb([236, 178, 72], 0.92 * tvGlow)
+  // Enlarged to hold a close-up, a flat fill reads as a brown rectangle
+  // stuck on the building. It has to be a room seen through a window:
+  // light that falls off, a back wall, and a frame around the glass.
+  const room = ctx.createLinearGradient(win.x, win.y, win.x, win.y + win.h)
+  room.addColorStop(0, rgb([150, 104, 44], 0.80 * tvGlow))
+  room.addColorStop(0.45, rgb([226, 168, 72], 0.92 * tvGlow))
+  room.addColorStop(1, rgb([120, 76, 30], 0.86 * tvGlow))
+  ctx.fillStyle = room
   ctx.fillRect(win.x, win.y, win.w, win.h)
-  // the glow washing the ceiling of the room behind
-  const ceil = ctx.createLinearGradient(0, win.y, 0, win.y + win.h)
-  ceil.addColorStop(0, rgb([255, 214, 140], 0.55 * tvGlow))
-  ceil.addColorStop(1, rgb([160, 104, 40], 0))
-  ctx.fillStyle = ceil
+  // the corner of the room nearest the lamp
+  const warm = ctx.createRadialGradient(
+    win.x + win.w * 0.72, win.y + win.h * 0.46, 0,
+    win.x + win.w * 0.72, win.y + win.h * 0.46, win.w * 0.8)
+  warm.addColorStop(0, rgb([255, 226, 158], 0.55 * tvGlow))
+  warm.addColorStop(1, rgb([255, 200, 110], 0))
+  ctx.fillStyle = warm
   ctx.fillRect(win.x, win.y, win.w, win.h)
 
   // --- the room behind him, so the window is a room and not a rectangle ---
@@ -233,18 +243,37 @@ export function drawJethalal (ctx, env) {
     g.addColorStop(1, 'rgba(255,190,96,0)')
     ctx.fillStyle = g
     ctx.fillRect(ax - reach, ay - win.h * 0.12 - reach, reach * 2, reach * 2)
-    // the fountain itself
-    ctx.strokeStyle = `rgba(255,240,196,${0.75 * anar.fizz})`
-    ctx.lineWidth = Math.max(0.8, w * 0.0014)
-    for (let i = 0; i < 9; i++) {
-      const spread = (i / 8 - 0.5) * win.w * 1.1
-      const wobble = env.reduced ? 0.8 : 0.6 + 0.4 * Math.sin(i * 2.1 + (env.clock || 0) * 7)
-      const up = win.h * (0.18 + 0.5 * anar.fizz) * wobble
+    // The fountain. This was nine symmetric arcs radiating from one point,
+    // which reads as a spider sitting on the parapet. An anar throws sparks
+    // UP in a narrow cone and lets them fall back: a spray, with gravity.
+    const sx = ax + win.w * 0.07
+    const sy = ay - win.h * 0.10
+    const ck = env.reduced ? 1.2 : (env.clock || 0)
+    const power = anar.fizz
+    const sparks = env.reduced ? 14 : 30
+    for (let i = 0; i < sparks; i++) {
+      // each spark has its own launch, and loops on its own schedule
+      const phase = (ck * (0.9 + seededAt(i, 401) * 0.7) + seededAt(i, 402)) % 1
+      const spd = 0.45 + seededAt(i, 403) * 0.55
+      const lean = (seededAt(i, 404) - 0.5) * 0.9
+      const up = win.h * (0.30 + 0.85 * power) * spd
+      // ballistic: up fast, then falling
+      const px = sx + lean * up * phase * 1.25
+      const py = sy - up * phase + up * 1.5 * phase * phase
+      if (py > sy + win.h * 0.14) continue
+      const fade = (1 - phase) * power
+      const r = Math.max(0.7, win.w * 0.016) * (0.5 + seededAt(i, 405) * 0.9)
+      ctx.fillStyle = `rgba(255,${228 - Math.floor(seededAt(i, 406) * 60)},${150 - Math.floor(seededAt(i, 407) * 90)},${0.85 * fade})`
       ctx.beginPath()
-      ctx.moveTo(ax + win.w * 0.07, ay - win.h * 0.10)
-      ctx.quadraticCurveTo(ax + win.w * 0.07 + spread * 0.5, ay - win.h * 0.10 - up, ax + win.w * 0.07 + spread, ay - win.h * 0.02)
-      ctx.stroke()
+      ctx.arc(px, py, r, 0, Math.PI * 2)
+      ctx.fill()
     }
+    // the bright core sitting on the parapet
+    const core = ctx.createRadialGradient(sx, sy, 0, sx, sy, win.w * 0.16 * (0.6 + power))
+    core.addColorStop(0, `rgba(255,252,236,${0.9 * power})`)
+    core.addColorStop(1, 'rgba(255,200,110,0)')
+    ctx.fillStyle = core
+    ctx.fillRect(sx - win.w * 0.2, sy - win.w * 0.2, win.w * 0.4, win.w * 0.4)
   }
   void ACT_END
 }

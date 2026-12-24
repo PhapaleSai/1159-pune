@@ -44,17 +44,26 @@ export function drawHills (ctx, env) {
     void peakX
   }
 
-  // --- Parvati: nearer, sharper, lower-left of frame ---
+  // --- Parvati: nearer, but still a HILL ---
+  // A straight-sided triangle reads as a pyramid sitting on the skyline.
+  // Parvati is a low wooded rise: convex flanks, a rounded summit, and a
+  // long shallow shoulder running off to one side.
   ctx.globalAlpha = 1
   ctx.fillStyle = rgb(p.hill)
-  const sx = w * 0.10          // where the hill starts
-  const sw = w * 0.42          // how wide it is
-  const summitX = sx + sw * 0.46
-  const summitY = base - env.h * 0.085
+  const sx = w * 0.06          // where the hill starts
+  const sw = w * 0.56          // how wide it is
+  const summitX = sx + sw * 0.42
+  const summitY = base - env.h * 0.072
   ctx.beginPath()
   ctx.moveTo(sx, base)
-  ctx.lineTo(summitX, summitY)
-  ctx.lineTo(sx + sw, base)
+  ctx.bezierCurveTo(
+    sx + sw * 0.16, base - env.h * 0.012,
+    summitX - sw * 0.20, summitY + env.h * 0.012,
+    summitX, summitY)
+  ctx.bezierCurveTo(
+    summitX + sw * 0.22, summitY + env.h * 0.016,
+    sx + sw * 0.76, base - env.h * 0.020,
+    sx + sw, base)
   ctx.closePath()
   ctx.fill()
 

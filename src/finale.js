@@ -3,7 +3,10 @@
 // Then it bursts, and the message is written in its sparks.
 import { range, clamp01, lerp } from './core/ease.js'
 
-const ASSEMBLE_S = 2.6      // how long the sparks take to find their places
+export const ASSEMBLE_S = 2.6      // how long the sparks take to find their places
+/** How long the greeting is held before the closing page arrives. */
+export const HOLD_S = 5.0
+export const FADE_S = 2.4
 
 /** Where the ember is, as a fraction of the window, for finale progress f. */
 export function emberAt (f) {
@@ -65,6 +68,16 @@ export function createFinale () {
     /** 0 before the touch, 1 once every spark has found its place. */
     get progress () { return burst ? clamp01((now - burstAt) / ASSEMBLE_S) : 0 },
     get ember () { return emberAt(f) },
+
+    /**
+     * The end page. Once the greeting has been up long enough to read, the
+     * film has one more thing to say. 0 until then, 1 once it is fully up.
+     */
+    get epilogue () {
+      if (!burst) return 0
+      const held = now - burstAt - ASSEMBLE_S
+      return clamp01((held - HOLD_S) / FADE_S)
+    },
 
     update (finale, timeSeconds) {
       f = finale

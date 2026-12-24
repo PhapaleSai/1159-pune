@@ -7,8 +7,9 @@ import { cardAt, createTextLayer } from './text.js'
 import { createAudio } from './audio.js'
 import { prefersReducedMotion } from './a11y.js'
 import { createFinale, sampleTextPoints } from './finale.js'
+import { crackerBursts, poppedIndices } from './layers/crackers.js'
 import { filmT, finaleAt, prologueAt } from './timeline.js'
-import { FINAL_LINE } from './text.js'
+import { FINAL_LINE, GREETING } from './text.js'
 
 const canvas = document.getElementById('film')
 const titleCard = document.getElementById('title')
@@ -39,10 +40,10 @@ function resample () {
     // resolve into words.
     const off = document.createElement('canvas')
     off.width = 1400
-    off.height = 560
-    points = sampleTextPoints('Happy New Year\nto you and your family', off, {
+    off.height = 700
+    points = sampleTextPoints(GREETING, off, {
       step: 3,
-      fontPx: 150,
+      fontPx: 118,
       max: window.innerWidth < 500 ? 780 : 1100
     })
   } catch {
@@ -117,12 +118,26 @@ window.addEventListener('keydown', (e) => {
   if (e.key === 'Enter' || e.key === ' ') { e.preventDefault(); tap() }
 })
 
+// A development hook, off unless the URL asks for it: jump straight to a
+// position in the film. Checking one frame otherwise means playing the two
+// minutes in front of it.
+let seekTo = null
+if (typeof location !== 'undefined' && /(^|[?&])dev\b/.test(location.search)) {
+  window.__seek = (v) => { seekTo = Math.max(0, Math.min(0.9999, Number(v) || 0)) }
+}
+
 let lastNow = null
+let prevBursts = []
+// a cracker night is busy, but not every frame: this rations the pops
+const POP_RATE = 6
+const POP_MAX = 5
+let popBudget = POP_MAX
 function frame (now) {
   const seconds = now / 1000
   const dt = lastNow === null ? 1 / 60 : Math.max(0, seconds - lastNow)
   lastNow = seconds
-  const s = projector.update(dt)
+  let s = projector.update(dt)
+  if (seekTo !== null) s = seekTo
 
   finale.update(finaleAt(s), seconds)
   // the prompt to go on: only once the film has actually stopped, and only
@@ -136,12 +151,29 @@ function frame (now) {
     askTap,
     heldFor: projector.heldFor
   })
+  // the film's own furniture steps aside for the last page
+  document.body.classList.toggle('ending', finale.epilogue > 0.04)
   renderer.draw(s)
   // the film's own position, for tooling to wait on
   canvas.dataset.s = s.toFixed(4)
   canvas.dataset.waiting = projector.waiting ? '1' : '0'
   text.update(s, finale.progress, finale.ember.waiting && !finale.burst)
   audio.update(filmT(s), 0)
+
+  // Every cracker you can see makes its own noise, because the sky and the
+  // soundtrack now come from the same function.
+  const ft = filmT(s)
+  if (ft > 0) {
+    const bursts = crackerBursts(ft, reduced)
+    for (const i of poppedIndices(prevBursts, bursts)) {
+      if (popBudget <= 0) break
+      popBudget -= 1
+      const b = bursts[i]
+      audio.pop?.(b.scale, 1 - b.y)
+    }
+    prevBursts = bursts
+  }
+  popBudget = Math.min(POP_MAX, popBudget + dt * POP_RATE)
   if (prologueAt(s) > 0.02) audio.room(1 - prologueAt(s))
   requestAnimationFrame(frame)
 }

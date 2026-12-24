@@ -1,6 +1,6 @@
 import { skyBursts } from '../src/layers/finaleLayer.js'
 import { test, expect } from 'vitest'
-import { createFinale, emberAt, sampleTextPoints } from '../src/finale.js'
+import { createFinale, emberAt, sampleTextPoints, ASSEMBLE_S, HOLD_S, FADE_S } from '../src/finale.js'
 import { sleeperAt } from '../src/layers/prologue.js'
 
 test('the ember drifts to the glass and then waits', () => {
@@ -73,4 +73,22 @@ test('the last frame keeps celebrating instead of freezing', () => {
 
 test('reduced motion gets a still night sky', () => {
   expect(skyBursts(3.0, true)).toEqual([])
+})
+
+test('the greeting is held long enough to read before the end page', () => {
+  const fin = createFinale()
+  fin.update(1, 0)
+  expect(fin.touch()).toBe(true)
+  fin.update(1, ASSEMBLE_S + 1)
+  expect(fin.epilogue).toBe(0)                 // still reading the greeting
+  fin.update(1, ASSEMBLE_S + HOLD_S + 0.1)
+  expect(fin.epilogue).toBeGreaterThan(0)      // it begins
+  fin.update(1, ASSEMBLE_S + HOLD_S + FADE_S)
+  expect(fin.epilogue).toBe(1)
+})
+
+test('there is no end page until the firework is touched', () => {
+  const fin = createFinale()
+  fin.update(1, 99)
+  expect(fin.epilogue).toBe(0)
 })

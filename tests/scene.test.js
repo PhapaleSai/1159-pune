@@ -1,3 +1,5 @@
+import { drawFrame } from '../src/layers/frame.js'
+import { drawEndCard } from '../src/layers/endcard.js'
 import { twinkleAt } from '../src/layers/sky.js'
 import { shimmerAt } from '../src/layers/city.js'
 import { test, expect } from 'vitest'
@@ -11,7 +13,7 @@ test('registered layers are drawn back to front', () => {
   drawScene(ctx, envAt(0.5))
   // t=0.5: the moon is not yet up, so it registers nothing at this position
   expect(ctx.layerOrder).toEqual(
-    ['sky', 'crackers', 'hills', 'city', 'street', 'crackers-glow', 'neighbour', 'haze', 'glass', 'room'])
+    ['sky', 'crackers', 'hills', 'vista', 'crackers-glow', 'fog', 'balcony'])
 })
 
 test('drawScene tolerates an unregistered layer', () => {
@@ -47,4 +49,12 @@ test('the picture keeps moving while the film waits for a tap', () => {
   const c = shimmerAt(3, 0.5, false, 10.0)
   const d = shimmerAt(3, 0.5, false, 10.4)
   expect(c).not.toBe(d)
+})
+
+test('the end page is painted above the matte, not behind it', () => {
+  const ctx = fakeCtx()
+  const env = { w: 420, h: 900, s: 0.99, reduced: true, finaleState: { epilogue: 1 } }
+  drawFrame(ctx, env)
+  drawEndCard(ctx, env)
+  expect(ctx.layerOrder[ctx.layerOrder.length - 1]).toBe('endcard')
 })

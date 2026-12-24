@@ -110,8 +110,25 @@ export function drawPrologue (ctx, env) {
   const flick = env.reduced ? 0.88 : 0.80 + 0.20 * Math.abs(Math.sin(beat * 11))
   ctx.fillStyle = 'rgb(10,11,18)'
   ctx.fillRect(tv.x - tv.w * 0.03, tv.y - tv.h * 0.04, tv.w * 1.06, tv.h * 1.08)
-  ctx.fillStyle = `rgba(16,19,30,${0.95})`
+  // the look of what he fell asleep in front of: smoke, and a cold green
+  // light in it. Mood only -- there is no artwork from anything here.
+  const screen = ctx.createLinearGradient(tv.x, tv.y, tv.x + tv.w, tv.y + tv.h)
+  screen.addColorStop(0, 'rgba(14,26,20,0.96)')
+  screen.addColorStop(0.5, 'rgba(26,46,32,0.96)')
+  screen.addColorStop(1, 'rgba(12,20,18,0.96)')
+  ctx.fillStyle = screen
   ctx.fillRect(tv.x, tv.y, tv.w, tv.h)
+  // smoke drifting across it
+  for (let i = 0; i < 4; i++) {
+    const dx = ((beat * 0.04 + i * 0.27) % 1.4 - 0.2) * tv.w
+    const sm = ctx.createRadialGradient(
+      tv.x + dx, tv.y + tv.h * (0.3 + 0.4 * seededAt(i, 181)), 0,
+      tv.x + dx, tv.y + tv.h * (0.3 + 0.4 * seededAt(i, 181)), tv.w * 0.45)
+    sm.addColorStop(0, `rgba(96,150,110,${0.16 * flick})`)
+    sm.addColorStop(1, 'rgba(96,150,110,0)')
+    ctx.fillStyle = sm
+    ctx.fillRect(tv.x, tv.y, tv.w, tv.h)
+  }
   ctx.save()
   ctx.beginPath()
   ctx.rect(tv.x, tv.y, tv.w, tv.h)
@@ -120,13 +137,13 @@ export function drawPrologue (ctx, env) {
     const crawl = (i * 0.12 + (env.reduced ? 0.2 : beat * 0.05)) % 1.7
     const ly = tv.y + tv.h - crawl * tv.h
     const lw = tv.w * (0.26 + seededAt(i, 131) * 0.46)
-    ctx.fillStyle = `rgba(206,216,238,${0.55 * flick})`
+    ctx.fillStyle = `rgba(214,228,206,${0.55 * flick})`
     ctx.fillRect(tv.x + (tv.w - lw) / 2, ly, lw, Math.max(1, h * 0.0032))
   }
   ctx.restore()
   const spill = ctx.createRadialGradient(tv.x + tv.w / 2, tv.y + tv.h / 2, 0, tv.x + tv.w / 2, tv.y + tv.h / 2, Math.max(w, h) * 0.6)
-  spill.addColorStop(0, `rgba(116,146,200,${0.30 * flick})`)
-  spill.addColorStop(1, 'rgba(116,146,200,0)')
+  spill.addColorStop(0, `rgba(104,150,124,${0.32 * flick})`)
+  spill.addColorStop(1, 'rgba(104,150,124,0)')
   ctx.fillStyle = spill
   ctx.fillRect(0, 0, w, h)
 
@@ -200,47 +217,115 @@ export function drawPrologue (ctx, env) {
 
   const s2 = sleeperAt(q)
   const body = 'rgba(6,6,10,0.97)'
+  const tick = env.reduced ? 0 : beat
   ctx.fillStyle = body
+  ctx.strokeStyle = body
+  ctx.lineCap = 'round'
+  ctx.lineJoin = 'round'
+
   if (s2.lying) {
-    const breathe = env.reduced ? 0 : Math.sin(beat * 1.5) * sf.h * 0.055
-    const by = sf.y - sf.h * 0.22 + breathe + s2.stir * sf.h * 0.06
+    // Asleep, but drawn the way animation draws asleep: the whole body
+    // swells on the breath in and settles on the breath out, rather than a
+    // rigid shape sliding up and down.
+    const br = env.reduced ? 0 : Math.sin(tick * 1.5)
+    const swell = 1 + br * 0.045
+    const by = sf.y - sf.h * 0.22 + br * sf.h * 0.03 + s2.stir * sf.h * 0.07
+    const roll = s2.stir * sf.h * 0.10     // he turns over as he surfaces
+
+    ctx.save()
+    ctx.translate(sf.x + sf.w * 0.5, by + sf.h * 0.2)
+    ctx.scale(1, swell)
+    ctx.translate(-(sf.x + sf.w * 0.5), -(by + sf.h * 0.2))
+
     // torso and legs, tapering, with a knee drawn up
     ctx.beginPath()
     ctx.moveTo(sf.x + sf.w * 0.17, by + sf.h * 0.40)
     ctx.lineTo(sf.x + sf.w * 0.21, by + sf.h * 0.05)
-    ctx.lineTo(sf.x + sf.w * 0.52, by)
-    ctx.lineTo(sf.x + sf.w * 0.66, by + sf.h * 0.16)
-    ctx.lineTo(sf.x + sf.w * 0.84, by + sf.h * 0.12)
-    ctx.lineTo(sf.x + sf.w * 0.86, by + sf.h * 0.40)
+    ctx.quadraticCurveTo(sf.x + sf.w * 0.40, by - sf.h * 0.04, sf.x + sf.w * 0.54, by + roll * 0.4)
+    ctx.quadraticCurveTo(sf.x + sf.w * 0.70, by + sf.h * 0.18, sf.x + sf.w * 0.86, by + sf.h * 0.12)
+    ctx.lineTo(sf.x + sf.w * 0.88, by + sf.h * 0.40)
     ctx.closePath()
     ctx.fill()
-    // the head, on the arm of the sofa
+    // the head, on the arm of the sofa, lolling a little
     ctx.beginPath()
-    ctx.arc(sf.x + sf.w * 0.17, by + sf.h * 0.02, sf.h * 0.23, 0, Math.PI * 2)
+    ctx.ellipse(sf.x + sf.w * 0.17, by + sf.h * 0.02 - roll * 0.5,
+      sf.h * 0.24, sf.h * 0.22, roll * 0.5, 0, Math.PI * 2)
     ctx.fill()
-    // an arm hanging off the edge
-    ctx.strokeStyle = body
+    // an arm hanging off the edge, swinging very slightly
     ctx.lineWidth = sf.h * 0.15
-    ctx.lineCap = 'round'
     ctx.beginPath()
     ctx.moveTo(sf.x + sf.w * 0.34, by + sf.h * 0.22)
-    ctx.lineTo(sf.x + sf.w * 0.30, by + sf.h * 0.62)
+    ctx.quadraticCurveTo(
+      sf.x + sf.w * (0.30 + (env.reduced ? 0 : Math.sin(tick * 0.9) * 0.012)), by + sf.h * 0.45,
+      sf.x + sf.w * (0.29 + (env.reduced ? 0 : Math.sin(tick * 0.9) * 0.02)), by + sf.h * 0.64)
     ctx.stroke()
+    ctx.restore()
+
     // a blanket, half kicked off
     ctx.fillStyle = 'rgba(48,38,50,0.94)'
-    ctx.fillRect(sf.x + sf.w * 0.46, by + sf.h * 0.10, sf.w * 0.46, sf.h * 0.36)
-  } else {
-    const px = sf.x + sf.w * (0.18 + 1.25 * s2.walk)
-    const standH = sf.h * 2.5 * (0.45 + 0.55 * s2.rise)
-    const headR = sf.h * 0.27
-    const headY = sf.y + sf.h * 0.1 - standH
-    ctx.fillRect(px - sf.w * 0.07, headY + headR, sf.w * 0.14, standH * 0.52)
     ctx.beginPath()
-    ctx.arc(px, headY, headR, 0, Math.PI * 2)
+    ctx.moveTo(sf.x + sf.w * 0.46, by + sf.h * 0.12)
+    ctx.lineTo(sf.x + sf.w * 0.92, by + sf.h * 0.08)
+    ctx.lineTo(sf.x + sf.w * 0.92, by + sf.h * 0.46)
+    ctx.lineTo(sf.x + sf.w * 0.44, by + sf.h * 0.48)
+    ctx.closePath()
     ctx.fill()
-    const stride = env.reduced ? 0 : Math.sin(s2.walk * 26) * sf.w * 0.06
-    ctx.fillRect(px - sf.w * 0.05 + stride, headY + headR + standH * 0.52, sf.w * 0.04, standH * 0.42)
-    ctx.fillRect(px + sf.w * 0.01 - stride, headY + headR + standH * 0.52, sf.w * 0.04, standH * 0.42)
+  } else {
+    // Getting up, and walking. Cartoon walking is not two rectangles
+    // alternating: the body rises and falls on each step, the legs bend,
+    // and the arms swing against them.
+    const px = sf.x + sf.w * (0.18 + 1.25 * s2.walk)
+    const step = env.reduced ? 0 : Math.sin(s2.walk * 26)
+    const bob = env.reduced ? 0 : Math.abs(Math.cos(s2.walk * 26)) * sf.h * 0.07
+    // squash as he pushes up off the sofa, stretch as he reaches his height
+    const rise = s2.rise
+    const squash = 1 + (1 - rise) * 0.12
+    const standH = sf.h * 2.5 * (0.45 + 0.55 * rise)
+    const headR = sf.h * 0.26
+    const hipY = sf.y + sf.h * 0.12 - standH * 0.48 - bob
+    const headY = sf.y + sf.h * 0.10 - standH - bob
+
+    ctx.save()
+    ctx.translate(px, sf.y + sf.h * 0.52)
+    ctx.scale(1 / squash, squash)
+    ctx.translate(-px, -(sf.y + sf.h * 0.52))
+
+    // legs, bending at the knee
+    ctx.lineWidth = sf.w * 0.055
+    const footY = sf.y + sf.h * 0.52
+    for (const dir of [1, -1]) {
+      const swing = step * dir
+      const kneeX = px + swing * sf.w * 0.055
+      const footX = px + swing * sf.w * 0.105
+      ctx.beginPath()
+      ctx.moveTo(px + dir * sf.w * 0.022, hipY)
+      ctx.quadraticCurveTo(kneeX + dir * sf.w * 0.01, (hipY + footY) / 2, footX, footY)
+      ctx.stroke()
+    }
+    // torso: narrower at the waist than the chest
+    ctx.beginPath()
+    ctx.moveTo(px - sf.w * 0.055, headY + headR * 1.4)
+    ctx.quadraticCurveTo(px - sf.w * 0.085, (headY + hipY) / 2, px - sf.w * 0.045, hipY)
+    ctx.lineTo(px + sf.w * 0.045, hipY)
+    ctx.quadraticCurveTo(px + sf.w * 0.085, (headY + hipY) / 2, px + sf.w * 0.055, headY + headR * 1.4)
+    ctx.closePath()
+    ctx.fill()
+    // arms, swinging against the legs
+    ctx.lineWidth = sf.w * 0.042
+    for (const dir of [1, -1]) {
+      const swing = -step * dir
+      ctx.beginPath()
+      ctx.moveTo(px + dir * sf.w * 0.05, headY + headR * 1.7)
+      ctx.quadraticCurveTo(
+        px + dir * sf.w * 0.085 + swing * sf.w * 0.05, headY + headR * 1.7 + standH * 0.22,
+        px + dir * sf.w * 0.07 + swing * sf.w * 0.10, headY + headR * 1.7 + standH * 0.42)
+      ctx.stroke()
+    }
+    // head, leading the movement very slightly
+    ctx.beginPath()
+    ctx.ellipse(px + step * sf.w * 0.012, headY, headR * 0.95, headR, 0, 0, Math.PI * 2)
+    ctx.fill()
+    ctx.restore()
   }
 
   ctx.restore()

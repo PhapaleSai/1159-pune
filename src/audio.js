@@ -388,6 +388,28 @@ export function createAudio ({ AudioCtor = (typeof window !== 'undefined' ? (win
       if (master) master.gain.value = muted ? 0 : 1
     },
 
+    /**
+     * One cracker going off in the sky, called by the layer that drew it.
+     * `size` is the burst's own scale and `far` how high and distant it
+     * sits, so a big low one cracks and a small high one just ticks.
+     */
+    pop (size = 0.5, far = 0.5) {
+      if (!started || muted || !ac) return
+      const near = 1 - clamp01(far)
+      const gain = (0.05 + 0.16 * clamp01(size)) * (0.45 + 0.55 * near)
+      voice(() => {
+        noiseBurst(0.03 + Math.random() * 0.05, 1100 + Math.random() * 2600, gain)
+        if (size > 0.8) noiseBurst(0.12, 240 + Math.random() * 160, gain * 0.7)
+        // distance: the sound arrives after the light
+        if (far > 0.5) {
+          setTimeout(() => {
+            if (!ac || muted) return
+            noiseBurst(0.18, 300, gain * 0.35)
+          }, 80 + far * 180)
+        }
+      })
+    },
+
     /** Fire one event by id. For verifying that nothing in the film is silent. */
     playFor (id) {
       const ev = EVENTS.find(e => e.id === id)

@@ -1,5 +1,5 @@
 import { test, expect } from 'vitest'
-import { crackerBursts, particleBudget, drawCrackers } from '../src/layers/crackers.js'
+import { crackerBursts, particleBudget, drawCrackers, poppedIndices } from '../src/layers/crackers.js'
 import { drawMoon, terminatorOffset, litSide } from '../src/layers/moonLayer.js'
 import { MOON_1159 } from '../src/core/moon.js'
 import { drawScene, LAYER_ORDER } from '../src/scene.js'
@@ -64,7 +64,7 @@ test('every layer is now registered, back to front', () => {
   const ctx = fakeCtx()
   drawScene(ctx, envAt(0.95))
   expect(ctx.layerOrder).toEqual(
-    ['sky', 'moon', 'crackers', 'hills', 'city', 'street', 'crackers-glow', 'neighbour', 'haze', 'glass', 'room'])
+    ['sky', 'moon', 'crackers', 'hills', 'vista', 'crackers-glow', 'fog', 'balcony'])
 })
 
 test('crackers stay within the particle budget', () => {
@@ -76,10 +76,32 @@ test('crackers stay within the particle budget', () => {
 test('the moon rises BEHIND the buildings, not in front of them', () => {
   // The payoff frame. Drawn after the city, the shadow half reads as a
   // sky-coloured bite punched out of a lit facade.
-  expect(LAYER_ORDER.indexOf('moon')).toBeLessThan(LAYER_ORDER.indexOf('city'))
+  expect(LAYER_ORDER.indexOf('moon')).toBeLessThan(LAYER_ORDER.indexOf('vista'))
 })
 
 test('the crackers light the rooftops instead of being hidden behind them', () => {
-  expect(LAYER_ORDER.indexOf('crackers-glow')).toBeGreaterThan(LAYER_ORDER.indexOf('city'))
-  expect(LAYER_ORDER.indexOf('crackers')).toBeLessThan(LAYER_ORDER.indexOf('city'))
+  expect(LAYER_ORDER.indexOf('crackers-glow')).toBeGreaterThan(LAYER_ORDER.indexOf('vista'))
+  expect(LAYER_ORDER.indexOf('crackers')).toBeLessThan(LAYER_ORDER.indexOf('vista'))
+})
+
+test('a burst pops on the frame its age wraps', () => {
+  const prev = [{ age: 0.95 }, { age: 0.20 }, { age: 0.70 }]
+  const now = [{ age: 0.02 }, { age: 0.26 }, { age: 0.05 }]
+  expect(poppedIndices(prev, now)).toEqual([0, 2])
+})
+
+test('nothing pops on the first frame', () => {
+  expect(poppedIndices([], [{ age: 0.1 }])).toEqual([])
+})
+
+test('the sky and the soundtrack come from the same source', () => {
+  // seen flashing in silence, heard banging on an empty sky
+  let pops = 0
+  let prev = crackerBursts(0.5)
+  for (let i = 1; i <= 40; i++) {
+    const now = crackerBursts(0.5 + i * 0.0008)
+    pops += poppedIndices(prev, now).length
+    prev = now
+  }
+  expect(pops).toBeGreaterThan(0)
 })

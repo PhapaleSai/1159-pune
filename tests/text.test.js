@@ -11,9 +11,9 @@ test('the final line is exact', () => {
   layer.update(1, 1)
   // the line is written in the sparks on the canvas; the DOM keeps it for
   // anyone who cannot see them
-  expect(root.querySelector('.sr-film').textContent).toContain('Happy New Year to you and your family.')
+  expect(root.querySelector('.sr-film').textContent).toContain('Wishing you a very Happy New Year to you and your family.')
   expect(root.textContent).toContain('2027')
-  expect(FINAL_LINE).toBe('Happy New Year to you and your family.')
+  expect(FINAL_LINE).toBe('Wishing you a very Happy New Year to you and your family.')
   expect(FINAL_YEAR).toBe('2027')
 })
 
@@ -71,7 +71,7 @@ test('screen-reader copy describes every beat regardless of scroll', () => {
   const root = document.createElement('div')
   createTextLayer(root).update(0, 0)
   const sr = root.querySelector('.sr-film').textContent
-  expect(sr).toContain('Happy New Year to you and your family.')
+  expect(sr).toContain('Wishing you a very Happy New Year to you and your family.')
   BEATS.forEach(b => expect(sr).toContain(BEAT_DESCRIPTIONS[b.name]))
 })
 

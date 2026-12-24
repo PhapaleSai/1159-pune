@@ -5,24 +5,31 @@ import { paletteAt } from './core/palette.js'
 import { beatAt } from './core/beats.js'
 import { drawSky } from './layers/sky.js'
 import { drawHills } from './layers/hills.js'
-import { drawCity } from './layers/city.js'
-import { drawStreet } from './layers/street.js'
-import { drawHaze, drawGlass, drawRoom } from './layers/glass.js'
-import { drawJethalal } from './layers/jethalal.js'
 import { drawCrackers, drawCrackerGlow } from './layers/crackers.js'
 import { drawMoon } from './layers/moonLayer.js'
 import { filmCamera } from './film.js'
 import { drawFrame, barHeight } from './layers/frame.js'
+import { drawEndCard } from './layers/endcard.js'
 import { drawPrologue } from './layers/prologue.js'
+import { drawVista } from './layers/vista.js'
+import { drawBalcony, drawFog } from './layers/balcony.js'
 import { drawFinale } from './layers/finaleLayer.js'
 import { filmT, prologueAt, finaleAt } from './timeline.js'
 
 // Back to front. The moon and the cracker sparks are sky; the hills are behind
 // the city, not on top of it; the crackers' glow lands on the rooftops, so it
 // is a second pass drawn after them.
+/**
+ * Back to front.
+ *
+ * `city` and `glass` are gone: he is not looking across a street at a block
+ * of flats through a window, he is on a balcony at the top of the city with
+ * nothing in front of him. `vista` is that city, `balcony` is the rail he
+ * is standing behind, and `fog` passes between them.
+ */
 export const LAYER_ORDER = [
-  'sky', 'moon', 'crackers', 'hills', 'city', 'street', 'crackers-glow',
-  'neighbour', 'haze', 'glass', 'room', 'finale', 'prologue'
+  'sky', 'moon', 'crackers', 'hills', 'vista', 'crackers-glow',
+  'fog', 'balcony', 'finale', 'prologue'
 ]
 
 const LAYERS = {
@@ -30,13 +37,10 @@ const LAYERS = {
   moon: drawMoon,
   crackers: drawCrackers,
   hills: drawHills,
-  city: drawCity,
-  street: drawStreet,
+  vista: drawVista,
   'crackers-glow': drawCrackerGlow,
-  neighbour: drawJethalal,
-  haze: drawHaze,
-  glass: drawGlass,
-  room: drawRoom,
+  fog: drawFog,
+  balcony: drawBalcony,
   finale: drawFinale,
   prologue: drawPrologue
 }
@@ -62,7 +66,7 @@ export function makeEnv (s, w, h, reduced = false, extra = {}) {
     finale: finaleAt(s),
     clock: 0,
     reduced,
-    horizonY: h * 0.46,
+    horizonY: h * 0.445,
     frame: { x: w * 0.06, y: h * 0.10, w: w * 0.88, h: h * 0.52 },
     ...extra
   }
@@ -124,6 +128,7 @@ export function createRenderer (canvas, { win = window } = {}) {
       drawScene(ctx, env)
       ctx.restore()
       drawFrame(ctx, env)
+      drawEndCard(ctx, env)
       void bar
     },
     get size () { return { w, h } }

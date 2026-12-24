@@ -11,8 +11,9 @@ export function fakeCtx () {
   const layerOrder = []
   const gradients = []
   const styles = []
+  const texts = []
   const ctx = {
-    calls, pathPoints, arcs, litWindows, layerOrder, gradients, styles,
+    calls, pathPoints, arcs, litWindows, layerOrder, gradients, styles, texts,
     canvas: { width: 390, height: 844 },
     globalAlpha: 1, globalCompositeOperation: 'source-over',
     fillStyle: '', strokeStyle: '', lineWidth: 1, lineCap: 'butt', font: '', filter: 'none',
@@ -37,7 +38,7 @@ export function fakeCtx () {
     scale () { calls.push('scale') },
     rotate () { calls.push('rotate') },
     setTransform () { calls.push('setTransform') },
-    fillText () { calls.push('fillText') },
+    fillText (str) { calls.push('fillText'); texts.push(String(str)) },
     strokeText () { calls.push('strokeText') },
     createLinearGradient () { const g = grad(); gradients.push(g); return g },
     createRadialGradient () { const g = grad(); gradients.push(g); return g },

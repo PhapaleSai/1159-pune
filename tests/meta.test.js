@@ -6,7 +6,7 @@ const html = readFileSync('index.html', 'utf8')
 test('index.html carries the required meta', () => {
   expect(html).toMatch(/<title>11:59<\/title>/)
   expect(html).toMatch(/name="robots" content="noindex, nofollow"/)
-  expect(html).toMatch(/og:description" content="Happy New Year to you and your family\./)
+  expect(html).toMatch(/og:description" content="Wishing you a very Happy New Year to you and your family\./)
   expect(html).toMatch(/manifest\.webmanifest/)
 })
 

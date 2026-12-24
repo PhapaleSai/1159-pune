@@ -236,3 +236,14 @@ html, body {
   .scroll-hint { animation: none; }
   .countdown, .final-wrap, .clock, .title { transition: none; }
 }
+
+/* The end page is the last thing anyone sees: the clock, the year and the
+   sound control have no business on top of it. */
+body.ending .clock,
+body.ending .final-wrap,
+body.ending .mute,
+body.ending .touch-hint {
+  opacity: 0 !important;
+  transition: opacity 1.4s ease;
+  pointer-events: none;
+}

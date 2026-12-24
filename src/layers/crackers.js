@@ -104,3 +104,21 @@ export function drawCrackerGlow (ctx, env) {
   ctx.restore()
   ctx.globalAlpha = 1
 }
+
+/**
+ * Which bursts have just popped between two frames.
+ *
+ * The sound and the picture used to come from different places: the sky
+ * burst continuously from a seeded function while five fixed cues played
+ * underneath, so you saw flashes in silence and heard bangs on an empty
+ * sky. The audio now follows the picture -- a burst pops when its age
+ * wraps, and that is the frame it makes its noise.
+ */
+export function poppedIndices (prev, now) {
+  const out = []
+  if (!prev || !prev.length) return out
+  for (let i = 0; i < now.length && i < prev.length; i++) {
+    if (now[i].age < prev[i].age) out.push(i)
+  }
+  return out
+}
