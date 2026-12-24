@@ -1,22 +1,23 @@
 import { test, expect } from 'vitest'
 import { cameraAt, SHOTS } from '../src/camera.js'
 
-test('the film opens wide on the whole window', () => {
-  expect(cameraAt(0).scale).toBeCloseTo(1, 2)
+test('the film opens close on the room, not on the window', () => {
+  expect(cameraAt(0).scale).toBeGreaterThan(1.4)
+  expect(cameraAt(0.22).scale).toBeCloseTo(1, 2)
 })
 
 test('it pushes in on the window across the street for the middle act', () => {
-  expect(cameraAt(0.40).scale).toBeGreaterThan(1.6)
-  expect(cameraAt(0.46).scale).toBeGreaterThan(cameraAt(0.32).scale)
+  expect(cameraAt(0.50).scale).toBeGreaterThan(1.6)
+  expect(cameraAt(0.53).scale).toBeGreaterThan(cameraAt(0.40).scale)
 })
 
 test('it pulls back out again afterwards', () => {
-  expect(cameraAt(0.62).scale).toBeLessThan(1.3)
+  expect(cameraAt(0.70).scale).toBeLessThan(1.3)
 })
 
 test('it is wide again for midnight, looking higher', () => {
-  expect(cameraAt(0.96).scale).toBeLessThan(1.3)
-  expect(cameraAt(0.96).y).toBeLessThan(cameraAt(0.1).y)
+  expect(cameraAt(0.90).scale).toBeLessThan(1.3)
+  expect(cameraAt(0.90).y).toBeLessThan(cameraAt(0.30).y)
 })
 
 test('the camera is a pure function of t and never degenerate', () => {
@@ -28,7 +29,7 @@ test('the camera is a pure function of t and never degenerate', () => {
     expect(c.x).toBeLessThan(1)
     expect(Number.isFinite(c.y)).toBe(true)
   }
-  expect(cameraAt(0.4)).toEqual(cameraAt(0.4))
+  expect(cameraAt(0.5)).toEqual(cameraAt(0.5))
   expect(SHOTS.length).toBeGreaterThanOrEqual(6)
 })
 

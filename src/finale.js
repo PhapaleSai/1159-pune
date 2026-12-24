@@ -1,0 +1,74 @@
+// The ending. One ember drifts off the rooftops, crosses the yard, and comes to
+// rest against the glass, close enough to touch. Nothing happens until you do.
+// Then it bursts, and the message is written in its sparks.
+import { range, clamp01, lerp } from './core/ease.js'
+
+const ASSEMBLE_S = 2.6      // how long the sparks take to find their places
+
+/** Where the ember is, as a fraction of the window, for finale progress f. */
+export function emberAt (f) {
+  const drift = range(f, 0, 0.72)
+  return {
+    x: lerp(0.78, 0.50, drift),
+    y: lerp(1.02, 0.46, drift),      // up from the rooftops to the middle of the glass
+    r: lerp(0.4, 1.0, drift),
+    pulse: f >= 0.72,
+    waiting: f >= 0.72
+  }
+}
+
+/**
+ * Samples a string into particle targets by drawing it once to an offscreen
+ * canvas and reading back the lit pixels. The message is written in sparks,
+ * not set in a typeface.
+ */
+export function sampleTextPoints (text, canvas, { step = 3, fontPx = 0 } = {}) {
+  const ctx = canvas.getContext('2d')
+  const w = canvas.width
+  const h = canvas.height
+  const size = fontPx || Math.floor(h * 0.42)
+  ctx.clearRect(0, 0, w, h)
+  ctx.fillStyle = '#fff'
+  ctx.textAlign = 'center'
+  ctx.textBaseline = 'middle'
+  ctx.font = `${size}px 'Caveat', cursive`
+  const lines = text.split('\n')
+  lines.forEach((line, i) => {
+    ctx.fillText(line, w / 2, h / 2 + (i - (lines.length - 1) / 2) * size * 1.08)
+  })
+  const data = ctx.getImageData(0, 0, w, h).data
+  const pts = []
+  for (let y = 0; y < h; y += step) {
+    for (let x = 0; x < w; x += step) {
+      if (data[(y * w + x) * 4 + 3] > 128) pts.push({ x: x / w, y: y / h })
+    }
+  }
+  return pts
+}
+
+export function createFinale () {
+  let burst = false
+  let burstAt = null
+  let now = 0
+  let f = 0
+
+  return {
+    get burst () { return burst },
+    /** 0 before the touch, 1 once every spark has found its place. */
+    get progress () { return burst ? clamp01((now - burstAt) / ASSEMBLE_S) : 0 },
+    get ember () { return emberAt(f) },
+
+    update (finale, timeSeconds) {
+      f = finale
+      now = timeSeconds
+    },
+
+    /** Returns true if this touch is the one that set it off. */
+    touch () {
+      if (burst || !emberAt(f).waiting) return false
+      burst = true
+      burstAt = now
+      return true
+    }
+  }
+}

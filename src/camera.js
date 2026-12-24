@@ -9,19 +9,27 @@ import { lerp, smoothstep } from './core/ease.js'
 const GAG_X = 0.46
 const GAG_Y = 0.49
 
+// Shots are keyed to the WHOLE scroll s, not to the film's own clock, so the
+// prologue and the finale get shots of their own.
 export const SHOTS = [
-  { t: 0.00, scale: 1.00, x: 0.50, y: 0.50 },   // establishing: the whole window
-  { t: 0.14, scale: 1.05, x: 0.50, y: 0.50 },   // a slow, almost unnoticed push
-  { t: 0.26, scale: 1.12, x: 0.48, y: 0.50 },
-  { t: 0.31, scale: 1.80, x: GAG_X, y: GAG_Y }, // in on his window
-  { t: 0.42, scale: 1.92, x: GAG_X, y: GAG_Y }, // tighter as he reaches out
-  { t: 0.46, scale: 2.10, x: GAG_X, y: GAG_Y + 0.01 }, // the anar goes off
-  { t: 0.52, scale: 1.86, x: GAG_X, y: GAG_Y },
-  { t: 0.58, scale: 1.10, x: 0.50, y: 0.50 },   // back out, and the quiet lands
-  { t: 0.72, scale: 1.04, x: 0.52, y: 0.49 },
-  { t: 0.86, scale: 1.14, x: 0.50, y: 0.47 },   // lean in for the last ten
-  { t: 0.93, scale: 1.02, x: 0.50, y: 0.40 },   // and tilt up to the sky
-  { t: 1.00, scale: 1.06, x: 0.50, y: 0.41 }
+  { t: 0.00, scale: 1.55, x: 0.26, y: 0.62 },   // close on the sofa: someone asleep
+  { t: 0.06, scale: 1.48, x: 0.30, y: 0.60 },   // the television, still going
+  { t: 0.10, scale: 1.34, x: 0.40, y: 0.58 },   // he stirs
+  { t: 0.13, scale: 1.20, x: 0.46, y: 0.54 },   // he stands
+  { t: 0.17, scale: 1.04, x: 0.50, y: 0.50 },   // and crosses to the window
+  { t: 0.22, scale: 1.00, x: 0.50, y: 0.50 },   // establishing: the whole window
+  { t: 0.30, scale: 1.05, x: 0.50, y: 0.50 },   // a slow, almost unnoticed push
+  { t: 0.38, scale: 1.12, x: 0.48, y: 0.50 },
+  { t: 0.42, scale: 1.80, x: GAG_X, y: GAG_Y }, // in on his window
+  { t: 0.50, scale: 1.92, x: GAG_X, y: GAG_Y }, // tighter as he reaches out
+  { t: 0.53, scale: 2.10, x: GAG_X, y: GAG_Y + 0.01 }, // the anar goes off
+  { t: 0.57, scale: 1.86, x: GAG_X, y: GAG_Y },
+  { t: 0.62, scale: 1.10, x: 0.50, y: 0.50 },   // back out, and the quiet lands
+  { t: 0.74, scale: 1.04, x: 0.52, y: 0.49 },
+  { t: 0.84, scale: 1.14, x: 0.50, y: 0.47 },   // lean in for the last ten
+  { t: 0.90, scale: 1.02, x: 0.50, y: 0.40 },   // and tilt up to the sky
+  { t: 0.94, scale: 1.08, x: 0.50, y: 0.46 },   // down to the ember at the glass
+  { t: 1.00, scale: 1.12, x: 0.50, y: 0.46 }
 ]
 
 /** Pure function of t. Eased between shots, so moves start and stop softly. */

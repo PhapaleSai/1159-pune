@@ -43,7 +43,7 @@ html, body {
 
 /* The scrollbar sets where the film is headed; src/scroll.js caps how fast it
    gets there, so the running time holds however hard you flick. */
-#spacer { height: 900vh; }
+#spacer { height: 1100vh; }
 
 #text {
   position: fixed;
@@ -91,13 +91,19 @@ html, body {
   opacity: 0;
 }
 
-.final {
-  margin: 0 0 0.35em;
-  font-family: var(--hand);
-  /* clamped so the line never leaves the screen at 320px */
-  font-size: clamp(1.5rem, 7.2vw, 2.6rem);
-  line-height: 1.25;
-  overflow-wrap: break-word;
+.touch-hint {
+  position: absolute;
+  left: 50%;
+  top: 62%;
+  transform: translateX(-50%);
+  margin: 0;
+  font-size: 0.78rem;
+  letter-spacing: 0.4em;
+  text-indent: 0.4em;
+  opacity: 0;
+  transition: opacity 0.8s ease;
+  animation: breathe 2.6s ease-in-out infinite;
+  pointer-events: none;
 }
 
 .year {

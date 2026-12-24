@@ -7,13 +7,13 @@ import { clamp01 } from './core/ease.js'
 // of a thumb plays the whole hour in a second, which is what a scrolling
 // background does, not what a film does. So the scrollbar sets the TARGET and
 // the film advances toward it at its own pace: a fling still plays out.
-const MIN_RUNTIME_S = 95
+const MIN_RUNTIME_S = 115
 const FPS = 60
 const MAX_FORWARD = 1 / (MIN_RUNTIME_S * FPS)   // the film's top speed
 const MAX_BACK = MAX_FORWARD * 4                // rewinding may be quicker
 const EASE = 0.10                               // softens starts and stops
 
-export const HEIGHT_VH = 900
+export const HEIGHT_VH = 1100
 
 export function createScroll ({ win = window } = {}) {
   const doc = win.document

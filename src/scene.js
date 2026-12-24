@@ -12,13 +12,16 @@ import { drawJethalal } from './layers/jethalal.js'
 import { drawCrackers, drawCrackerGlow } from './layers/crackers.js'
 import { drawMoon } from './layers/moonLayer.js'
 import { cameraAt } from './camera.js'
+import { drawPrologue } from './layers/prologue.js'
+import { drawFinale } from './layers/finaleLayer.js'
+import { filmT, prologueAt, finaleAt } from './timeline.js'
 
 // Back to front. The moon and the cracker sparks are sky; the hills are behind
 // the city, not on top of it; the crackers' glow lands on the rooftops, so it
 // is a second pass drawn after them.
 export const LAYER_ORDER = [
   'sky', 'moon', 'crackers', 'hills', 'city', 'street', 'crackers-glow',
-  'neighbour', 'haze', 'glass', 'room'
+  'neighbour', 'haze', 'glass', 'room', 'finale', 'prologue'
 ]
 
 const LAYERS = {
@@ -32,7 +35,9 @@ const LAYERS = {
   neighbour: drawJethalal,
   haze: drawHaze,
   glass: drawGlass,
-  room: drawRoom
+  room: drawRoom,
+  finale: drawFinale,
+  prologue: drawPrologue
 }
 
 /** Register a layer under a name from LAYER_ORDER. */
@@ -45,15 +50,20 @@ export function drawScene (ctx, env) {
   }
 }
 
-/** Builds the env for a given scroll position and viewport. */
-export function makeEnv (t, w, h, reduced = false) {
+/** Builds the env for a scroll position s. `t` is the film's own clock. */
+export function makeEnv (s, w, h, reduced = false, extra = {}) {
+  const t = filmT(s)
   return {
-    t, w, h,
+    s, t, w, h,
     p: paletteAt(t),
     beat: beatAt(t),
+    prologue: prologueAt(s),
+    finale: finaleAt(s),
+    clock: 0,
     reduced,
     horizonY: h * 0.46,
-    frame: { x: w * 0.06, y: h * 0.10, w: w * 0.88, h: h * 0.52 }
+    frame: { x: w * 0.06, y: h * 0.10, w: w * 0.88, h: h * 0.52 },
+    ...extra
   }
 }
 
@@ -61,6 +71,7 @@ export function makeEnv (t, w, h, reduced = false) {
 export function createRenderer (canvas, { win = window } = {}) {
   const ctx = canvas.getContext('2d')
   let w = 0, h = 0, reduced = false
+  let extra = {}
 
   function resize () {
     const dpr = Math.min(2, win.devicePixelRatio || 1)
@@ -80,15 +91,16 @@ export function createRenderer (canvas, { win = window } = {}) {
   return {
     resize,
     setReduced (v) { reduced = v },
-    draw (t) {
+    setExtra (v) { extra = v },
+    draw (s) {
       ctx.clearRect(0, 0, w, h)
-      const cam = cameraAt(t)
+      const cam = cameraAt(s)
       ctx.save()
       // put the shot's focus point at the centre of the viewport
       ctx.translate(w / 2, h / 2)
       ctx.scale(cam.scale, cam.scale)
       ctx.translate(-w * cam.x, -h * cam.y)
-      drawScene(ctx, makeEnv(t, w, h, reduced))
+      drawScene(ctx, makeEnv(s, w, h, reduced, extra))
       ctx.restore()
     },
     get size () { return { w, h } }

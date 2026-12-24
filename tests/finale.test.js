@@ -1,0 +1,63 @@
+import { test, expect } from 'vitest'
+import { createFinale, emberAt, sampleTextPoints } from '../src/finale.js'
+import { sleeperAt } from '../src/layers/prologue.js'
+
+test('the ember drifts to the glass and then waits', () => {
+  expect(emberAt(0).y).toBeGreaterThan(emberAt(1).y)   // rises toward the window
+  expect(emberAt(1).waiting).toBe(true)
+  expect(emberAt(0.4).waiting).toBe(false)
+})
+
+test('nothing bursts until it is touched', () => {
+  const f = createFinale()
+  f.update(1, 0)
+  expect(f.burst).toBe(false)
+  expect(f.progress).toBe(0)
+})
+
+test('touching it only works once it has reached the glass', () => {
+  const f = createFinale()
+  f.update(0.3, 0)
+  expect(f.touch()).toBe(false)
+  f.update(1, 0)
+  expect(f.touch()).toBe(true)
+  expect(f.burst).toBe(true)
+  expect(f.touch()).toBe(false)      // it only bursts once
+})
+
+test('after the burst the message assembles over a couple of seconds', () => {
+  const f = createFinale()
+  f.update(1, 0)
+  f.touch()
+  f.update(1, 0.5)
+  const early = f.progress
+  f.update(1, 2.5)
+  expect(f.progress).toBeGreaterThan(early)
+  expect(f.progress).toBeLessThanOrEqual(1)
+})
+
+test('the message is sampled into particles, not drawn as a font', () => {
+  const pts = sampleTextPoints('HI', {
+    width: 60, height: 20,
+    getContext: () => ({
+      canvas: { width: 60, height: 20 },
+      clearRect () {}, fillText () {}, measureText: () => ({ width: 20 }),
+      getImageData: () => ({
+        // two lit pixels, at (4,4) and (40,12)
+        data: (() => { const d = new Uint8ClampedArray(60 * 20 * 4); d[(4 * 60 + 4) * 4 + 3] = 255; d[(12 * 60 + 40) * 4 + 3] = 255; return d })()
+      }),
+      set font (v) {}, set textAlign (v) {}, set textBaseline (v) {}, set fillStyle (v) {}
+    })
+  }, { step: 1 })
+  expect(pts.length).toBe(2)
+  expect(pts[0]).toHaveProperty('x')
+  expect(pts[0]).toHaveProperty('y')
+})
+
+test('the sleeper wakes, stands and crosses to the window', () => {
+  expect(sleeperAt(0).lying).toBe(true)
+  expect(sleeperAt(0.45).lying).toBe(true)
+  expect(sleeperAt(0.70).lying).toBe(false)
+  expect(sleeperAt(1).x).toBeGreaterThan(sleeperAt(0).x)
+  expect(sleeperAt(1).lying).toBe(false)
+})

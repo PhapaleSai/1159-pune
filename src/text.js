@@ -1,7 +1,8 @@
 // Text is DOM, not canvas: crisp, selectable, and readable by a screen reader.
 // The whole film has exactly two text moments -- the clock, and the line.
 import { formatClock, BEATS } from './core/beats.js'
-import { range } from './core/ease.js'
+import { range, clamp01 } from './core/ease.js'
+import { filmT, prologueAt, finaleAt } from './timeline.js'
 
 export const FINAL_LINE = 'Happy New Year to you and your family.'
 export const FINAL_YEAR = '2027'
@@ -32,8 +33,8 @@ export function createTextLayer (root) {
   root.innerHTML = `
     <p class="clock" aria-hidden="true"></p>
     <p class="countdown" aria-hidden="true"></p>
+    <p class="touch-hint" aria-hidden="true">touch it</p>
     <div class="final-wrap" aria-hidden="true">
-      <p class="final"></p>
       <p class="year"></p>
     </div>
     <div class="sr-film"></div>
@@ -41,30 +42,37 @@ export function createTextLayer (root) {
   const clock = root.querySelector('.clock')
   const countdown = root.querySelector('.countdown')
   const finalWrap = root.querySelector('.final-wrap')
-  const final = root.querySelector('.final')
   const year = root.querySelector('.year')
+  const touchHint = root.querySelector('.touch-hint')
   const sr = root.querySelector('.sr-film')
 
-  final.style.overflowWrap = 'break-word'
-  final.textContent = FINAL_LINE
   year.textContent = FINAL_YEAR
 
   // The whole film in words, present from the first frame regardless of scroll.
   sr.textContent = BEATS.map(b => BEAT_DESCRIPTIONS[b.name]).join(' ')
 
   return {
-    update (t) {
+    /** `s` is the whole scroll; `burst` is the finale's assemble progress. */
+    update (s, burstProgress = 0, waiting = false) {
+      const t = filmT(s)
+
+      // no clock during the prologue: it is not that night yet
       clock.textContent = formatClock(t)
-      clock.style.opacity = String(t > 0.995 ? 0 : 0.72)
+      clock.style.opacity = String(prologueAt(s) > 0.2 ? 0 : 0.72)
 
       const n = countdownAt(t)
       countdown.textContent = n === null ? '' : String(n)
       countdown.style.opacity = n === null ? '0' : '1'
 
-      // the line arrives after the crackers, not with them
-      const reveal = range(t, 0.955, 0.995)
+      // The message is written in the sparks, not set in a typeface -- so the
+      // only DOM text at the end is the year, and the line itself lives in
+      // .sr-film for anyone who cannot see the canvas.
+      touchHint.style.opacity = String(waiting && burstProgress === 0 ? 1 : 0)
+
+      const reveal = clamp01((burstProgress - 0.72) / 0.28)
       finalWrap.style.opacity = String(reveal)
       finalWrap.style.transform = `translateY(${(1 - reveal) * 14}px)`
+      void finaleAt
     }
   }
 }
