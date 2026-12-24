@@ -1,0 +1,70 @@
+// Text is DOM, not canvas: crisp, selectable, and readable by a screen reader.
+// The whole film has exactly two text moments -- the clock, and the line.
+import { formatClock, BEATS } from './core/beats.js'
+import { range } from './core/ease.js'
+
+export const FINAL_LINE = 'Happy New Year to you and your family.'
+export const FINAL_YEAR = '2027'
+
+const CD_START = 0.86
+const CD_END = 0.92
+
+/** 10 down to 1 across the countdown beat, then nothing. */
+export function countdownAt (t) {
+  if (t < CD_START || t >= CD_END) return null
+  const n = 10 - Math.floor(range(t, CD_START, CD_END) * 10)
+  return Math.min(10, Math.max(1, n))
+}
+
+// One plain sentence per beat, for anyone who cannot see the canvas. Deliberately
+// describes what is outside the window and nothing else -- no names, no show.
+export const BEAT_DESCRIPTIONS = {
+  arrival: 'Eleven at night in Pune. A dark room, and a window you can mostly see yourself in. A few lights are on across the street, and two hills sit on the horizon.',
+  lighting: 'More windows come on, some tube-light white, some bulb-yellow. A winter haze begins to settle and the farther hill softens into it.',
+  jethalal: 'Across the street a television comes on, and someone settles in front of it, a little too close. A firework on their parapet refuses to light, then goes off all at once.',
+  quiet: 'The street below glows sodium-yellow. Diwali string lights are still up on one parapet. Somewhere far off, the first crackers.',
+  breath: 'Every window is lit now, every light soft with mist. Only the temple light on the near hill is still sharp.',
+  countdown: 'The last ten seconds of the year, counting down across the glass.',
+  midnight: `Midnight. Crackers fill the sky over the rooftops and a waning half moon comes up in the east. ${FINAL_LINE} ${FINAL_YEAR}.`
+}
+
+export function createTextLayer (root) {
+  root.innerHTML = `
+    <p class="clock" aria-hidden="true"></p>
+    <p class="countdown" aria-hidden="true"></p>
+    <div class="final-wrap" aria-hidden="true">
+      <p class="final"></p>
+      <p class="year"></p>
+    </div>
+    <div class="sr-film"></div>
+  `
+  const clock = root.querySelector('.clock')
+  const countdown = root.querySelector('.countdown')
+  const finalWrap = root.querySelector('.final-wrap')
+  const final = root.querySelector('.final')
+  const year = root.querySelector('.year')
+  const sr = root.querySelector('.sr-film')
+
+  final.style.overflowWrap = 'break-word'
+  final.textContent = FINAL_LINE
+  year.textContent = FINAL_YEAR
+
+  // The whole film in words, present from the first frame regardless of scroll.
+  sr.textContent = BEATS.map(b => BEAT_DESCRIPTIONS[b.name]).join(' ')
+
+  return {
+    update (t) {
+      clock.textContent = formatClock(t)
+      clock.style.opacity = String(t > 0.995 ? 0 : 0.72)
+
+      const n = countdownAt(t)
+      countdown.textContent = n === null ? '' : String(n)
+      countdown.style.opacity = n === null ? '0' : '1'
+
+      // the line arrives after the crackers, not with them
+      const reveal = range(t, 0.955, 0.995)
+      finalWrap.style.opacity = String(reveal)
+      finalWrap.style.transform = `translateY(${(1 - reveal) * 14}px)`
+    }
+  }
+}
