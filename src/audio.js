@@ -47,13 +47,12 @@ export function bedGain (t) {
  * how the anar spent most of its life.
  */
 export const EVENTS = [
-  { id: 'dog-1',          t: 0.07, kind: 'dog',     v: 0 },
-  { id: 'scooter',        t: 0.13, kind: 'scooter', v: 0 },  // two-stroke, going past
+  { id: 'motif-1',        t: 0.085, kind: 'motif', v: 0 },  // the theme, alone
   { id: 'cracker-far-1',  t: 0.20, kind: 'cracker', v: 0 },
   { id: 'bell-1',         t: 0.29, kind: 'bell',    v: 0 },  // Parvati, across the haze
-  { id: 'horn',           t: 0.34, kind: 'horn',    v: 0 },  // somebody impatient, far off
+  { id: 'chime',          t: 0.345, kind: 'chime',  v: 0 },
   { id: 'cracker-far-2',  t: 0.40, kind: 'cracker', v: 1 },
-  { id: 'dog-2',          t: 0.46, kind: 'dog',     v: 1 },
+  { id: 'motif-2',        t: 0.455, kind: 'motif',  v: 1 },  // again, warmer
   { id: 'rocket',         t: 0.42, kind: 'rocket',  v: 0 },  // a whistle, then a pop
   // 0.44 to 0.64 he is indoors with the television on, so what plays in
   // that stretch has to sound like it is coming OUT of a television --
@@ -64,7 +63,7 @@ export const EVENTS = [
   { id: 'cheer',          t: 0.675, kind: 'cheer',  v: 0 },  // outside again
   { id: 'cracker-far-3',  t: 0.66, kind: 'cracker', v: 2 },
   { id: 'bell-2',         t: 0.70, kind: 'bell',    v: 1 },
-  { id: 'dog-3',          t: 0.76, kind: 'dog',     v: 2 },
+  { id: 'motif-3',        t: 0.755, kind: 'motif',  v: 2 },  // and whole
   { id: 'cracker-far-4',  t: 0.82, kind: 'cracker', v: 3 },
   { id: 'conch',          t: 0.905, kind: 'conch',  v: 0 },  // the year turning
   { id: 'crackers-wall',  t: 0.92, kind: 'cracker', v: 4 },
@@ -73,6 +72,18 @@ export const EVENTS = [
 
 /** Ceiling on the wind, so it never competes with a cue. */
 export const WIND_MAX = 0.17
+
+/** The pad's root. Everything else in the film is tuned around it. */
+export const PAD_ROOT = 98.0            // G2
+
+/** How loud the pad sits, over the film. It must never lead. */
+export function padGainAt (t) {
+  // in gently, fullest at midnight, and it stays for the greeting
+  return 0.030 + 0.045 * Math.min(1, Math.max(0, t / 0.55)) + 0.030 * Math.min(1, Math.max(0, (t - 0.86) / 0.14))
+}
+
+/** The film's theme: four notes, and it never plays anything else. */
+export const MOTIF = [392.00, 523.25, 587.33, 784.00]
 
 const PIANO_PHRASE = [392.00, 440.00, 523.25, 587.33, 659.25]  // the only melody
 
@@ -108,6 +119,32 @@ export function createAudio ({ AudioCtor = (typeof window !== 'undefined' ? (win
     const src = ac.createBufferSource()
     src.buffer = buf
     src.loop = true
+
+    // --- the pad ---
+    //
+    // A quiet sustained chord under the whole film. The bed on its own is
+    // filtered noise, and filtered noise is a hiss: it tells you there is
+    // a city but it carries no feeling at all. Three detuned sines a fifth
+    // and an octave apart, moving very slowly, are what make two minutes
+    // of a boy on a balcony feel like something rather than nothing.
+    padGain = ac.createGain()
+    padGain.gain.value = 0
+    const padFilter = ac.createBiquadFilter()
+    padFilter.type = 'lowpass'
+    padFilter.frequency.value = 900
+    padFilter.Q.value = 0.4
+    padGain.connect(padFilter).connect(master)
+    for (const [mult, detune, g] of [[1, -4, 0.55], [1.5, 3, 0.34], [2, 7, 0.20], [0.5, 0, 0.42]]) {
+      const o = ac.createOscillator()
+      o.type = 'sine'
+      o.frequency.value = PAD_ROOT * mult
+      o.detune.value = detune
+      const og = ac.createGain()
+      og.gain.value = g
+      o.connect(og).connect(padGain)
+      o.start()
+      padVoices.push(o)
+    }
 
     // --- the wind ---
     // Bandpassed noise, not lowpassed: wind on a balcony is the sound of air
@@ -206,57 +243,33 @@ export function createAudio ({ AudioCtor = (typeof window !== 'undefined' ? (win
 
   function play (ev, t) {
     switch (ev.kind) {
-      case 'dog': {
-        // three different dogs, not one dog three times
-        const pitch = [640, 430, 880][ev.v % 3]
-        const barks = [2, 3, 1][ev.v % 3]
+      case 'motif': {
+        // THE THEME. Four notes, the same four every time, a little fuller
+        // on each return. One phrase heard three times is the difference
+        // between a set of sound effects and a score.
+        const voices = [1, 2, 3][ev.v % 3]
         voice(() => {
-          for (let i = 0; i < barks; i++) {
+          MOTIF.forEach((f, i) => {
             setTimeout(() => {
               if (!ac || muted) return
-              noiseBurst(0.17 + (ev.v % 2) * 0.06, pitch * (0.92 + Math.random() * 0.18), 0.16)
-              tone(pitch * 0.42, 0.14, 0.05, 'sawtooth')
-            }, i * (190 + ev.v * 45))
-          }
+              tone(f, 1.9, 0.085, 'sine')
+              if (voices > 1) tone(f * 2, 1.2, 0.030, 'triangle')
+              if (voices > 2) tone(f * 0.5, 2.4, 0.045, 'sine')
+            }, i * 430)
+          })
         })
         break
       }
 
-      case 'scooter': {
-        // a two-stroke going past: it arrives, it passes, it is gone
+      case 'chime': {
+        // a small bell somewhere below, struck once
         voice(() => {
-          const o = ac.createOscillator()
-          o.type = 'sawtooth'
-          const g = ac.createGain()
-          const f = ac.createBiquadFilter()
-          f.type = 'lowpass'
-          f.frequency.value = 900
-          const now = ac.currentTime
-          o.frequency.setValueAtTime(74, now)
-          o.frequency.linearRampToValueAtTime(128, now + 1.5)
-          o.frequency.linearRampToValueAtTime(58, now + 3.4)
-          g.gain.setValueAtTime(0.0001, now)
-          g.gain.linearRampToValueAtTime(0.085, now + 1.4)
-          g.gain.exponentialRampToValueAtTime(0.0001, now + 3.4)
-          o.connect(f).connect(g).connect(master)
-          o.start(now)
-          o.stop(now + 3.5)
+          tone(1174.66, 2.6, 0.055, 'sine')
+          tone(1760.0, 1.8, 0.022, 'sine')
+          tone(587.33, 3.0, 0.040, 'sine')
         })
         break
       }
-
-      case 'horn':
-        // two flat notes a semitone apart: unmistakably a car, unmistakably far
-        voice(() => {
-          tone(392, 0.5, 0.055, 'square')
-          tone(415, 0.5, 0.040, 'square')
-          setTimeout(() => {
-            if (!ac || muted) return
-            tone(392, 0.32, 0.040, 'square')
-            tone(415, 0.32, 0.030, 'square')
-          }, 620)
-        })
-        break
 
       case 'rocket':
         // the whistle going up, a beat of nothing, then the pop
@@ -393,6 +406,8 @@ export function createAudio ({ AudioCtor = (typeof window !== 'undefined' ? (win
 
   // the prologue sits before the film's own clock, so it needs its own cue
   let lastRoom = -1
+  let padGain = null
+  const padVoices = []
   let windNode = null
   let windFilter = null
   let windLevel = 0
@@ -558,6 +573,7 @@ export function createAudio ({ AudioCtor = (typeof window !== 'undefined' ? (win
       }
 
       if (bed) bed.gain.value = bedGain(t)
+      if (padGain) padGain.gain.value = padGainAt(t)
       if (bedFilter) bedFilter.frequency.value = bedFilterHz(t)
 
       const beat = beatAt(t)

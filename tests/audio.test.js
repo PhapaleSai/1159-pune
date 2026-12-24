@@ -1,5 +1,5 @@
 import { test, expect } from 'vitest'
-import { createAudio, bedGain, bedFilterHz, EVENTS } from '../src/audio.js'
+import { createAudio, bedGain, bedFilterHz, EVENTS , padGainAt } from '../src/audio.js'
 
 /** Minimal Web Audio stand-in that counts the nodes it hands out. */
 function FakeCtx () {
@@ -239,4 +239,30 @@ test('wind is silent while he is indoors', () => {
   a.room(0)          // fully indoors
   a.wind(0.8)
   expect(a.windGain).toBeLessThan(outside)
+})
+
+test('nothing in the cue list is a sound synthesis cannot make', () => {
+  // A dog, a scooter and a car horn are all extremely specific sounds, and
+  // noise bursts shaped like them land somewhere between "wrong animal"
+  // and "fault on the line". Tones, bells, crowds and explosions are what
+  // an oscillator and a noise buffer are actually good at, so the film is
+  // scored out of those.
+  const kinds = new Set(EVENTS.map(e => e.kind))
+  for (const bad of ['dog', 'scooter', 'horn']) expect(kinds.has(bad)).toBe(false)
+})
+
+test('the film has a theme, and it comes back', () => {
+  // One short phrase, heard three times. It is the difference between a
+  // set of sound effects and a score.
+  const motifs = EVENTS.filter(e => e.kind === 'motif')
+  expect(motifs.length).toBeGreaterThanOrEqual(3)
+  expect(motifs[0].t).toBeLessThan(0.25)
+  expect(motifs[motifs.length - 1].t).toBeGreaterThan(0.6)
+})
+
+test('the pad comes in gently and never leads', () => {
+  expect(padGainAt(0)).toBeLessThan(padGainAt(0.5))
+  expect(padGainAt(0.5)).toBeLessThan(padGainAt(1))
+  // quiet enough that a cue always sits on top of it
+  for (let i = 0; i <= 10; i++) expect(padGainAt(i / 10)).toBeLessThan(0.12)
 })
