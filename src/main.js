@@ -91,7 +91,10 @@ function begin (withSound) {
   setTimeout(() => curtains.classList.add('curtains--open'), CURTAIN_HOLD_MS)
   setTimeout(() => { curtains.hidden = true }, CURTAIN_HOLD_MS + CURTAIN_MS + 300)
 
-  projector.start()
+  // Behind a closed curtain the film is playing to nobody, and the first
+  // title card -- "30 December" -- was over before the panels had cleared.
+  // It starts as the curtain opens.
+  setTimeout(() => projector.start(), CURTAIN_HOLD_MS + CURTAIN_MS * 0.45)
 
   try {
     audio.setMute(!withSound)
