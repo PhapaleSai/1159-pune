@@ -5,6 +5,8 @@ import { paletteAt } from './core/palette.js'
 import { beatAt } from './core/beats.js'
 import { drawSky } from './layers/sky.js'
 import { drawHills } from './layers/hills.js'
+import { drawCity } from './layers/city.js'
+import { drawStreet } from './layers/street.js'
 
 export const LAYER_ORDER = [
   'sky', 'crackers', 'city', 'moon', 'hills', 'street',
@@ -13,7 +15,9 @@ export const LAYER_ORDER = [
 
 const LAYERS = {
   sky: drawSky,
-  hills: drawHills
+  city: drawCity,
+  hills: drawHills,
+  street: drawStreet
 }
 
 /** Register a layer under a name from LAYER_ORDER. */
