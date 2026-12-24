@@ -26,6 +26,8 @@ export function fakeCtx () {
     lineTo (x, y) { calls.push('lineTo'); pathPoints.push([x + ox, y + oy]) },
     quadraticCurveTo (cx, cy, x, y) { calls.push('quadraticCurveTo'); pathPoints.push([x, y]) },
     bezierCurveTo (a, b, c, d, x, y) { calls.push('bezierCurveTo'); pathPoints.push([x, y]) },
+    measureText (t) { return { width: String(t).length * 6 } },
+    strokeRect (x, y, w, h) { calls.push('strokeRect'); pathPoints.push([x + ox, y + oy], [x + ox + w, y + oy + h]) },
     rect (x, y, w, h) { calls.push('rect'); pathPoints.push([x + ox, y + oy], [x + ox + w, y + oy + h]) },
     arc (x, y, r) { calls.push('arc'); arcs.push({ x: x + ox, y: y + oy, r }); pathPoints.push([x + ox - r, y + oy - r], [x + ox + r, y + oy + r]) },
     ellipse (x, y, rx, ry) { calls.push('ellipse'); arcs.push({ x, y, r: Math.max(rx, ry) }) },

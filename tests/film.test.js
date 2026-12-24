@@ -42,8 +42,11 @@ test('a dip goes to black at the cut and clears in the middle of the shot', () =
   expect(transitionAt((dip.at + dip.until) / 2)).toBeLessThan(0.05)
 })
 
-test('the film opens on black and never closes on it', () => {
-  expect(edgeFade(0)).toBe(1)
+test('the film never goes to black, at either end', () => {
+  // It used to open on one. The curtain parted on a black rectangle and
+  // the first title card sat on it: two of the first three things you saw
+  // were nothing at all. It opens out of fog now, like every other change.
+  expect(edgeFade(0)).toBe(0)
   expect(edgeFade(0.5)).toBe(0)
   // the last shot is where the ember waits to be touched: fading out there
   // blacks the picture before the viewer can reach it

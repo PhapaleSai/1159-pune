@@ -43,3 +43,18 @@ test('nothing he is drawn with is NaN', () => {
   const bad = (ctx.pathPoints || []).filter(p => !Number.isFinite(p[0]) || !Number.isFinite(p[1]))
   expect(bad).toEqual([])
 })
+
+test('the room is furnished, not a bed against an empty wall', () => {
+  // Several shots of the prologue were most of a frame of flat wall with
+  // one object in the corner. An empty wall filling the screen is what
+  // "there is still a blank screen" looks like from the sofa.
+  const ctx = fakeCtx()
+  drawPrologue(ctx, { w: 420, h: 900, s: 0.05, room: 1, clock: 5, reduced: true })
+  // things standing against the wall, above the floor and away from the
+  // bed and the television
+  // the band between the bottom of the window and the top of the bed, on
+  // the side away from the television: in the old room, nothing at all
+  const dressing = ctx.pathPoints.filter(([px, py]) =>
+    py > 900 * 0.33 && py < 900 * 0.84 && px < 420 * 0.56)
+  expect(dressing.length).toBeGreaterThan(30)
+})

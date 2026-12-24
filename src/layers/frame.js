@@ -7,7 +7,7 @@
  * the edge of a bright thing. This layer puts those back. It is drawn
  * outside the camera transform, because none of it belongs to the world.
  */
-import { transitionAt, edgeFade } from '../film.js'
+import { transitionAt } from '../film.js'
 
 /** Cinema is wide. A full-bleed viewport is a web page. */
 export const FRAME_ASPECT = 1.9
@@ -20,6 +20,19 @@ export const FRAME_ASPECT = 1.9
  * the picture away. So the bars are capped.
  */
 const MAX_BAR = 0.11
+
+/**
+ * How strongly the tap prompt is drawn.
+ *
+ * It used to pulse down to about a tenth of full strength, in a thin
+ * handwriting face with nothing behind it, over a city made of lights --
+ * at the bottom of that pulse it was not there at all. It fades in once,
+ * and then it stays up. The RING breathes instead, which reads as an
+ * invitation without ever taking the words away.
+ */
+export function promptAlpha (heldFor, reduced) {
+  return Math.max(0, Math.min(1, (heldFor - 0.9) / 0.8))
+}
 
 export function barHeight (w, h, aspect = FRAME_ASPECT) {
   const ideal = Math.max(0, (h - w / aspect) / 2)
@@ -117,13 +130,6 @@ export function drawFrame (ctx, env) {
     }
   }
 
-  // The very first frame still comes up out of black, because a film does.
-  const open = edgeFade(s)
-  if (open > 0.001) {
-    ctx.fillStyle = `rgba(0,0,0,${Math.min(1, open)})`
-    ctx.fillRect(0, 0, w, h)
-  }
-
   if (card && card.alpha > 0.01) {
     ctx.save()
     ctx.globalAlpha = card.alpha
@@ -138,25 +144,57 @@ export function drawFrame (ctx, env) {
 
   // --- the prompt: the film has stopped, and is waiting for you ---
   if (env.askTap) {
-    const a = Math.min(1, (env.heldFor - 0.9) / 0.8)
-    const pulse = reduced ? 0.8 : 0.62 + 0.38 * Math.sin((env.heldFor || 0) * 2.4)
-    const bar2 = barHeight(w, h)
-    const cx = w / 2
-    const cy = h - bar2 - Math.min(w, h) * 0.085
-    const r = Math.min(w, h) * 0.021
-    ctx.save()
-    ctx.globalAlpha = Math.max(0, a) * pulse
-    ctx.strokeStyle = 'rgba(236,230,218,0.75)'
-    ctx.lineWidth = Math.max(1, r * 0.11)
-    ctx.beginPath()
-    ctx.arc(cx, cy, r, 0, Math.PI * 2)
-    ctx.stroke()
-    ctx.fillStyle = 'rgba(236,230,218,0.5)'
-    ctx.textAlign = 'center'
-    ctx.textBaseline = 'top'
-    ctx.font = `${Math.round(Math.min(w, h) * 0.031)}px 'Caveat', cursive`
-    ctx.fillText('tap to go on', cx, cy + r * 2.0)
-    ctx.restore()
+    const alpha = promptAlpha(env.heldFor || 0, reduced)
+    if (alpha > 0.01) {
+      const bar2 = barHeight(w, h)
+      const cx = w / 2
+      const cy = h - bar2 - Math.min(w, h) * 0.105
+      const r = Math.min(w, h) * 0.020
+      const label = 'tap to continue'
+      ctx.save()
+      ctx.globalAlpha = alpha
+      ctx.font = `${Math.round(Math.min(w, h) * 0.034)}px 'EB Garamond', Georgia, serif`
+      ctx.textAlign = 'center'
+      ctx.textBaseline = 'middle'
+
+      // A plate behind it. The prompt sits over a city made of small
+      // bright lights, and pale text on that is pale text on noise --
+      // you could not pick it out, which is why it went unseen.
+      const tw = (ctx.measureText ? ctx.measureText(label).width : Math.min(w, h) * 0.26)
+      const padX = Math.min(w, h) * 0.055
+      const padY = Math.min(w, h) * 0.028
+      const pw = tw + padX * 2 + r * 2.4
+      const ph = padY * 2
+      const px = cx - pw / 2
+      const py = cy - ph / 2
+      const rad = ph / 2
+      ctx.fillStyle = 'rgba(8,8,14,0.62)'
+      ctx.beginPath()
+      ctx.moveTo(px + rad, py)
+      ctx.lineTo(px + pw - rad, py)
+      ctx.arc(px + pw - rad, py + rad, rad, -Math.PI / 2, Math.PI / 2)
+      ctx.lineTo(px + rad, py + ph)
+      ctx.arc(px + rad, py + rad, rad, Math.PI / 2, -Math.PI / 2)
+      ctx.closePath()
+      ctx.fill()
+
+      // the ring, breathing
+      const breathe = reduced ? 1 : 1 + 0.13 * Math.sin((env.heldFor || 0) * 2.2)
+      const rx = px + padX * 0.75 + r
+      ctx.strokeStyle = 'rgba(244,240,232,0.92)'
+      ctx.lineWidth = Math.max(1.2, r * 0.16)
+      ctx.beginPath()
+      ctx.arc(rx, cy, r * breathe, 0, Math.PI * 2)
+      ctx.stroke()
+      ctx.fillStyle = 'rgba(244,240,232,0.34)'
+      ctx.beginPath()
+      ctx.arc(rx, cy, r * 0.42, 0, Math.PI * 2)
+      ctx.fill()
+
+      ctx.fillStyle = 'rgba(248,245,238,0.96)'
+      ctx.fillText(label, rx + r + padX * 0.55 + tw / 2, cy)
+      ctx.restore()
+    }
   }
 
   // --- the matte, last: nothing draws over the bars ---

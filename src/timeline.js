@@ -28,18 +28,23 @@ export const finaleAt = (s) => range(s, FINALE_START, 1.0)
  *
  * Returns 0..1 for how much the room is on screen.
  */
-export const ROOM_ONE_END = 0.205
-export const ROOM_TWO = [0.44, 0.64]
+// These are not round numbers, and that is the point: each one is the
+// instant its transition is at full strength, so the cut happens behind
+// the fog rather than in front of it.
+export const ROOM_ONE_END = 0.209
+export const ROOM_TWO = [0.4405, 0.6405]
 
 export function roomAt (s) {
-  const first = clamp01(1 - range(s, ROOM_ONE_END - 0.02, ROOM_ONE_END))
-  const second = range(s, ROOM_TWO[0] - 0.015, ROOM_TWO[0]) *
-                 clamp01(1 - range(s, ROOM_TWO[1] - 0.015, ROOM_TWO[1]))
-  return Math.max(first, second)
+  // A hard switch, never a fade. Fading between them drew the room
+  // semi-transparent over the city -- two of him on screen at once, one
+  // of them a ghost. Indoors and outdoors are different places; you cut
+  // between places, and you hide the cut behind the fog.
+  if (s < ROOM_ONE_END) return 1
+  if (s >= ROOM_TWO[0] && s < ROOM_TWO[1]) return 1
+  return 0
 }
 
 /** True while the television is showing the show, not the film. */
 export function tmkocAt (s) {
-  return range(s, ROOM_TWO[0] - 0.015, ROOM_TWO[0]) *
-         clamp01(1 - range(s, ROOM_TWO[1] - 0.015, ROOM_TWO[1]))
+  return (s >= ROOM_TWO[0] && s < ROOM_TWO[1]) ? 1 : 0
 }

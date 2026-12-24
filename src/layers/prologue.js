@@ -4,6 +4,7 @@
 import { range, clamp01, lerp } from '../core/ease.js'
 import { seededAt } from '../core/rand.js'
 import { drawGagInto } from './jethalal.js'
+import { drawFeatureInto, flashAt } from './feature.js'
 import { drawBoy } from './boy.js'
 
 export const TICKET_TEXT = 'AVENGERS: DOOMSDAY'
@@ -46,7 +47,7 @@ export function roomLayout (w, h) {
   return portrait
     ? {
         win: { x: w * 0.09, y: h * 0.13, w: w * 0.48, h: h * 0.19 },
-        tv: { x: w * 0.58, y: h * 0.41, w: w * 0.32, h: w * 0.32 * 0.60 },
+        tv: { x: w * 0.52, y: h * 0.385, w: w * 0.40, h: w * 0.40 * 0.58 },
         table: { x: w * 0.54, y: h * 0.63, w: w * 0.34 },
         bed: { x: w * 0.05, y: h * 0.64, w: w * 0.48, h: h * 0.095 },
         clock: { x: w * 0.76, y: h * 0.21, r: Math.min(w, h) * 0.036 },
@@ -54,12 +55,92 @@ export function roomLayout (w, h) {
       }
     : {
         win: { x: w * 0.07, y: h * 0.16, w: w * 0.26, h: h * 0.36 },
-        tv: { x: w * 0.62, y: h * 0.34, w: w * 0.28, h: h * 0.30 },
+        tv: { x: w * 0.60, y: h * 0.30, w: w * 0.33, h: h * 0.345 },
         table: { x: w * 0.40, y: h * 0.62, w: w * 0.19 },
         bed: { x: w * 0.12, y: h * 0.59, w: w * 0.30, h: h * 0.13 },
         clock: { x: w * 0.49, y: h * 0.22, r: Math.min(w, h) * 0.034 },
         floorY: h * 0.76
       }
+}
+
+/**
+ * The furniture nobody looks at, which is exactly why it has to be there.
+ * All of it stands between the window and the bed, on the side away from
+ * the television -- the part of the frame that used to be nothing.
+ */
+function drawDressing (ctx, w, h, L) {
+  const fy = L.floorY
+
+  // an almirah against the left wall, with a mirrored door
+  const aw = w * 0.20
+  const ah = h * 0.30
+  const ax = w * 0.015
+  const ay = fy - ah
+  ctx.fillStyle = 'rgb(23,20,25)'
+  ctx.fillRect(ax, ay, aw, ah)
+  ctx.fillStyle = 'rgb(28,25,31)'
+  ctx.fillRect(ax + aw * 0.06, ay + ah * 0.04, aw * 0.40, ah * 0.92)
+  ctx.fillStyle = 'rgba(70,78,96,0.22)'       // the dull shine of the mirror
+  ctx.fillRect(ax + aw * 0.56, ay + ah * 0.06, aw * 0.36, ah * 0.62)
+  ctx.fillStyle = 'rgb(44,40,48)'
+  ctx.fillRect(ax + aw * 0.47, ay + ah * 0.42, aw * 0.035, ah * 0.10)
+  // its shadow on the floor, thrown to the right, away from the window
+  ctx.fillStyle = 'rgba(0,0,0,0.34)'
+  ctx.beginPath()
+  ctx.moveTo(ax + aw, fy)
+  ctx.lineTo(ax + aw + w * 0.07, fy + h * 0.025)
+  ctx.lineTo(ax, fy + h * 0.025)
+  ctx.lineTo(ax, fy)
+  ctx.closePath()
+  ctx.fill()
+
+  // a study chair with yesterday's clothes over the back of it
+  const cx = w * 0.30
+  const cw = w * 0.115
+  const ch = h * 0.105
+  const cy = fy - ch
+  ctx.fillStyle = 'rgb(20,18,24)'
+  ctx.fillRect(cx, cy + ch * 0.46, cw, ch * 0.07)                 // seat
+  ctx.fillRect(cx + cw * 0.82, cy, cw * 0.13, ch * 0.52)          // back post
+  ctx.fillRect(cx + cw * 0.08, cy + ch * 0.53, cw * 0.08, ch * 0.47)  // legs
+  ctx.fillRect(cx + cw * 0.80, cy + ch * 0.53, cw * 0.08, ch * 0.47)
+  ctx.fillStyle = 'rgb(46,52,74)'                                  // a shirt
+  ctx.beginPath()
+  ctx.moveTo(cx + cw * 0.74, cy + ch * 0.02)
+  ctx.quadraticCurveTo(cx + cw * 1.12, cy + ch * 0.30, cx + cw * 0.92, cy + ch * 0.66)
+  ctx.quadraticCurveTo(cx + cw * 0.74, cy + ch * 0.44, cx + cw * 0.70, cy + ch * 0.12)
+  ctx.closePath()
+  ctx.fill()
+
+  // two picture frames on the wall above the chair
+  for (const [fxu, fyu, fwu, fhu] of [[0.235, 0.355, 0.085, 0.060], [0.345, 0.330, 0.060, 0.085]]) {
+    ctx.fillStyle = 'rgb(30,27,34)'
+    ctx.fillRect(w * fxu, h * fyu, w * fwu, h * fhu)
+    ctx.fillStyle = 'rgba(96,104,128,0.16)'
+    ctx.fillRect(w * fxu + w * 0.008, h * fyu + h * 0.006, w * fwu - w * 0.016, h * fhu - h * 0.012)
+  }
+
+  // a rug, so the floor is not a flat plane
+  ctx.fillStyle = 'rgba(52,34,34,0.40)'
+  ctx.beginPath()
+  ctx.moveTo(w * 0.10, fy + h * 0.045)
+  ctx.lineTo(w * 0.62, fy + h * 0.045)
+  ctx.lineTo(w * 0.70, h)
+  ctx.lineTo(w * 0.02, h)
+  ctx.closePath()
+  ctx.fill()
+
+  // slippers, kicked off where he got into bed
+  ctx.fillStyle = 'rgb(34,30,38)'
+  for (const [sxu, syu, rot] of [[0.47, 0.030, 0.3], [0.54, 0.052, -0.2]]) {
+    ctx.save()
+    ctx.translate(w * sxu, fy + h * syu)
+    ctx.rotate(rot)
+    ctx.beginPath()
+    ctx.ellipse?.(0, 0, w * 0.034, h * 0.009, 0, 0, Math.PI * 2)
+    ctx.fill()
+    ctx.restore()
+  }
 }
 
 export function drawPrologue (ctx, env) {
@@ -82,8 +163,29 @@ export function drawPrologue (ctx, env) {
   wall.addColorStop(1, 'rgb(8,8,13)')
   ctx.fillStyle = wall
   ctx.fillRect(0, 0, w, h)
+  // A real wall is never one flat tone. Without this, a shot that holds
+  // on the wall is a rectangle of a single colour -- which is a blank
+  // screen with furniture at the edges.
+  const sheen = ctx.createRadialGradient(w * 0.70, L.tv.y + L.tv.h * 0.5, 0, w * 0.70, L.tv.y + L.tv.h * 0.5, Math.max(w, h) * 0.72)
+  sheen.addColorStop(0, 'rgba(84,96,124,0.16)')
+  sheen.addColorStop(0.55, 'rgba(50,56,78,0.07)')
+  sheen.addColorStop(1, 'rgba(0,0,0,0.26)')
+  ctx.fillStyle = sheen
+  ctx.fillRect(0, 0, w, h)
+  // and the line where the wall meets the ceiling
+  ctx.fillStyle = 'rgba(0,0,0,0.30)'
+  ctx.fillRect(0, 0, w, h * 0.055)
+  ctx.fillStyle = 'rgba(96,104,128,0.10)'
+  ctx.fillRect(0, h * 0.055, w, Math.max(1, h * 0.0022))
   ctx.fillStyle = 'rgb(16,15,21)'
   ctx.fillRect(0, L.floorY, w, h - L.floorY)
+
+  // --- what else is in the room ---
+  //
+  // Several shots used to be most of a frame of flat wall with one object
+  // in the corner, which from the sofa reads as a blank screen with a
+  // prop on it. A room anybody lives in has things against its walls.
+  drawDressing(ctx, w, h, L)
 
   // --- the window, dark, with the city already leaking in ---
   const win = L.win
@@ -142,19 +244,22 @@ export function drawPrologue (ctx, env) {
     ctx.globalAlpha = 1
     ctx.restore()
   } else {
-  for (let i = 0; i < 18; i++) {
-    const crawl = (i * 0.12 + (env.reduced ? 0.2 : beat * 0.05)) % 1.7
-    const ly = tv.y + tv.h - crawl * tv.h
-    const lw = tv.w * (0.26 + seededAt(i, 131) * 0.46)
-    ctx.fillStyle = `rgba(214,228,206,${0.55 * flick})`
-    ctx.fillRect(tv.x + (tv.w - lw) / 2, ly, lw, Math.max(1, h * 0.0032))
-  }
-  ctx.restore()
+    // the 30th: the big picture he fell asleep to.
+    //
+    // This used to be eighteen white bars crawling up the screen -- end
+    // credits -- which read as a text document on the wall rather than
+    // as a film.
+    drawFeatureInto(ctx, tv, { clock: env.clock, reduced: env.reduced })
+    ctx.restore()
   }
   const spill = ctx.createRadialGradient(tv.x + tv.w / 2, tv.y + tv.h / 2, 0, tv.x + tv.w / 2, tv.y + tv.h / 2, Math.max(w, h) * 0.6)
   const warmNight = (env.tmkoc || 0) > 0.01
-  const sc = warmNight ? '236,186,112' : '104,150,124'
-  spill.addColorStop(0, `rgba(${sc},${0.32 * flick})`)
+  const sc = warmNight ? '236,186,112' : '150,186,214'
+  // On the 30th the room is lit by that storm, so the strike has to reach
+  // the walls too -- a flash that stops at the edge of the screen looks
+  // like a bug in the television, not like lightning in the room.
+  const strike = warmNight ? 0 : (env.reduced ? 0.1 : flashAt(env.clock || 0))
+  spill.addColorStop(0, `rgba(${sc},${0.32 * flick + strike * 0.38})`)
   spill.addColorStop(1, `rgba(${sc},0)`)
   ctx.fillStyle = spill
   ctx.fillRect(0, 0, w, h)
