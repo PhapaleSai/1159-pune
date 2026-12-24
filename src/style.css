@@ -102,9 +102,11 @@ html, body {
   text-indent: 0.4em;
   opacity: 0;
   transition: opacity 0.8s ease;
-  animation: breathe 2.6s ease-in-out infinite;
   pointer-events: none;
 }
+/* the animation only once it is actually showing -- as a base rule it
+   overrides the inline opacity and the prompt appears in the prologue */
+.touch-hint--on { animation: breathe 2.6s ease-in-out infinite; }
 
 .year {
   margin: 0;

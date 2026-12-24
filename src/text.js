@@ -67,7 +67,9 @@ export function createTextLayer (root) {
       // The message is written in the sparks, not set in a typeface -- so the
       // only DOM text at the end is the year, and the line itself lives in
       // .sr-film for anyone who cannot see the canvas.
-      touchHint.style.opacity = String(waiting && burstProgress === 0 ? 1 : 0)
+      const prompt = waiting && burstProgress === 0
+      touchHint.style.opacity = prompt ? '1' : '0'
+      touchHint.classList.toggle('touch-hint--on', prompt)
 
       const reveal = clamp01((burstProgress - 0.72) / 0.28)
       finalWrap.style.opacity = String(reveal)

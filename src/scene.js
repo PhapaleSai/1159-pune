@@ -95,11 +95,20 @@ export function createRenderer (canvas, { win = window } = {}) {
     draw (s) {
       ctx.clearRect(0, 0, w, h)
       const cam = cameraAt(s)
+      // A phone is tall and narrow: the same push that frames a shot on a
+      // laptop crops the room away entirely. Damp it.
+      // A phone is tall and narrow: the same push that frames a shot on a
+      // laptop crops the room away. Damp the zoom AND pull the focus back
+      // toward centre, or an off-centre shot loses the edge of the frame.
+      const damp = h / w > 1.3 ? 0.45 : 1
+      const scale = 1 + (cam.scale - 1) * damp
+      const fx = 0.5 + (cam.x - 0.5) * damp
+      const fy = 0.5 + (cam.y - 0.5) * damp
       ctx.save()
       // put the shot's focus point at the centre of the viewport
       ctx.translate(w / 2, h / 2)
-      ctx.scale(cam.scale, cam.scale)
-      ctx.translate(-w * cam.x, -h * cam.y)
+      ctx.scale(scale, scale)
+      ctx.translate(-w * fx, -h * fy)
       drawScene(ctx, makeEnv(s, w, h, reduced, extra))
       ctx.restore()
     },

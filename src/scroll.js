@@ -7,11 +7,14 @@ import { clamp01 } from './core/ease.js'
 // of a thumb plays the whole hour in a second, which is what a scrolling
 // background does, not what a film does. So the scrollbar sets the TARGET and
 // the film advances toward it at its own pace: a fling still plays out.
-const MIN_RUNTIME_S = 115
-const FPS = 60
-const MAX_FORWARD = 1 / (MIN_RUNTIME_S * FPS)   // the film's top speed
-const MAX_BACK = MAX_FORWARD * 4                // rewinding may be quicker
-const EASE = 0.10                               // softens starts and stops
+// Measured in SECONDS, not frames. Pacing per frame makes the running time a
+// function of the device's frame rate: the same film takes 115s at 60fps and
+// nearly four minutes at 30, which is exactly the phone it has to work on.
+const MIN_RUNTIME_S = 110
+const MAX_FORWARD_PER_S = 1 / MIN_RUNTIME_S     // the film's top speed
+const MAX_BACK_PER_S = MAX_FORWARD_PER_S * 5    // rewinding may be quicker
+const EASE_PER_S = 6                            // softens starts and stops
+const MAX_DT = 0.1                              // a dropped frame is not a seek
 
 export const HEIGHT_VH = 1100
 
@@ -27,6 +30,7 @@ export function createScroll ({ win = window } = {}) {
   let locked = true
   let smoothed = 0
   let prevRaw = 0
+  let prevNow = null
 
   doc.documentElement.style.overflow = 'hidden'
   doc.body.style.overflow = 'hidden'
@@ -39,8 +43,11 @@ export function createScroll ({ win = window } = {}) {
   return {
     get locked () { return locked },
 
-    read () {
-      if (locked) return { t: 0, raw: 0, jump: 0 }
+    read (nowSeconds) {
+      const now = nowSeconds ?? (typeof performance !== 'undefined' ? performance.now() / 1000 : Date.now() / 1000)
+      const dt = prevNow === null ? 1 / 60 : Math.min(MAX_DT, Math.max(0, now - prevNow))
+      prevNow = now
+      if (locked) return { t: 0, raw: 0, jump: 0, rawJump: 0 }
       const raw = rawNow()
       const rawJump = Math.abs(raw - prevRaw)
       prevRaw = raw
@@ -48,12 +55,11 @@ export function createScroll ({ win = window } = {}) {
 
       // move toward the scroll target, but never faster than the film runs
       const gap = raw - smoothed
-      const eased = gap * EASE
-      const capped = eased > 0
-        ? Math.min(eased, MAX_FORWARD)
-        : Math.max(eased, -MAX_BACK)
+      const eased = gap * (1 - Math.exp(-EASE_PER_S * dt))
+      const maxStep = (eased > 0 ? MAX_FORWARD_PER_S : MAX_BACK_PER_S) * dt
+      const capped = eased > 0 ? Math.min(eased, maxStep) : Math.max(eased, -maxStep)
       smoothed += capped
-      if (Math.abs(gap) < MAX_FORWARD * 0.5) smoothed = raw
+      if (Math.abs(gap) < MAX_FORWARD_PER_S * dt * 0.5) smoothed = raw
 
       // `jump` describes the value the audio actually consumes. Reporting the
       // raw scroll delta instead means the flag is true for one frame while t

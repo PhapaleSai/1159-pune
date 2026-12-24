@@ -22,102 +22,212 @@ export function sleeperAt (q) {
   }
 }
 
+/**
+ * Where everything sits. Portrait and landscape are different rooms, not the
+ * same room scaled: a phone is the primary target and a layout tuned for a
+ * laptop loses the ticket off the edge.
+ */
+export function roomLayout (w, h) {
+  const portrait = h / w > 1.3
+  return portrait
+    ? {
+        win: { x: w * 0.09, y: h * 0.13, w: w * 0.48, h: h * 0.19 },
+        tv: { x: w * 0.58, y: h * 0.41, w: w * 0.32, h: w * 0.32 * 0.60 },
+        table: { x: w * 0.54, y: h * 0.63, w: w * 0.34 },
+        sofa: { x: w * 0.07, y: h * 0.65, w: w * 0.42, h: h * 0.085 },
+        clock: { x: w * 0.76, y: h * 0.21, r: Math.min(w, h) * 0.036 },
+        floorY: h * 0.80
+      }
+    : {
+        win: { x: w * 0.07, y: h * 0.16, w: w * 0.26, h: h * 0.36 },
+        tv: { x: w * 0.62, y: h * 0.34, w: w * 0.28, h: h * 0.30 },
+        table: { x: w * 0.40, y: h * 0.62, w: w * 0.19 },
+        sofa: { x: w * 0.14, y: h * 0.60, w: w * 0.24, h: h * 0.12 },
+        clock: { x: w * 0.49, y: h * 0.22, r: Math.min(w, h) * 0.034 },
+        floorY: h * 0.76
+      }
+}
+
 export function drawPrologue (ctx, env) {
   const amount = env.prologue
   if (!amount) return
   ctx._layer?.('prologue')
   const { w, h } = env
-  const q = clamp01(1 - amount)   // 0 at the very start, 1 as it dissolves
+  const q = clamp01(1 - amount)
+  const L = roomLayout(w, h)
 
   ctx.save()
   ctx.globalAlpha = amount
 
-  // the room itself, warmer and closer than anything outside
-  ctx.fillStyle = 'rgb(7,7,12)'
+  // --- the room ---
+  const wall = ctx.createLinearGradient(0, 0, 0, h)
+  wall.addColorStop(0, 'rgb(13,13,20)')
+  wall.addColorStop(1, 'rgb(8,8,13)')
+  ctx.fillStyle = wall
   ctx.fillRect(0, 0, w, h)
+  ctx.fillStyle = 'rgb(16,15,21)'
+  ctx.fillRect(0, L.floorY, w, h - L.floorY)
 
-  const floorY = h * 0.78
-  ctx.fillStyle = 'rgb(13,12,18)'
-  ctx.fillRect(0, floorY, w, h - floorY)
+  // --- the window, dark, with the city already leaking in ---
+  const win = L.win
+  ctx.fillStyle = 'rgb(14,15,27)'
+  ctx.fillRect(win.x, win.y, win.w, win.h)
+  for (let i = 0; i < 10; i++) {
+    const lx = win.x + win.w * (0.07 + seededAt(i, 171) * 0.84)
+    const ly = win.y + win.h * (0.45 + seededAt(i, 172) * 0.46)
+    ctx.fillStyle = `rgba(230,190,126,${0.16 + seededAt(i, 173) * 0.3})`
+    ctx.fillRect(lx, ly, win.w * 0.05, win.h * 0.045)
+  }
+  ctx.strokeStyle = 'rgb(28,27,36)'
+  ctx.lineWidth = Math.max(2, Math.min(w, h) * 0.008)
+  ctx.strokeRect(win.x, win.y, win.w, win.h)
+  ctx.beginPath()
+  ctx.moveTo(win.x + win.w / 2, win.y)
+  ctx.lineTo(win.x + win.w / 2, win.y + win.h)
+  ctx.stroke()
+  ctx.fillStyle = 'rgba(30,26,36,0.95)'
+  const curtain = win.w * 0.13
+  ctx.fillRect(win.x - curtain, win.y - h * 0.012, curtain, win.h + h * 0.024)
+  ctx.fillRect(win.x + win.w, win.y - h * 0.012, curtain, win.h + h * 0.024)
 
-  // --- the television, still going ---
-  const tvW = w * 0.30, tvH = tvW * 0.56
-  const tvX = w * 0.62, tvY = h * 0.42
-  const flick = 0.78 + (env.reduced ? 0.1 : 0.22 * Math.abs(Math.sin(q * 90)))
-  ctx.fillStyle = `rgba(150,170,210,${0.80 * flick})`
-  ctx.fillRect(tvX, tvY, tvW, tvH)
-  // end credits, crawling upward
-  ctx.fillStyle = 'rgba(12,14,22,0.92)'
-  ctx.fillRect(tvX, tvY, tvW, tvH)
+  // --- the television, still running its end credits ---
+  const tv = L.tv
+  const flick = env.reduced ? 0.88 : 0.80 + 0.20 * Math.abs(Math.sin(q * 90))
+  ctx.fillStyle = 'rgb(10,11,18)'
+  ctx.fillRect(tv.x - tv.w * 0.03, tv.y - tv.h * 0.04, tv.w * 1.06, tv.h * 1.08)
+  ctx.fillStyle = `rgba(16,19,30,${0.95})`
+  ctx.fillRect(tv.x, tv.y, tv.w, tv.h)
   ctx.save()
   ctx.beginPath()
-  ctx.rect(tvX, tvY, tvW, tvH)
+  ctx.rect(tv.x, tv.y, tv.w, tv.h)
   ctx.clip()
-  for (let i = 0; i < 16; i++) {
-    const crawl = (i * 0.14 + (env.reduced ? 0 : q * 1.4)) % 1.6
-    const ly = tvY + tvH - crawl * tvH
-    const lw = tvW * (0.30 + seededAt(i, 131) * 0.42)
-    ctx.fillStyle = `rgba(214,222,240,${0.5 * flick})`
-    ctx.fillRect(tvX + (tvW - lw) / 2, ly, lw, Math.max(1, h * 0.0035))
+  for (let i = 0; i < 18; i++) {
+    const crawl = (i * 0.12 + (env.reduced ? 0.2 : q * 1.5)) % 1.7
+    const ly = tv.y + tv.h - crawl * tv.h
+    const lw = tv.w * (0.26 + seededAt(i, 131) * 0.46)
+    ctx.fillStyle = `rgba(206,216,238,${0.55 * flick})`
+    ctx.fillRect(tv.x + (tv.w - lw) / 2, ly, lw, Math.max(1, h * 0.0032))
   }
   ctx.restore()
-  // the light it throws into the room
-  const spill = ctx.createRadialGradient(tvX + tvW / 2, tvY + tvH / 2, 0, tvX + tvW / 2, tvY + tvH / 2, w * 0.55)
-  spill.addColorStop(0, `rgba(118,146,196,${0.26 * flick})`)
-  spill.addColorStop(1, 'rgba(118,146,196,0)')
+  const spill = ctx.createRadialGradient(tv.x + tv.w / 2, tv.y + tv.h / 2, 0, tv.x + tv.w / 2, tv.y + tv.h / 2, Math.max(w, h) * 0.6)
+  spill.addColorStop(0, `rgba(116,146,200,${0.30 * flick})`)
+  spill.addColorStop(1, 'rgba(116,146,200,0)')
   ctx.fillStyle = spill
   ctx.fillRect(0, 0, w, h)
 
-  // --- the window, dark, waiting ---
-  const win = { x: w * 0.06, y: h * 0.16, w: w * 0.34, h: h * 0.40 }
-  ctx.fillStyle = 'rgb(11,12,22)'
-  ctx.fillRect(win.x, win.y, win.w, win.h)
-  ctx.strokeStyle = 'rgb(20,19,26)'
-  ctx.lineWidth = Math.max(2, w * 0.007)
-  ctx.strokeRect(win.x, win.y, win.w, win.h)
+  // --- the clock, past one in the morning ---
+  const ck = L.clock
+  ctx.strokeStyle = 'rgba(132,138,156,0.45)'
+  ctx.lineWidth = Math.max(1, ck.r * 0.08)
+  ctx.beginPath()
+  ctx.arc(ck.x, ck.y, ck.r, 0, Math.PI * 2)
+  ctx.stroke()
+  ctx.beginPath()
+  ctx.moveTo(ck.x, ck.y)
+  ctx.lineTo(ck.x + ck.r * 0.46, ck.y - ck.r * 0.28)
+  ctx.moveTo(ck.x, ck.y)
+  ctx.lineTo(ck.x + ck.r * 0.18, ck.y + ck.r * 0.62)
+  ctx.stroke()
 
-  // --- the table, and the ticket on it ---
-  const tbX = w * 0.40, tbY = floorY - h * 0.10
-  ctx.fillStyle = 'rgb(17,16,22)'
-  ctx.fillRect(tbX, tbY, w * 0.18, h * 0.014)
-  const tkW = w * 0.085, tkH = tkW * 0.42
-  ctx.fillStyle = 'rgba(226,218,200,0.88)'
-  ctx.fillRect(tbX + w * 0.012, tbY - tkH, tkW, tkH)
-  ctx.fillStyle = 'rgba(30,26,24,0.9)'
-  const fs = Math.max(4, tkW * 0.105)
-  ctx.font = `${fs}px 'EB Garamond', serif`
+  // --- the table: a ticket, and a mug long gone cold ---
+  const tb = L.table
+  ctx.fillStyle = 'rgb(23,21,29)'
+  ctx.fillRect(tb.x, tb.y, tb.w, h * 0.014)
+  ctx.fillStyle = 'rgb(16,15,21)'
+  ctx.fillRect(tb.x + tb.w * 0.08, tb.y + h * 0.014, tb.w * 0.05, h * 0.05)
+  ctx.fillRect(tb.x + tb.w * 0.87, tb.y + h * 0.014, tb.w * 0.05, h * 0.05)
+
+  const tkW = Math.min(tb.w * 0.62, w * 0.30)
+  const tkH = tkW * 0.42
+  const tkX = tb.x + tb.w * 0.04
+  const tkY = tb.y - tkH
+  ctx.fillStyle = 'rgba(234,226,208,0.94)'
+  ctx.fillRect(tkX, tkY, tkW, tkH)
+  ctx.fillStyle = 'rgba(234,226,208,0.55)'
+  ctx.fillRect(tkX + tkW + tkW * 0.02, tkY, tkW * 0.09, tkH)
   ctx.textAlign = 'left'
-  ctx.textBaseline = 'top'
-  ctx.fillText(TICKET_TEXT, tbX + w * 0.016, tbY - tkH + tkH * 0.22)
-  ctx.fillText(TICKET_DATE, tbX + w * 0.016, tbY - tkH + tkH * 0.55)
-
-  // --- the sleeper ---
-  const s = sleeperAt(q)
-  const sofaX = w * 0.17, sofaY = floorY - h * 0.11, sofaW = w * 0.30, sofaH = h * 0.11
-  ctx.fillStyle = 'rgb(19,18,25)'
-  ctx.fillRect(sofaX, sofaY, sofaW, sofaH)
-  ctx.fillStyle = 'rgb(15,14,20)'
-  ctx.fillRect(sofaX, sofaY - h * 0.045, sofaW, h * 0.048)
-
-  ctx.fillStyle = 'rgba(8,8,12,0.96)'
-  const px = s.x * w
-  if (s.lying) {
-    const breathe = env.reduced ? 0 : Math.sin(q * 26) * h * 0.002
-    const by = sofaY - h * 0.012 + breathe + s.stir * h * 0.004
-    ctx.fillRect(sofaX + sofaW * 0.12, by, sofaW * 0.62, h * 0.030)
-    ctx.beginPath()
-    ctx.arc(sofaX + sofaW * 0.14, by + h * 0.004, h * 0.019, 0, Math.PI * 2)
-    ctx.fill()
-  } else {
-    const headY = sofaY - h * (0.055 + 0.055 * s.rise)
-    ctx.fillRect(px - w * 0.022, headY + h * 0.030, w * 0.044, h * 0.090)
-    ctx.beginPath()
-    ctx.arc(px, headY + h * 0.012, h * 0.020, 0, Math.PI * 2)
-    ctx.fill()
-    const stride = env.reduced ? 0 : Math.sin(s.walk * 22) * w * 0.012
-    ctx.fillRect(px - w * 0.016 + stride, headY + h * 0.118, w * 0.012, h * 0.050)
-    ctx.fillRect(px + w * 0.004 - stride, headY + h * 0.118, w * 0.012, h * 0.050)
+  ctx.textBaseline = 'middle'
+  const pad = tkW * 0.07
+  const fit = (str, maxW, startPx) => {
+    let px = startPx
+    ctx.font = `${px}px 'EB Garamond', serif`
+    while (px > 3 && ctx.measureText(str).width > maxW) {
+      px -= 0.4
+      ctx.font = `${px}px 'EB Garamond', serif`
+    }
   }
+  ctx.fillStyle = 'rgba(30,26,24,0.94)'
+  fit(TICKET_TEXT, tkW - pad * 2, tkH * 0.30)
+  ctx.fillText(TICKET_TEXT, tkX + pad, tkY + tkH * 0.34)
+  ctx.fillStyle = 'rgba(30,26,24,0.68)'
+  fit(TICKET_DATE, tkW - pad * 2, tkH * 0.24)
+  ctx.fillText(TICKET_DATE, tkX + pad, tkY + tkH * 0.70)
+
+  const mgW = tb.w * 0.14
+  const mgX = tb.x + tb.w - mgW * 1.8
+  const mgY = tb.y - mgW * 1.1
+  ctx.fillStyle = 'rgb(52,50,62)'
+  ctx.fillRect(mgX, mgY, mgW, mgW * 1.1)
+  ctx.strokeStyle = 'rgb(52,50,62)'
+  ctx.lineWidth = Math.max(1, mgW * 0.16)
+  ctx.beginPath()
+  ctx.arc(mgX + mgW, mgY + mgW * 0.55, mgW * 0.34, -1.2, 1.2)
+  ctx.stroke()
+
+  // --- the sofa, and the man asleep on it ---
+  const sf = L.sofa
+  ctx.fillStyle = 'rgb(26,24,33)'
+  ctx.fillRect(sf.x, sf.y, sf.w, sf.h)
+  ctx.fillStyle = 'rgb(20,19,26)'
+  ctx.fillRect(sf.x, sf.y - sf.h * 0.52, sf.w, sf.h * 0.56)
+  ctx.fillStyle = 'rgb(31,29,39)'
+  ctx.fillRect(sf.x, sf.y + sf.h, sf.w, sf.h * 0.18)
+
+  const s2 = sleeperAt(q)
+  const body = 'rgba(6,6,10,0.97)'
+  ctx.fillStyle = body
+  if (s2.lying) {
+    const breathe = env.reduced ? 0 : Math.sin(q * 26) * sf.h * 0.03
+    const by = sf.y - sf.h * 0.22 + breathe + s2.stir * sf.h * 0.06
+    // torso and legs, tapering, with a knee drawn up
+    ctx.beginPath()
+    ctx.moveTo(sf.x + sf.w * 0.17, by + sf.h * 0.40)
+    ctx.lineTo(sf.x + sf.w * 0.21, by + sf.h * 0.05)
+    ctx.lineTo(sf.x + sf.w * 0.52, by)
+    ctx.lineTo(sf.x + sf.w * 0.66, by + sf.h * 0.16)
+    ctx.lineTo(sf.x + sf.w * 0.84, by + sf.h * 0.12)
+    ctx.lineTo(sf.x + sf.w * 0.86, by + sf.h * 0.40)
+    ctx.closePath()
+    ctx.fill()
+    // the head, on the arm of the sofa
+    ctx.beginPath()
+    ctx.arc(sf.x + sf.w * 0.17, by + sf.h * 0.02, sf.h * 0.23, 0, Math.PI * 2)
+    ctx.fill()
+    // an arm hanging off the edge
+    ctx.strokeStyle = body
+    ctx.lineWidth = sf.h * 0.15
+    ctx.lineCap = 'round'
+    ctx.beginPath()
+    ctx.moveTo(sf.x + sf.w * 0.34, by + sf.h * 0.22)
+    ctx.lineTo(sf.x + sf.w * 0.30, by + sf.h * 0.62)
+    ctx.stroke()
+    // a blanket, half kicked off
+    ctx.fillStyle = 'rgba(48,38,50,0.94)'
+    ctx.fillRect(sf.x + sf.w * 0.46, by + sf.h * 0.10, sf.w * 0.46, sf.h * 0.36)
+  } else {
+    const px = sf.x + sf.w * (0.18 + 1.25 * s2.walk)
+    const standH = sf.h * 2.5 * (0.45 + 0.55 * s2.rise)
+    const headR = sf.h * 0.27
+    const headY = sf.y + sf.h * 0.1 - standH
+    ctx.fillRect(px - sf.w * 0.07, headY + headR, sf.w * 0.14, standH * 0.52)
+    ctx.beginPath()
+    ctx.arc(px, headY, headR, 0, Math.PI * 2)
+    ctx.fill()
+    const stride = env.reduced ? 0 : Math.sin(s2.walk * 24) * sf.w * 0.05
+    ctx.fillRect(px - sf.w * 0.05 + stride, headY + headR + standH * 0.52, sf.w * 0.04, standH * 0.42)
+    ctx.fillRect(px + sf.w * 0.01 - stride, headY + headR + standH * 0.52, sf.w * 0.04, standH * 0.42)
+  }
+
   ctx.restore()
   ctx.globalAlpha = 1
 }

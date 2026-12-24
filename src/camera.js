@@ -12,11 +12,12 @@ const GAG_Y = 0.49
 // Shots are keyed to the WHOLE scroll s, not to the film's own clock, so the
 // prologue and the finale get shots of their own.
 export const SHOTS = [
-  { t: 0.00, scale: 1.55, x: 0.26, y: 0.62 },   // close on the sofa: someone asleep
-  { t: 0.06, scale: 1.48, x: 0.30, y: 0.60 },   // the television, still going
-  { t: 0.10, scale: 1.34, x: 0.40, y: 0.58 },   // he stirs
-  { t: 0.13, scale: 1.20, x: 0.46, y: 0.54 },   // he stands
-  { t: 0.17, scale: 1.04, x: 0.50, y: 0.50 },   // and crosses to the window
+  { t: 0.00, scale: 1.30, x: 0.44, y: 0.58 },   // the room: a television, a sofa, someone asleep
+  { t: 0.04, scale: 1.45, x: 0.34, y: 0.62 },   // in on him
+  { t: 0.08, scale: 1.40, x: 0.52, y: 0.56 },   // across to the ticket and the clock
+  { t: 0.11, scale: 1.28, x: 0.42, y: 0.58 },   // he stirs
+  { t: 0.14, scale: 1.16, x: 0.44, y: 0.52 },   // he stands
+  { t: 0.18, scale: 1.04, x: 0.42, y: 0.46 },   // and crosses to the window
   { t: 0.22, scale: 1.00, x: 0.50, y: 0.50 },   // establishing: the whole window
   { t: 0.30, scale: 1.05, x: 0.50, y: 0.50 },   // a slow, almost unnoticed push
   { t: 0.38, scale: 1.12, x: 0.48, y: 0.50 },

@@ -2,7 +2,8 @@ import { test, expect } from 'vitest'
 import { cameraAt, SHOTS } from '../src/camera.js'
 
 test('the film opens close on the room, not on the window', () => {
-  expect(cameraAt(0).scale).toBeGreaterThan(1.4)
+  expect(cameraAt(0).scale).toBeGreaterThan(1.2)
+  expect(cameraAt(0.04).scale).toBeGreaterThan(cameraAt(0.22).scale)
   expect(cameraAt(0.22).scale).toBeCloseTo(1, 2)
 })
 

@@ -107,11 +107,13 @@ window.addEventListener('keydown', (e) => {
 })
 
 function frame (now) {
-  const { t: s, jump } = scroll.read()
   const seconds = now / 1000
+  const { t: s, jump } = scroll.read(seconds)
   finale.update(finaleAt(s), seconds)
   renderer.setExtra({ finaleState: finale, clock: seconds })
   renderer.draw(s)
+  // the film's own position, for tooling to wait on
+  canvas.dataset.s = s.toFixed(4)
   text.update(s, finale.progress, finale.ember.waiting && !finale.burst)
   audio.update(filmT(s), jump)
   if (s > 0.03 && !hint.hidden) hint.hidden = true
