@@ -7,6 +7,7 @@ import { drawSky } from './layers/sky.js'
 import { drawHills } from './layers/hills.js'
 import { drawCity } from './layers/city.js'
 import { drawStreet } from './layers/street.js'
+import { drawHaze, drawGlass, drawRoom } from './layers/glass.js'
 
 export const LAYER_ORDER = [
   'sky', 'crackers', 'city', 'moon', 'hills', 'street',
@@ -17,7 +18,10 @@ const LAYERS = {
   sky: drawSky,
   city: drawCity,
   hills: drawHills,
-  street: drawStreet
+  street: drawStreet,
+  haze: drawHaze,
+  glass: drawGlass,
+  room: drawRoom
 }
 
 /** Register a layer under a name from LAYER_ORDER. */
