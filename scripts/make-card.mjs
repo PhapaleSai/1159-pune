@@ -72,10 +72,11 @@ function midnightFrame (w, h) {
     const u = x / w
     const parvati = Math.max(0, 1 - Math.abs(u - 0.26) / 0.20)
     const taljai = Math.max(0, 1 - Math.abs(u - 0.70) / 0.34)
-    const top = horizon - Math.round(h * 0.085 * parvati) - Math.round(h * 0.045 * taljai)
+    // taller than the first city band, or the city buries it
+    const top = horizon - Math.round(h * 0.155 * parvati) - Math.round(h * 0.075 * taljai)
     for (let y = top; y < horizon; y++) px(buf, w, x, y, p.hillFar, 0.9)
   }
-  const tx = Math.round(w * 0.26), ty = horizon - Math.round(h * 0.085)
+  const tx = Math.round(w * 0.26), ty = horizon - Math.round(h * 0.155)
   for (let r = 0; r < Math.round(h * 0.05); r++) {
     const a = 0.5 * (1 - r / (h * 0.05))
     for (let k = 0; k < 64; k++) {
@@ -84,21 +85,45 @@ function midnightFrame (w, h) {
     }
   }
 
-  // rooftops opposite, with lit windows
-  const blocks = [[0.00, 0.26, 0.30], [0.26, 0.56, 0.38], [0.56, 0.78, 0.26], [0.78, 1.00, 0.34]]
-  blocks.forEach(([x0, x1, bh], bi) => {
-    const bx = Math.round(x0 * w), bw2 = Math.round((x1 - x0) * w)
-    const roof = horizon - Math.round(h * bh * 0.4)
-    box(buf, w, bx, roof, bw2, h - roof, p.hill)
-    box(buf, w, bx, roof - Math.round(h * 0.008), bw2, Math.round(h * 0.008), p.hillFar)
-    for (let c = 0; c < 4; c++) for (let r = 0; r < 4; r++) {
-      if ((bi * 7 + c * 3 + r) % 3 === 0) continue
-      const wx = bx + Math.round(bw2 * (0.14 + c * 0.22))
-      const wy = roof + Math.round(h * 0.03) + r * Math.round(h * 0.055)
-      const col = (c + r) % 3 === 0 ? p.windowCool : p.windowWarm
-      box(buf, w, wx, wy, Math.round(bw2 * 0.11), Math.round(h * 0.028), col, 0.92)
+  // The city below him, in bands receding to the horizon. The card used to
+  // show four blocks of flats across a street, which was the old set: there
+  // is no building opposite any more, he is on top of the city looking at
+  // all of it.
+  const BANDS = [
+    { y: 0.46, depth: 0.05, n: 64, dim: 0.78, rows: 1 },
+    { y: 0.51, depth: 0.07, n: 44, dim: 0.54, rows: 2 },
+    { y: 0.58, depth: 0.10, n: 30, dim: 0.30, rows: 3 },
+    { y: 0.68, depth: 0.15, n: 19, dim: 0.10, rows: 3 },
+    { y: 0.80, depth: 0.18, n: 11, dim: 0.00, rows: 3 }
+  ]
+  let lightSeed = 0
+  for (const band of BANDS) {
+    const baseY = Math.round(h * band.y)
+    const cell = w / band.n
+    const mix = (c, i) => Math.round(c[i] * 0.62 + ([44, 46, 70][i] - c[i] * 0.62) * band.dim * 0.88)
+    const tone = [mix(p.hillFar, 0), mix(p.hillFar, 1), mix(p.hillFar, 2)]
+    const tops = []
+    for (let i = 0; i < band.n; i++) {
+      // a roofline, filled to the bottom, so a nearer band hides the one
+      // behind it -- the only thing that reads as distance
+      const jag = Math.round(h * (0.010 + band.dim * -0.004 + 0.045 * (1 - band.dim)) * ((i * 37 % 13) / 13))
+      const top = baseY - jag
+      tops.push(top)
+      box(buf, w, Math.round(i * cell), top, Math.ceil(cell) + 1, h - top, tone)
     }
-  })
+    const sw = Math.max(2, Math.round(cell * 0.11))
+    for (let i = 0; i < band.n; i++) {
+      const cols = Math.max(1, Math.round(cell / (sw * 2.6)))
+      for (let r = 0; r < band.rows; r++) for (let c = 0; c < cols; c++) {
+        lightSeed++
+        if ((lightSeed * 7919) % 5 === 0) continue
+        const wx = Math.round(i * cell + (c + 0.5) * (cell / cols) - sw / 2)
+        const wy = tops[i] + Math.round(h * band.depth * ((r + 0.7) / (band.rows + 0.6)))
+        const col = lightSeed % 4 === 0 ? p.windowCool : p.windowWarm
+        box(buf, w, wx, wy, sw, Math.max(2, Math.round(sw * 1.4)), col, 0.92 * (1 - band.dim * 0.55))
+      }
+    }
+  }
 
   // the real moon: waning half, left limb lit, low in the east
   const mr = Math.round(Math.min(w, h) * 0.055)
