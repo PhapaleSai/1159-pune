@@ -138,12 +138,19 @@ export function drawGagInto (ctx, rect, env) {
   ctx.fillStyle = 'rgba(255,236,190,0.55)'
   ctx.fillRect(win.x + win.w * 0.78, win.y + unit * 0.40, win.w * 0.17, unit * 0.22)
 
-  // --- the performance: a silhouette, no face, no features ---
+  // --- the performance ---
+  //
+  // He was a flat brown silhouette, and a silhouette on a small bright
+  // rectangle reads as a smudge, not a person. He is a cartoon now, drawn
+  // the same way the boy is: flat colour, dark outline, big head.
+  //
+  // STILL NOT NEGOTIABLE: this is an ORIGINAL character, not a likeness.
+  // No face, hair, build, dress or catchphrase copied from anybody real or
+  // from the programme. An affectionate nod to the kind of slapstick that
+  // show does -- a round uncle, a firecracker and a bad decision -- is the
+  // whole of it.
   if (!pose.offstage) {
-    // He is alive even when the pose is not changing: a held shot on a
-    // motionless shape is a photograph, and this one runs for twenty seconds.
     const ck = env.clock || 0
-    const beat = env.reduced ? 0 : Math.sin(ck * 9)
     const breath = env.reduced ? 0 : Math.sin(ck * 1.7) * unit * 0.010
     const fidget = env.reduced ? 0 : Math.sin(ck * 2.6 + 1.1) * unit * 0.006
 
@@ -151,88 +158,120 @@ export function drawGagInto (ctx, rect, env) {
     const by = win.y + unit * pose.bodyY + breath
     const bodyW = win.w * 0.30
     const bodyH = unit * 0.50
-    const ink = 'rgba(10,6,3,0.94)'
-    ctx.fillStyle = ink
-    ctx.strokeStyle = ink
+    const lw = Math.max(1, unit * 0.012)
+    // Bright yellow kurta with a dark embroidered placket. That garment is
+    // what makes anyone who watches the show recognise the joke -- and it
+    // is a garment, not a likeness. The face, build and name are original
+    // and stay that way.
+    const KURTA = '#f2c21c'
+    const KURTA_SH = '#d9a414'
+    const VEST = '#b8860f'
+    const SKIN = '#e8b989'
+    const HAIR = '#2b2119'
+    const INK = 'rgba(28,20,14,0.88)'
     ctx.lineJoin = 'round'
     ctx.lineCap = 'round'
 
-    // legs, planted, one knee slightly bent
-    ctx.lineWidth = bodyW * 0.26
+    // legs in loose pyjama, planted wide
+    ctx.strokeStyle = KURTA_SH
+    ctx.lineWidth = bodyW * 0.30
     ctx.beginPath()
-    ctx.moveTo(cx - bodyW * 0.18, by + bodyH * 0.92)
-    ctx.lineTo(cx - bodyW * 0.24, by + bodyH * 1.42)
-    ctx.moveTo(cx + bodyW * 0.18, by + bodyH * 0.92)
-    ctx.lineTo(cx + bodyW * (0.26 + 0.04 * pose.leanIn), by + bodyH * 1.42)
+    ctx.moveTo(cx - bodyW * 0.22, by + bodyH * 0.44)
+    ctx.lineTo(cx - bodyW * 0.34 + fidget, by + bodyH * 1.02)
+    ctx.moveTo(cx + bodyW * 0.20, by + bodyH * 0.44)
+    ctx.lineTo(cx + bodyW * 0.34 - fidget, by + bodyH * 1.02)
     ctx.stroke()
-
-    // the kurta: narrow at the shoulder, round at the middle, flared at the hem
-    ctx.beginPath()
-    ctx.moveTo(cx - bodyW * 0.42, by + bodyH * 0.18)
-    ctx.quadraticCurveTo(cx - bodyW * 0.78, by + bodyH * 0.62, cx - bodyW * 0.60, by + bodyH * 1.00)
-    ctx.lineTo(cx + bodyW * 0.60, by + bodyH * 1.00)
-    ctx.quadraticCurveTo(cx + bodyW * 0.78, by + bodyH * 0.62, cx + bodyW * 0.42, by + bodyH * 0.18)
-    ctx.closePath()
-    ctx.fill()
-
-    // shoulders and neck
-    ctx.beginPath()
-    ctx.ellipse(cx, by + bodyH * 0.20, bodyW * 0.46, bodyH * 0.15, 0, 0, Math.PI * 2)
-    ctx.fill()
-    ctx.lineWidth = bodyW * 0.17
-    ctx.beginPath()
-    ctx.moveTo(cx, by + bodyH * 0.16)
-    ctx.lineTo(cx, by + bodyH * 0.02)
-    ctx.stroke()
-
-    // the head, turning a little as he watches the thing he should not touch
-    const turn = pose.leanIn * 0.10 + fidget * 0.5
-    ctx.beginPath()
-    ctx.ellipse(cx + turn * bodyW, by - unit * 0.012, unit * 0.058, unit * 0.066, 0, 0, Math.PI * 2)
-    ctx.fill()
-    // hair: a silhouette shape only
-    ctx.beginPath()
-    ctx.ellipse(cx + turn * bodyW, by - unit * 0.052, unit * 0.056, unit * 0.030, 0, Math.PI, 0)
-    ctx.fill()
-
-    // the reaching arm, and the long stick at the end of it
-    const reach = pose.armR
+    ctx.strokeStyle = '#3a3229'
     ctx.lineWidth = bodyW * 0.20
     ctx.beginPath()
-    ctx.moveTo(cx + bodyW * 0.36, by + bodyH * 0.28)
-    const ex = cx + bodyW * (0.40 + reach * 1.9)
-    const ey = by + bodyH * (0.30 + reach * 0.42) + (reach > 0.4 ? beat * unit * 0.004 : 0)
-    ctx.quadraticCurveTo(cx + bodyW * (0.70 + reach * 0.8), by + bodyH * 0.18, ex, ey)
+    ctx.moveTo(cx - bodyW * 0.40, by + bodyH * 1.05)
+    ctx.lineTo(cx - bodyW * 0.22, by + bodyH * 1.05)
+    ctx.moveTo(cx + bodyW * 0.22, by + bodyH * 1.05)
+    ctx.lineTo(cx + bodyW * 0.40, by + bodyH * 1.05)
     ctx.stroke()
-    if (reach > 0.35) {
-      // the stick: the part of this that was always going to end badly
-      ctx.lineWidth = Math.max(1, bodyW * 0.07)
+
+    // the belly: the whole joke of the shape
+    ctx.fillStyle = KURTA
+    ctx.beginPath()
+    ctx.ellipse(cx, by + bodyH * 0.14, bodyW * 0.62, bodyH * 0.52, 0, 0, Math.PI * 2)
+    ctx.fill()
+    ctx.strokeStyle = INK
+    ctx.lineWidth = lw
+    ctx.stroke()
+
+    // the embroidered placket down the front, and a collar
+    ctx.fillStyle = '#8c5a12'
+    ctx.fillRect(cx - bodyW * 0.055, by - bodyH * 0.30, bodyW * 0.11, bodyH * 0.52)
+    ctx.fillStyle = VEST
+    ctx.beginPath()
+    ctx.ellipse(cx, by - bodyH * 0.34, bodyW * 0.22, bodyH * 0.10, 0, 0, Math.PI * 2)
+    ctx.fill()
+    // the paisley, suggested rather than drawn
+    ctx.fillStyle = 'rgba(214,160,20,0.75)'
+    for (let i = 0; i < 7; i++) {
+      const ax = cx + (seededAt(i, 441) - 0.5) * bodyW * 0.9
+      const ay = by + bodyH * (0.02 + seededAt(i, 442) * 0.38)
       ctx.beginPath()
-      ctx.moveTo(ex, ey)
-      ctx.lineTo(ex + bodyW * 0.95, ey + bodyH * 0.10)
-      ctx.stroke()
+      ctx.ellipse(ax, ay, bodyW * 0.045, bodyW * 0.028, 0.6, 0, Math.PI * 2)
+      ctx.fill()
     }
 
-    // the other arm, holding the plate up and away
-    ctx.lineWidth = bodyW * 0.18
-    const lx = cx - bodyW * (0.42 + pose.armL * 0.7)
-    const ly = by + bodyH * (0.32 + pose.armL * 0.30)
+    // arms: the near one out toward the firecracker
+    ctx.strokeStyle = KURTA
+    ctx.lineWidth = bodyW * 0.22
     ctx.beginPath()
-    ctx.moveTo(cx - bodyW * 0.36, by + bodyH * 0.28)
-    ctx.quadraticCurveTo(cx - bodyW * 0.62, by + bodyH * 0.30, lx, ly)
+    ctx.moveTo(cx + bodyW * 0.44, by - bodyH * 0.08)
+    ctx.quadraticCurveTo(
+      cx + bodyW * (0.95 + pose.armR * 0.5), by + bodyH * (0.04 - pose.armR * 0.30),
+      cx + bodyW * (1.25 + pose.armR * 0.9), by + bodyH * (0.14 - pose.armR * 0.46))
+    ctx.moveTo(cx - bodyW * 0.44, by - bodyH * 0.08)
+    ctx.quadraticCurveTo(cx - bodyW * 0.80, by + bodyH * 0.20,
+      cx - bodyW * (0.70 + pose.armL * 0.6), by + bodyH * (0.46 - pose.armL * 0.8))
     ctx.stroke()
-    if (pose.plate > 0.03) {
-      ctx.save()
-      ctx.globalAlpha = clamp01(pose.plate)
-      ctx.beginPath()
-      ctx.ellipse(lx - bodyW * 0.08, ly - bodyH * 0.03, bodyW * 0.34, unit * 0.020, 0, 0, Math.PI * 2)
-      ctx.fill()
-      // something on it, piled high
-      ctx.beginPath()
-      ctx.ellipse(lx - bodyW * 0.08, ly - bodyH * 0.07, bodyW * 0.17, unit * 0.022, 0, Math.PI, 0)
-      ctx.fill()
-      ctx.restore()
-    }
+    ctx.fillStyle = SKIN
+    ctx.beginPath()
+    ctx.arc(cx + bodyW * (1.25 + pose.armR * 0.9), by + bodyH * (0.14 - pose.armR * 0.46),
+      bodyW * 0.13, 0, Math.PI * 2)
+    ctx.arc(cx - bodyW * (0.70 + pose.armL * 0.6), by + bodyH * (0.46 - pose.armL * 0.8),
+      bodyW * 0.13, 0, Math.PI * 2)
+    ctx.fill()
+
+    // the head: big, round, startled
+    const hr = bodyW * 0.40
+    const hx = cx + bodyW * 0.06 * pose.leanIn
+    const hy = by - bodyH * 0.62 - hr * 0.5
+    ctx.fillStyle = SKIN
+    ctx.beginPath(); ctx.arc(hx, hy, hr, 0, Math.PI * 2); ctx.fill()
+    ctx.strokeStyle = INK; ctx.lineWidth = lw; ctx.stroke()
+    // hair round the back and sides, thin on top
+    ctx.fillStyle = HAIR
+    ctx.beginPath()
+    ctx.arc(hx, hy, hr, Math.PI * 1.03, Math.PI * 1.97)
+    ctx.quadraticCurveTo(hx, hy - hr * 0.78, hx + hr * 0.95, hy - hr * 0.22)
+    ctx.closePath(); ctx.fill()
+    // eyes, wide open, getting wider as it goes wrong
+    // how wide his eyes are: it tracks the arm that is reaching into trouble
+    const alarm = Math.max(0, Math.min(1, pose.armR))
+    const eo = hr * (0.26 + alarm * 0.12)
+    ctx.fillStyle = '#fdfdfd'
+    ctx.beginPath()
+    ctx.ellipse(hx - hr * 0.30, hy - hr * 0.04, hr * 0.20, eo, 0, 0, Math.PI * 2)
+    ctx.ellipse(hx + hr * 0.30, hy - hr * 0.04, hr * 0.20, eo, 0, 0, Math.PI * 2)
+    ctx.fill()
+    ctx.fillStyle = '#241a12'
+    ctx.beginPath()
+    ctx.arc(hx - hr * 0.28, hy - hr * 0.02, hr * 0.10, 0, Math.PI * 2)
+    ctx.arc(hx + hr * 0.32, hy - hr * 0.02, hr * 0.10, 0, Math.PI * 2)
+    ctx.fill()
+    // a moustache, and a mouth that opens as the alarm rises
+    ctx.fillStyle = HAIR
+    ctx.beginPath()
+    ctx.ellipse(hx, hy + hr * 0.36, hr * 0.42, hr * 0.12, 0, 0, Math.PI * 2)
+    ctx.fill()
+    ctx.fillStyle = '#6d3326'
+    ctx.beginPath()
+    ctx.ellipse(hx, hy + hr * 0.62, hr * (0.14 + alarm * 0.16), hr * (0.08 + alarm * 0.22), 0, 0, Math.PI * 2)
+    ctx.fill()
   }
 
   ctx.restore()

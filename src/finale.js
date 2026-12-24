@@ -12,9 +12,17 @@ export const FADE_S = 2.4
 /** Where the ember is, as a fraction of the window, for finale progress f. */
 export function emberAt (f) {
   const drift = range(f, 0, 0.72)
+  // It comes to HIM. He is at the rail around x = 0.33, and the beat the
+  // whole film is built towards is a firecracker drifting over so he can
+  // put a hand out. It used to stop dead in the middle of the frame, which
+  // is nowhere near him and reads as a floating dot.
+  //
+  // It rises out over the city first and swings in late, so it looks
+  // carried rather than aimed.
+  const swing = Math.sin(drift * Math.PI) * 0.085
   return {
-    x: lerp(0.78, 0.50, drift),
-    y: lerp(1.02, 0.46, drift),      // up from the rooftops to the middle of the glass
+    x: lerp(0.88, 0.415, drift) + swing,
+    y: lerp(1.06, 0.775, drift) - Math.sin(drift * Math.PI) * 0.16,
     r: lerp(0.4, 1.0, drift),
     pulse: f >= 0.72,
     waiting: f >= 0.72

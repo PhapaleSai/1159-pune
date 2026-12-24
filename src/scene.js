@@ -64,6 +64,7 @@ export function makeEnv (s, w, h, reduced = false, extra = {}) {
     beat: beatAt(t),
     prologue: prologueAt(s),
     room: roomAt(s),
+    outside: 1 - roomAt(s),
     tmkoc: tmkocAt(s),
     finale: finaleAt(s),
     clock: 0,

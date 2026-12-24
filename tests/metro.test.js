@@ -1,0 +1,22 @@
+import { test, expect } from 'vitest'
+import { trainAt, METRO_PERIOD, METRO_Y } from '../src/layers/vista.js'
+
+test('the train crosses the whole frame, and starts and ends off it', () => {
+  // it must enter from beyond the edge, or it pops into existence
+  expect(trainAt(0, false)).toBeLessThan(0)
+  expect(trainAt(METRO_PERIOD * 0.61, false)).toBeGreaterThan(1)
+})
+
+test('there is a gap between trains', () => {
+  // a train permanently on screen is a conveyor belt, not a city
+  expect(trainAt(METRO_PERIOD * 0.8, false)).toBe(null)
+})
+
+test('it runs on the viaduct, which sits in the middle distance', () => {
+  expect(METRO_Y).toBeGreaterThan(0.5)
+  expect(METRO_Y).toBeLessThan(0.75)
+})
+
+test('reduced motion parks it rather than removing it', () => {
+  expect(trainAt(99, true)).toBe(0.5)
+})

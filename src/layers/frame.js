@@ -87,20 +87,48 @@ export function drawFrame (ctx, env) {
     ctx.restore()
   }
 
-  // --- the dip to black at a cut, the end fades, and title cards ---
-  // A title card is not words over a picture: it is a black frame with
-  // words on it. The card brings its own darkness.
+  // --- scene changes, and title cards ---
+  //
+  // These used to go to BLACK. Six seconds of the film were a black
+  // rectangle with a word on it, and on a screen that is just the film
+  // stopping. The weather does it instead: a bank of fog comes across,
+  // thickens until it has swallowed the city, carries the card, and
+  // clears onto the next scene. Pune in December actually does this.
   const card = env.card
-  const dark = Math.max(transitionAt(s), edgeFade(s), card ? card.alpha : 0)
-  if (dark > 0.001) {
-    ctx.fillStyle = `rgba(0,0,0,${Math.min(1, dark)})`
+  const wash = Math.min(1, Math.max(transitionAt(s), card ? card.alpha : 0))
+  if (wash > 0.001) {
+    const ck = env.clock || 0
+    const base = ctx.createLinearGradient(0, 0, 0, h)
+    base.addColorStop(0, `rgba(196,200,214,${0.82 * wash})`)
+    base.addColorStop(0.5, `rgba(214,216,226,${0.90 * wash})`)
+    base.addColorStop(1, `rgba(186,190,206,${0.84 * wash})`)
+    ctx.fillStyle = base
+    ctx.fillRect(0, 0, w, h)
+    // banks drifting through it, so it is weather and not a dissolve
+    for (let i = 0; i < 3; i++) {
+      const cy = h * (0.26 + i * 0.26) + Math.sin(ck * 0.3 + i * 2) * h * 0.04
+      const cx = ((ck * (14 + i * 9) + i * w * 0.45) % (w * 1.8)) - w * 0.4
+      const rr = w * (0.45 + i * 0.14)
+      const g = ctx.createRadialGradient(cx, cy, 0, cx, cy, rr)
+      g.addColorStop(0, `rgba(240,242,248,${0.30 * wash})`)
+      g.addColorStop(1, 'rgba(240,242,248,0)')
+      ctx.fillStyle = g
+      ctx.fillRect(cx - rr, cy - rr, rr * 2, rr * 2)
+    }
+  }
+
+  // The very first frame still comes up out of black, because a film does.
+  const open = edgeFade(s)
+  if (open > 0.001) {
+    ctx.fillStyle = `rgba(0,0,0,${Math.min(1, open)})`
     ctx.fillRect(0, 0, w, h)
   }
 
   if (card && card.alpha > 0.01) {
     ctx.save()
     ctx.globalAlpha = card.alpha
-    ctx.fillStyle = 'rgba(235,230,220,0.92)'
+    // dark ink, because the card now sits on fog rather than on night
+    ctx.fillStyle = 'rgba(38,36,46,0.90)'
     ctx.textAlign = 'center'
     ctx.textBaseline = 'middle'
     ctx.font = `${Math.round(Math.min(w, h) * 0.055)}px 'EB Garamond', Georgia, serif`

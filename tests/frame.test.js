@@ -25,17 +25,20 @@ test('the matte is painted last, so nothing draws over the bars', () => {
   expect(bars).toEqual(['1|#000', '1|#000'])
 })
 
-test('the frame dips to black at a cut', () => {
+test('a scene change comes through fog, never through black', () => {
+  // It used to dip to black, and six seconds of the film were a black
+  // rectangle with a word on it. Black reads as the film stopping; fog
+  // reads as weather, which is what December in Pune actually does.
   const blackest = (s) => {
     const ctx = fakeCtx()
-    drawFrame(ctx, { w: 420, h: 900, s, reduced: true })
+    drawFrame(ctx, { w: 420, h: 900, s, reduced: true, clock: 4 })
     return Math.max(0, ...ctx.styles
-      .map(st => /rgba\(0,0,0,([0-9.]+)\)/.exec(st))
+      .map(st => typeof st === 'string' ? /rgba\(0,0,0,([0-9.]+)\)/.exec(st) : null)
       .filter(Boolean)
       .map(m => Number(m[1])))
   }
-  // 0.300 is the top of a dissolve; 0.34 is the middle of that held shot
-  expect(blackest(0.3005)).toBeGreaterThan(blackest(0.34))
+  expect(blackest(0.3005)).toBe(0)   // mid-film: no black frame anywhere
+  expect(blackest(0.0005)).toBeGreaterThan(0)  // but it still opens out of black
 })
 
 test('the tap prompt appears only once the film is actually waiting', () => {

@@ -110,6 +110,8 @@ export function drawVista (ctx, env) {
     }
   }
 
+  drawMetro(ctx, env)
+
   // a last breath of haze sitting in the valley
   const valley = ctx.createLinearGradient(0, h * 0.42, 0, h * 0.64)
   valley.addColorStop(0, 'rgba(126,130,162,0)')
@@ -117,4 +119,78 @@ export function drawVista (ctx, env) {
   valley.addColorStop(1, 'rgba(150,152,180,0)')
   ctx.fillStyle = valley
   ctx.fillRect(0, h * 0.42, w, h * 0.22)
+}
+
+/**
+ * The Pune Metro, crossing the city on its viaduct.
+ *
+ * It earns its place twice over: the line is the one thing in the city with
+ * a straight edge, which gives the eye something to hold in a field of
+ * scattered lights, and the train is the only thing down there that MOVES.
+ * A still city at midnight reads as a photograph no matter how many windows
+ * are lit.
+ *
+ * Returns where the train is, 0..1 across the frame, or null between runs.
+ */
+export const METRO_Y = 0.612
+export const METRO_PERIOD = 26
+
+export function trainAt (clock, reduced) {
+  if (reduced) return 0.5
+  const q = ((clock % METRO_PERIOD) + METRO_PERIOD) % METRO_PERIOD / METRO_PERIOD
+  if (q > 0.62) return null                  // between trains
+  return -0.16 + (q / 0.62) * 1.32
+}
+
+export function drawMetro (ctx, env) {
+  const { w, h, reduced } = env
+  const ck = env.clock || 0
+  const y = h * METRO_Y
+  const deckH = Math.max(2, h * 0.0075)
+
+  // the piers, marching away from us
+  ctx.fillStyle = 'rgba(26,27,40,0.95)'
+  const piers = Math.max(5, Math.round(w / 110))
+  for (let i = 0; i <= piers; i++) {
+    const px = (i / piers) * w
+    ctx.fillRect(px - w * 0.0055, y + deckH, w * 0.011, h * 0.052)
+  }
+  // the deck
+  ctx.fillStyle = 'rgb(30,31,46)'
+  ctx.fillRect(0, y, w, deckH)
+  ctx.fillStyle = 'rgba(150,158,190,0.22)'
+  ctx.fillRect(0, y, w, Math.max(1, deckH * 0.3))
+
+  const u = trainAt(ck, reduced)
+  if (u == null) return
+
+  // the train: a run of lit windows, which at this distance is all a train is
+  const tw = w * 0.22
+  const th = Math.max(4, h * 0.016)
+  const tx = u * w - tw / 2
+  const ty = y - th
+  ctx.fillStyle = 'rgb(196,200,214)'
+  ctx.fillRect(tx, ty, tw, th * 0.22)                       // the roof catching light
+  ctx.fillStyle = 'rgb(44,47,66)'
+  ctx.fillRect(tx, ty + th * 0.18, tw, th * 0.82)
+  const cars = 6
+  for (let c = 0; c < cars; c++) {
+    const cx = tx + (c + 0.08) * (tw / cars)
+    for (let k = 0; k < 3; k++) {
+      ctx.fillStyle = 'rgba(255,238,198,0.8)'
+      ctx.fillRect(cx + k * (tw / cars) * 0.26, ty + th * 0.34, (tw / cars) * 0.17, th * 0.40)
+    }
+  }
+  // its headlight, and the light it throws on the deck under it
+  const glow = ctx.createRadialGradient(tx + tw, ty + th * 0.5, 0, tx + tw, ty + th * 0.5, tw * 0.5)
+  glow.addColorStop(0, 'rgba(255,240,205,0.26)')
+  glow.addColorStop(1, 'rgba(255,220,160,0)')
+  ctx.fillStyle = glow
+  ctx.fillRect(tx + tw - tw * 0.5, ty - tw * 0.5, tw, tw)
+  const spill = ctx.createLinearGradient(tx, 0, tx + tw, 0)
+  spill.addColorStop(0, 'rgba(255,224,168,0)')
+  spill.addColorStop(0.5, 'rgba(255,224,168,0.14)')
+  spill.addColorStop(1, 'rgba(255,224,168,0)')
+  ctx.fillStyle = spill
+  ctx.fillRect(tx, y + deckH, tw, h * 0.02)
 }

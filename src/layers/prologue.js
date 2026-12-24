@@ -4,6 +4,7 @@
 import { range, clamp01, lerp } from '../core/ease.js'
 import { seededAt } from '../core/rand.js'
 import { drawGagInto } from './jethalal.js'
+import { drawBoy } from './boy.js'
 
 export const TICKET_TEXT = 'AVENGERS: DOOMSDAY'
 export const TICKET_DATE = '30 DEC  9:40 PM'
@@ -259,178 +260,47 @@ export function drawPrologue (ctx, env) {
   ctx.lineJoin = 'round'
 
   if (watching) {
-    // The 31st: sat on the end of the bed, leaning in, enjoying it far too
-    // much.
-    //
-    // SHADOW RULE for this room: the television is the only light in it. So
-    // every shadow here falls AWAY from the screen -- to the left and down
-    // -- and every lit edge is the edge facing it. Get that backwards once
-    // and the room stops being a room.
-    const u = sf.h * 1.25
+    // The 31st, sat on the end of the bed, enjoying it far too much.
     const laugh = env.reduced ? 0 : Math.max(0, Math.sin(tick * 2.1)) * Math.max(0, Math.sin(tick * 0.55))
-    const hx = sf.x + sf.w * 0.60
-    const hy = sf.y - u * 0.06
-    const lean = u * 0.20 + laugh * u * 0.09
-    const headR = u * 0.26
-    const topY = hy - u * 1.12 - laugh * u * 0.05
-
-    // His shape, as one path, so it can be drawn more than once.
-    const seated = (ox, oy) => {
-      ctx.beginPath()
-      ctx.moveTo(hx - u * 0.30 + ox, hy + u * 0.16 + oy)
-      ctx.quadraticCurveTo(hx - u * 0.36 + ox, hy - u * 0.60 + oy,
-        hx + lean - u * 0.26 + ox, topY + u * 0.10 + oy)
-      ctx.quadraticCurveTo(hx + lean + ox, topY - u * 0.04 + oy,
-        hx + lean + u * 0.24 + ox, topY + u * 0.14 + oy)
-      ctx.quadraticCurveTo(hx + lean + u * 0.30 + ox, hy - u * 0.42 + oy,
-        hx + u * 0.26 + ox, hy - u * 0.02 + oy)
-      ctx.lineTo(hx + u * 0.96 + ox, hy + u * 0.06 + oy)
-      ctx.quadraticCurveTo(hx + u * 1.12 + ox, hy + u * 0.10 + oy,
-        hx + u * 1.10 + ox, hy + u * 0.30 + oy)
-      ctx.lineTo(hx + u * 0.94 + ox, hy + u * 0.92 + oy)
-      ctx.quadraticCurveTo(hx + u * 0.92 + ox, hy + u * 1.04 + oy,
-        hx + u * 0.78 + ox, hy + u * 1.02 + oy)
-      ctx.quadraticCurveTo(hx + u * 0.70 + ox, hy + u * 0.58 + oy,
-        hx + u * 0.60 + ox, hy + u * 0.30 + oy)
-      ctx.lineTo(hx - u * 0.10 + ox, hy + u * 0.26 + oy)
-      ctx.closePath()
-      ctx.fill()
-    }
-
-    // The lit edge, first: a warm copy shifted TOWARD the screen, which the
-    // body then covers all but a sliver of. Cheaper than a real rim light
-    // and, at this size, indistinguishable from one.
-    ctx.fillStyle = `rgba(222,162,92,${0.38 + 0.10 * laugh})`
-    seated(u * 0.040, -u * 0.010)
-    ctx.beginPath()
-    ctx.ellipse(hx + lean + u * 0.02 + u * 0.040, topY - headR * 0.74 - u * 0.010,
-      headR * 0.94, headR, laugh * 0.14, 0, Math.PI * 2)
-    ctx.fill()
-
-    // His shadow on the bed, thrown away from the screen.
+    // his shadow on the bed, thrown away from the screen
     ctx.fillStyle = 'rgba(0,0,0,0.34)'
     ctx.beginPath()
-    ctx.ellipse(hx - u * 0.22, sf.y + sf.h * 0.16, u * 0.62, sf.h * 0.19, 0, 0, Math.PI * 2)
+    ctx.ellipse(sf.x + sf.w * 0.60, sf.y + sf.h * 0.22, sf.h * 0.72, sf.h * 0.17, 0, 0, Math.PI * 2)
     ctx.fill()
-
-    ctx.fillStyle = body
-    seated(0, 0)
-    ctx.beginPath()
-    ctx.ellipse(hx + lean + u * 0.02, topY - headR * 0.74,
-      headR * 0.94, headR, laugh * 0.14, 0, Math.PI * 2)
-    ctx.fill()
-
-    // the arm he is propped on
-    ctx.lineWidth = u * 0.17
-    ctx.beginPath()
-    ctx.moveTo(hx + lean - u * 0.18, topY + u * 0.30)
-    ctx.quadraticCurveTo(hx - u * 0.46, hy - u * 0.52, hx - u * 0.52, hy + u * 0.14)
-    ctx.stroke()
-  } else if (s2.lying) {
-    // Asleep, but drawn the way animation draws asleep: the whole body
-    // swells on the breath in and settles on the breath out, rather than a
-    // rigid shape sliding up and down.
-    const br = env.reduced ? 0 : Math.sin(tick * 1.5)
-    const swell = 1 + br * 0.045
-    const by = sf.y - sf.h * 0.22 + br * sf.h * 0.03 + s2.stir * sf.h * 0.07
-    const roll = s2.stir * sf.h * 0.10     // he turns over as he surfaces
-
+    drawBoy(ctx, {
+      x: sf.x + sf.w * 0.50,
+      y: sf.y + sf.h * 0.02,
+      h: sf.h * 2.25,
+      pose: 'sit',
+      laugh,
+      clock: tick,
+      reduced: env.reduced
+    })
+    // The television's light on him. A radial pool, not a rectangle: an
+    // additive box has hard edges and reads as a pale panel stuck on the
+    // wall, which is exactly what it looked like.
     ctx.save()
-    ctx.translate(sf.x + sf.w * 0.5, by + sf.h * 0.2)
-    ctx.scale(1, swell)
-    ctx.translate(-(sf.x + sf.w * 0.5), -(by + sf.h * 0.2))
-
-    // torso and legs, tapering, with a knee drawn up
-    ctx.beginPath()
-    ctx.moveTo(sf.x + sf.w * 0.17, by + sf.h * 0.40)
-    ctx.lineTo(sf.x + sf.w * 0.21, by + sf.h * 0.05)
-    ctx.quadraticCurveTo(sf.x + sf.w * 0.40, by - sf.h * 0.04, sf.x + sf.w * 0.54, by + roll * 0.4)
-    ctx.quadraticCurveTo(sf.x + sf.w * 0.70, by + sf.h * 0.18, sf.x + sf.w * 0.86, by + sf.h * 0.12)
-    ctx.lineTo(sf.x + sf.w * 0.88, by + sf.h * 0.40)
-    ctx.closePath()
-    ctx.fill()
-    // the head, on the arm of the sofa, lolling a little
-    ctx.beginPath()
-    ctx.ellipse(sf.x + sf.w * 0.17, by + sf.h * 0.02 - roll * 0.5,
-      sf.h * 0.24, sf.h * 0.22, roll * 0.5, 0, Math.PI * 2)
-    ctx.fill()
-    // an arm hanging off the edge, swinging very slightly
-    ctx.lineWidth = sf.h * 0.15
-    ctx.beginPath()
-    ctx.moveTo(sf.x + sf.w * 0.34, by + sf.h * 0.22)
-    ctx.quadraticCurveTo(
-      sf.x + sf.w * (0.30 + (env.reduced ? 0 : Math.sin(tick * 0.9) * 0.012)), by + sf.h * 0.45,
-      sf.x + sf.w * (0.29 + (env.reduced ? 0 : Math.sin(tick * 0.9) * 0.02)), by + sf.h * 0.64)
-    ctx.stroke()
+    ctx.globalCompositeOperation = 'lighter'
+    const lx = sf.x + sf.w * 0.80
+    const ly = sf.y - sf.h * 1.4
+    const lr = sf.h * 2.6
+    const lit = ctx.createRadialGradient(lx, ly, 0, lx, ly, lr)
+    lit.addColorStop(0, `rgba(238,180,104,${0.13 + 0.04 * laugh})`)
+    lit.addColorStop(1, 'rgba(238,180,104,0)')
+    ctx.fillStyle = lit
+    ctx.fillRect(lx - lr, ly - lr, lr * 2, lr * 2)
     ctx.restore()
-
-    // a blanket, half kicked off
-    ctx.fillStyle = 'rgba(48,38,50,0.94)'
-    ctx.beginPath()
-    ctx.moveTo(sf.x + sf.w * 0.46, by + sf.h * 0.12)
-    ctx.lineTo(sf.x + sf.w * 0.92, by + sf.h * 0.08)
-    ctx.lineTo(sf.x + sf.w * 0.92, by + sf.h * 0.46)
-    ctx.lineTo(sf.x + sf.w * 0.44, by + sf.h * 0.48)
-    ctx.closePath()
-    ctx.fill()
   } else {
-    // Getting up, and walking. Cartoon walking is not two rectangles
-    // alternating: the body rises and falls on each step, the legs bend,
-    // and the arms swing against them.
-    const px = sf.x + sf.w * (0.18 + 1.25 * s2.walk)
-    const step = env.reduced ? 0 : Math.sin(s2.walk * 26)
-    const bob = env.reduced ? 0 : Math.abs(Math.cos(s2.walk * 26)) * sf.h * 0.07
-    // squash as he pushes up off the sofa, stretch as he reaches his height
-    const rise = s2.rise
-    const squash = 1 + (1 - rise) * 0.12
-    const standH = sf.h * 2.5 * (0.45 + 0.55 * rise)
-    const headR = sf.h * 0.26
-    const hipY = sf.y + sf.h * 0.12 - standH * 0.48 - bob
-    const headY = sf.y + sf.h * 0.10 - standH - bob
-
-    ctx.save()
-    ctx.translate(px, sf.y + sf.h * 0.52)
-    ctx.scale(1 / squash, squash)
-    ctx.translate(-px, -(sf.y + sf.h * 0.52))
-
-    // legs, bending at the knee
-    ctx.lineWidth = sf.w * 0.055
-    const footY = sf.y + sf.h * 0.52
-    for (const dir of [1, -1]) {
-      const swing = step * dir
-      const kneeX = px + swing * sf.w * 0.055
-      const footX = px + swing * sf.w * 0.105
-      ctx.beginPath()
-      ctx.moveTo(px + dir * sf.w * 0.022, hipY)
-      ctx.quadraticCurveTo(kneeX + dir * sf.w * 0.01, (hipY + footY) / 2, footX, footY)
-      ctx.stroke()
-    }
-    // torso: narrower at the waist than the chest
-    ctx.beginPath()
-    ctx.moveTo(px - sf.w * 0.055, headY + headR * 1.4)
-    ctx.quadraticCurveTo(px - sf.w * 0.085, (headY + hipY) / 2, px - sf.w * 0.045, hipY)
-    ctx.lineTo(px + sf.w * 0.045, hipY)
-    ctx.quadraticCurveTo(px + sf.w * 0.085, (headY + hipY) / 2, px + sf.w * 0.055, headY + headR * 1.4)
-    ctx.closePath()
-    ctx.fill()
-    // arms, swinging against the legs
-    ctx.lineWidth = sf.w * 0.042
-    for (const dir of [1, -1]) {
-      const swing = -step * dir
-      ctx.beginPath()
-      ctx.moveTo(px + dir * sf.w * 0.05, headY + headR * 1.7)
-      ctx.quadraticCurveTo(
-        px + dir * sf.w * 0.085 + swing * sf.w * 0.05, headY + headR * 1.7 + standH * 0.22,
-        px + dir * sf.w * 0.07 + swing * sf.w * 0.10, headY + headR * 1.7 + standH * 0.42)
-      ctx.stroke()
-    }
-    // head, leading the movement very slightly
-    ctx.beginPath()
-    ctx.ellipse(px + step * sf.w * 0.012, headY, headR * 0.95, headR, 0, 0, Math.PI * 2)
-    ctx.fill()
-    ctx.restore()
+    // The 30th. He is asleep where he sat down to watch the film.
+    drawBoy(ctx, {
+      x: sf.x + sf.w * 0.06,
+      y: sf.y + sf.h * 0.10,
+      h: sf.h * 2.2,
+      pose: s2.lying ? 'lie' : 'sit',
+      clock: tick,
+      reduced: env.reduced
+    })
   }
-
   ctx.restore()
   ctx.globalAlpha = 1
 }

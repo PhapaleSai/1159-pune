@@ -7,6 +7,7 @@
  * be looked at.
  */
 import { range, clamp01 } from '../core/ease.js'
+import { drawBoy } from './boy.js'
 
 /** How much of the frame the rail occupies, bottom up. */
 export const RAIL_Y = 0.845
@@ -69,6 +70,30 @@ export function drawBalcony (ctx, env) {
   upglow.addColorStop(1, 'rgba(236,168,96,0.11)')
   ctx.fillStyle = upglow
   ctx.fillRect(0, railY - h * 0.02, w, h * 0.032)
+
+  // --- him, at the rail ---
+  //
+  // He was not here at all. Every balcony shot was an empty balcony: the
+  // whole point of the film is a boy on top of the city looking at it, and
+  // the boy was missing from it. He stands a little left of centre with
+  // his back to us, so we are looking at what he is looking at.
+  const out = env.outside == null ? 1 : env.outside
+  if (out > 0.01) {
+    const bh = h * 0.165
+    const bx = w * 0.33
+    const by = railY + h * 0.022
+    ctx.save()
+    ctx.globalAlpha = out
+    // his shadow on the balcony floor
+    ctx.fillStyle = 'rgba(0,0,0,0.40)'
+    ctx.beginPath()
+    ctx.ellipse(bx, by + h * 0.004, bh * 0.20, bh * 0.035, 0, 0, Math.PI * 2)
+    ctx.fill()
+    drawBoy(ctx, { x: bx, y: by, h: bh, pose: 'stand-back', clock: ck, reduced })
+    // An additive rectangle over him read as a pane of glass. The light the
+    // city throws on him belongs ON him, and boy.js already shades him.
+    ctx.restore()
+  }
 
   // the rail: a top bar, a lower bar, and the uprights between them
   const topY = railY - h * 0.055

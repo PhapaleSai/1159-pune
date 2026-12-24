@@ -92,3 +92,21 @@ test('there is no end page until the firework is touched', () => {
   fin.update(1, 99)
   expect(fin.epilogue).toBe(0)
 })
+
+test('the ember comes to him, not to the middle of the frame', () => {
+  // He stands at the rail around x = 0.33. The whole beat is a firecracker
+  // drifting over to HIM so he can reach out and touch it; it used to stop
+  // in the centre of the picture, nowhere near him.
+  const landed = emberAt(1)
+  expect(landed.x).toBeGreaterThan(0.33)
+  expect(landed.x).toBeLessThan(0.50)
+  expect(landed.y).toBeGreaterThan(0.68)   // down at the rail, within reach
+  expect(landed.y).toBeLessThan(0.84)
+})
+
+test('it arrives from out over the city, below and to the side', () => {
+  const start = emberAt(0)
+  expect(start.y).toBeGreaterThan(landedY())
+  expect(start.x).toBeGreaterThan(emberAt(1).x)
+  function landedY () { return emberAt(1).y }
+})
