@@ -287,7 +287,7 @@ body.ending .touch-hint {
       #7d1a22 38px,
       #4a0d14 52px);
   box-shadow: 0 0 60px rgba(0, 0, 0, 0.65) inset;
-  transition: transform 2.1s cubic-bezier(0.62, 0.02, 0.24, 1);
+  transition: transform 2.4s cubic-bezier(0.55, 0.03, 0.26, 1);
   will-change: transform;
 }
 .curtains__panel--left  { left: 0;  transform: translateX(0); border-right: 1px solid #2d070c; }

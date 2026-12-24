@@ -65,8 +65,10 @@ text.update(0, 0, false)
 
 let running = false
 
-/** How long the curtain takes to clear the frame. Matches the CSS. */
-const CURTAIN_MS = 2100
+/** How long the curtain hangs closed, then how long it takes to clear the
+ *  frame. The second must match the CSS transition. */
+const CURTAIN_HOLD_MS = 700
+const CURTAIN_MS = 2400
 const curtains = document.getElementById('curtains')
 
 function begin (withSound) {
@@ -83,10 +85,11 @@ function begin (withSound) {
   // behind it and is already running when the panels part -- the same way a
   // projector is already running when the curtain goes.
   curtains.hidden = false
-  requestAnimationFrame(() => {
-    requestAnimationFrame(() => curtains.classList.add('curtains--open'))
-  })
-  setTimeout(() => { curtains.hidden = true }, CURTAIN_MS + 400)
+  // A beat closed before it moves. Opening immediately means nobody sees
+  // the theatre at all -- the panels are already leaving by the time the
+  // eye arrives, and the whole gesture is wasted.
+  setTimeout(() => curtains.classList.add('curtains--open'), CURTAIN_HOLD_MS)
+  setTimeout(() => { curtains.hidden = true }, CURTAIN_HOLD_MS + CURTAIN_MS + 300)
 
   projector.start()
 
@@ -97,7 +100,8 @@ function begin (withSound) {
     console.warn('audio unavailable; playing silent', err)
   }
 
-  muteBtn.hidden = false
+  // not until the curtain has cleared: it was floating on the velvet
+  setTimeout(() => { muteBtn.hidden = false }, CURTAIN_HOLD_MS + CURTAIN_MS * 0.55)
   muteBtn.textContent = audio.muted ? 'sound off' : 'sound on'
   muteBtn.setAttribute('aria-label', audio.muted ? 'Unmute sound' : 'Mute sound')
 }

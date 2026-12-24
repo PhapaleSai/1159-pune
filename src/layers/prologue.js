@@ -300,10 +300,10 @@ export function drawPrologue (ctx, env) {
     // The lit edge, first: a warm copy shifted TOWARD the screen, which the
     // body then covers all but a sliver of. Cheaper than a real rim light
     // and, at this size, indistinguishable from one.
-    ctx.fillStyle = `rgba(226,168,96,${0.50 + 0.12 * laugh})`
-    seated(u * 0.055, -u * 0.012)
+    ctx.fillStyle = `rgba(222,162,92,${0.38 + 0.10 * laugh})`
+    seated(u * 0.040, -u * 0.010)
     ctx.beginPath()
-    ctx.ellipse(hx + lean + u * 0.02 + u * 0.055, topY - headR * 0.74 - u * 0.012,
+    ctx.ellipse(hx + lean + u * 0.02 + u * 0.040, topY - headR * 0.74 - u * 0.010,
       headR * 0.94, headR, laugh * 0.14, 0, Math.PI * 2)
     ctx.fill()
 
