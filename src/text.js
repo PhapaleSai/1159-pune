@@ -29,6 +29,28 @@ export const BEAT_DESCRIPTIONS = {
   midnight: `Midnight. Crackers fill the sky over the rooftops and a waning half moon comes up in the east. ${FINAL_LINE} ${FINAL_YEAR}.`
 }
 
+/**
+ * Title cards. A film puts words on black and holds them; it does not
+ * float them over the picture.
+ * Each: [start, end, line] in global scroll position.
+ */
+export const CARDS = [
+  [0.000, 0.026, '30 December'],
+  [0.205, 0.221, 'Pune. The last night of the year.'],
+  [0.935, 0.950, 'Midnight']
+]
+
+export function cardAt (s) {
+  for (const [a, b, line] of CARDS) {
+    if (s < a || s > b) continue
+    const q = (s - a) / (b - a)
+    // in, hold, out
+    const alpha = Math.min(1, q / 0.22, (1 - q) / 0.22)
+    if (alpha > 0) return { line, alpha }
+  }
+  return null
+}
+
 export function createTextLayer (root) {
   root.innerHTML = `
     <p class="clock" aria-hidden="true"></p>

@@ -19,8 +19,20 @@ const JUMP_LIMIT = 0.15
 const MUTE_KEY = '1159:mute'
 
 /** Distant traffic. Never zero, at any scroll position in the film. */
+/**
+ * Where the city bed sits in the spectrum.
+ *
+ * This was a lowpass at 180Hz, sliding to 500. Measured on the deployed
+ * build, 95-99% of the film's output energy fell below 300Hz -- a band no
+ * phone or laptop speaker reproduces. The soundtrack was technically
+ * playing and physically inaudible on every device it was made for.
+ */
+export function bedFilterHz (t) {
+  return 620 + 680 * clamp01(t)
+}
+
 export function bedGain (t) {
-  const base = 0.14 + 0.06 * range(t, 0.0, 0.5)
+  const base = 0.52 + 0.22 * range(t, 0.0, 0.5)
   const breathDip = 1 - 0.32 * range(t, 0.68, 0.84)   // held breath, not silence
   const midnight = 1 + 1.6 * range(t, 0.90, 0.97)
   return base * breathDip * midnight
@@ -77,11 +89,34 @@ export function createAudio ({ AudioCtor = (typeof window !== 'undefined' ? (win
     src.loop = true
     bedFilter = ac.createBiquadFilter()
     bedFilter.type = 'lowpass'
-    bedFilter.frequency.value = 180
+    bedFilter.frequency.value = bedFilterHz(0)
+    // cut the rumble underneath it: it is inaudible on a small speaker and
+    // it was eating the headroom the audible band needed
+    const rumbleCut = ac.createBiquadFilter()
+    rumbleCut.type = 'highpass'
+    rumbleCut.frequency.value = 260
     bed = ac.createGain()
     bed.gain.value = 0
-    src.connect(bedFilter).connect(bed).connect(master)
+    src.connect(bedFilter).connect(rumbleCut).connect(bed).connect(master)
     src.start()
+
+    // A second layer up where small speakers live: the hiss of a city, far
+    // off. Without it the bed is a rumble you can only feel on headphones.
+    const airLen = Math.floor(ac.sampleRate * 2)
+    const airBuf = ac.createBuffer(1, airLen, ac.sampleRate)
+    const airData = airBuf.getChannelData(0)
+    for (let i = 0; i < airLen; i++) airData[i] = (Math.random() * 2 - 1) * 0.5
+    const airSrc = ac.createBufferSource()
+    airSrc.buffer = airBuf
+    airSrc.loop = true
+    const airFilter = ac.createBiquadFilter()
+    airFilter.type = 'bandpass'
+    airFilter.frequency.value = 1500
+    airFilter.Q.value = 0.5
+    const airGain = ac.createGain()
+    airGain.gain.value = 0.16
+    airSrc.connect(airFilter).connect(airGain).connect(master)
+    airSrc.start()
 
     // a slow wandering LFO on the cutoff: a vehicle going past
     const lfo = ac.createOscillator()
@@ -134,19 +169,20 @@ export function createAudio ({ AudioCtor = (typeof window !== 'undefined' ? (win
   function play (ev, t) {
     switch (ev.kind) {
       case 'dog':
-        voice(() => noiseBurst(0.18, 520, 0.05))
+        voice(() => noiseBurst(0.22, 640, 0.17))
         break
       case 'bell':
         // three detuned partials, long decay, very low gain
         voice(() => {
-          tone(523.25, 4.0, 0.045)
-          tone(527.0, 4.0, 0.030)
-          tone(1046.5, 3.2, 0.018)
+          tone(523.25, 4.0, 0.14)
+          tone(527.0, 4.0, 0.095)
+          tone(1046.5, 3.2, 0.075)
+          tone(1570.0, 2.4, 0.030)
         })
         break
       case 'anar':
         // a faint hiss, then a soft fizzing fountain. Across a street.
-        voice(() => noiseBurst(1.6, 2600, 0.035))
+        voice(() => noiseBurst(1.8, 2600, 0.13))
         break
       case 'cracker': {
         // crackers crackle; they do not boom. Irregular stuttering clusters.
@@ -160,10 +196,10 @@ export function createAudio ({ AudioCtor = (typeof window !== 'undefined' ? (win
               if (!ac || muted) return
               for (let i = 0; i < n; i++) {
                 const dur = 0.03 + Math.random() * 0.05
-                const g = (wall ? 0.085 : 0.03) * (0.5 + Math.random() * 0.5)
+                const g = (wall ? 0.26 : 0.11) * (0.5 + Math.random() * 0.5)
                 noiseBurst(dur, 900 + Math.random() * 2400, g)
               }
-              if (wall && round % 3 === 0) noiseBurst(0.09, 160, 0.07)  // a deeper one
+              if (wall && round % 3 === 0) noiseBurst(0.09, 320, 0.16)  // a deeper one
             }, round * 170 + Math.random() * 90)
           }
         })
@@ -174,8 +210,8 @@ export function createAudio ({ AudioCtor = (typeof window !== 'undefined' ? (win
           PIANO_PHRASE.forEach((f, i) => {
             setTimeout(() => {
               if (!ac || muted) return
-              tone(f, 1.6, 0.075, 'sine')
-              tone(f * 2, 1.1, 0.022, 'triangle')
+              tone(f, 1.6, 0.20, 'sine')
+              tone(f * 2, 1.1, 0.085, 'triangle')
             }, i * 420)
           })
         })
@@ -200,8 +236,8 @@ export function createAudio ({ AudioCtor = (typeof window !== 'undefined' ? (win
       if (lastRoom >= 0 && q - lastRoom < 0.10) return
       lastRoom = q
       voice(() => {
-        noiseBurst(1.4, 180, 0.016)                 // room tone
-        tone(110 + Math.random() * 30, 1.1, 0.008, 'triangle')
+        noiseBurst(1.5, 700, 0.10)                  // room tone
+        tone(330 + Math.random() * 90, 1.2, 0.055, 'triangle')
       })
     },
 
@@ -212,15 +248,15 @@ export function createAudio ({ AudioCtor = (typeof window !== 'undefined' ? (win
     burst () {
       if (!started || muted || !ac) return
       voice(() => {
-        noiseBurst(0.07, 1400, 0.11)                // the crack
-        noiseBurst(0.05, 220, 0.09)                 // its body
+        noiseBurst(0.07, 1400, 0.30)                // the crack
+        noiseBurst(0.06, 420, 0.22)                 // its body
       })
       voice(() => {
         // the shimmer, spreading
         for (let i = 0; i < 7; i++) {
           setTimeout(() => {
             if (!ac || muted) return
-            noiseBurst(0.10 + Math.random() * 0.18, 2200 + Math.random() * 2600, 0.030)
+            noiseBurst(0.10 + Math.random() * 0.18, 2200 + Math.random() * 2600, 0.10)
           }, 90 + i * 85 + Math.random() * 70)
         }
       })
@@ -229,8 +265,8 @@ export function createAudio ({ AudioCtor = (typeof window !== 'undefined' ? (win
         ;[523.25, 659.25, 783.99, 1046.5].forEach((f, i) => {
           setTimeout(() => {
             if (!ac || muted) return
-            tone(f, 2.4, 0.055, 'sine')
-            tone(f * 2, 1.4, 0.014, 'triangle')
+            tone(f, 2.4, 0.16, 'sine')
+            tone(f * 2, 1.4, 0.055, 'triangle')
           }, i * 300)
         })
       })
@@ -267,7 +303,7 @@ export function createAudio ({ AudioCtor = (typeof window !== 'undefined' ? (win
       }
 
       if (bed) bed.gain.value = bedGain(t)
-      if (bedFilter) bedFilter.frequency.value = 180 + 320 * clamp01(t)
+      if (bedFilter) bedFilter.frequency.value = bedFilterHz(t)
 
       const beat = beatAt(t)
       const bigJump = jump > JUMP_LIMIT

@@ -1,5 +1,5 @@
 import { test, expect } from 'vitest'
-import { createAudio, bedGain, EVENTS } from '../src/audio.js'
+import { createAudio, bedGain, bedFilterHz, EVENTS } from '../src/audio.js'
 
 /** Minimal Web Audio stand-in that counts the nodes it hands out. */
 function FakeCtx () {
@@ -153,4 +153,16 @@ test('prologue room tone plays before the film starts', () => {
   const before = a.nodeCount
   a.room(0.3)
   expect(a.nodeCount).toBeGreaterThan(before)
+})
+
+test('the bed sits where a phone speaker can reproduce it', () => {
+  // Measured on the deployed build: 95-99% of output energy was under 300Hz,
+  // which a phone or laptop speaker cannot produce at all. The film was
+  // silent on every device it was actually made for.
+  for (let i = 0; i <= 10; i++) expect(bedFilterHz(i / 10)).toBeGreaterThan(450)
+})
+
+test('the mix is loud enough to hear without headphones', () => {
+  // -29 dBFS measured; an ambient film mix wants roughly -18
+  for (let i = 0; i <= 10; i++) expect(bedGain(i / 10)).toBeGreaterThan(0.26)
 })

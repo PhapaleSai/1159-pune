@@ -1,0 +1,65 @@
+import { test, expect } from 'vitest'
+import { SHOTS, shotAt, shotIndexAt, filmCamera, transitionAt, edgeFade } from '../src/film.js'
+
+test('shots tile the whole film without a gap', () => {
+  for (let i = 1; i < SHOTS.length; i++) {
+    expect(SHOTS[i].at).toBeCloseTo(SHOTS[i - 1].until, 6)
+  }
+  expect(SHOTS[0].at).toBe(0)
+  expect(SHOTS[SHOTS.length - 1].until).toBeGreaterThan(1)
+})
+
+test('the camera cuts between shots instead of gliding', () => {
+  // This is the whole point: a continuous move reads as a pan across a
+  // painting, not as a film.
+  let cuts = 0
+  for (let i = 1; i < SHOTS.length; i++) {
+    const before = filmCamera(SHOTS[i].at - 1e-5)
+    const after = filmCamera(SHOTS[i].at + 1e-5)
+    const jump = Math.abs(before.scale - after.scale) +
+                 Math.abs(before.x - after.x) + Math.abs(before.y - after.y)
+    if (jump > 0.05) cuts++
+  }
+  expect(cuts).toBeGreaterThanOrEqual(SHOTS.length - 2)
+})
+
+test('a shot holds still enough to be looked at', () => {
+  // drift within a shot must be small, or it is a pan again
+  for (const sh of SHOTS) {
+    expect(Math.abs(sh.scale - sh.to)).toBeLessThan(0.2)
+    expect(Math.abs(sh.x - sh.tx)).toBeLessThan(0.08)
+    expect(Math.abs(sh.y - sh.ty)).toBeLessThan(0.08)
+  }
+})
+
+test('every hard cut is covered, or is deliberately hard', () => {
+  for (const sh of SHOTS) expect(['cut', 'dip', 'dissolve']).toContain(sh.trans)
+})
+
+test('a dip goes to black at the cut and clears in the middle of the shot', () => {
+  const dip = SHOTS.find(s => s.trans === 'dip' && s.at > 0)
+  expect(transitionAt(dip.at)).toBeGreaterThan(0.9)
+  expect(transitionAt((dip.at + dip.until) / 2)).toBeLessThan(0.05)
+})
+
+test('the film opens and closes on black', () => {
+  expect(edgeFade(0)).toBe(1)
+  expect(edgeFade(0.5)).toBe(0)
+  expect(edgeFade(1)).toBe(1)
+})
+
+test('the film frames what each beat is about', () => {
+  // ported from the continuous camera these shots replaced
+  expect(filmCamera(0.02).scale).toBeGreaterThan(1.2)      // close, in the room
+  expect(filmCamera(0.22).scale).toBeCloseTo(1, 1)         // out, at the window
+  expect(filmCamera(0.55).scale).toBeGreaterThan(1.9)      // tight on the gag
+  expect(filmCamera(0.70).scale).toBeLessThan(1.3)         // back out for the quiet
+  expect(filmCamera(0.92).y).toBeLessThan(filmCamera(0.30).y)  // tilt up at midnight
+})
+
+test('the shot list is a film, not a pan', () => {
+  // enough shots to cut between, each held long enough to read
+  expect(SHOTS.length).toBeGreaterThanOrEqual(12)
+  const shortest = Math.min(...SHOTS.map(s => s.until - s.at))
+  expect(shortest).toBeGreaterThan(0.02)
+})

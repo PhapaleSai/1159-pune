@@ -1,8 +1,9 @@
-// Boot. One rAF loop drives three acts -- the room, the film, the ember -- from
-// one scroll position.
+// Boot. One rAF loop drives three acts -- the room, the film, the ember.
+// The film plays itself and waits for you at each scene break; it is not
+// dragged through with a scrollbar.
 import { createRenderer } from './scene.js'
-import { createScroll } from './scroll.js'
-import { createTextLayer } from './text.js'
+import { createProjector } from './projector.js'
+import { cardAt, createTextLayer } from './text.js'
 import { createAudio } from './audio.js'
 import { prefersReducedMotion } from './a11y.js'
 import { createFinale, sampleTextPoints } from './finale.js'
@@ -12,10 +13,9 @@ import { FINAL_LINE } from './text.js'
 const canvas = document.getElementById('film')
 const titleCard = document.getElementById('title')
 const muteBtn = document.getElementById('mute')
-const hint = document.getElementById('hint')
 
 const renderer = createRenderer(canvas)
-const scroll = createScroll()
+const projector = createProjector()
 const text = createTextLayer(document.getElementById('text'))
 const finale = createFinale()
 
@@ -66,10 +66,9 @@ function begin (withSound) {
 
   // Lift the card and free the scroll FIRST: if audio construction throws, as
   // it does in locked-down WebViews, the film must still be reachable.
-  hint.hidden = false
   titleCard.classList.add('title--gone')
   setTimeout(() => { titleCard.hidden = true }, 950)
-  scroll.release()
+  projector.start()
 
   try {
     audio.setMute(!withSound)
@@ -101,30 +100,49 @@ muteBtn.addEventListener('click', (e) => {
 
 // Touching the ember. Anywhere on the glass will do -- asking for a precise tap
 // on a pulsing dot would be a game, and this is not one.
-function tryTouch () {
+/**
+ * One gesture does both jobs: it turns the page between scenes, and at the
+ * very end it is the touch that sets the firework off.
+ */
+function tap () {
   if (!running) return
+  if (projector.advance()) return
   if (finale.touch()) {
     finale.points = points
     try { audio.burst?.() } catch { /* silent film */ }
   }
 }
-window.addEventListener('pointerdown', tryTouch)
+window.addEventListener('pointerdown', tap)
 window.addEventListener('keydown', (e) => {
-  if (e.key === 'Enter' || e.key === ' ') tryTouch()
+  if (e.key === 'Enter' || e.key === ' ') { e.preventDefault(); tap() }
 })
 
+let lastNow = null
 function frame (now) {
   const seconds = now / 1000
-  const { t: s, jump } = scroll.read(seconds)
+  const dt = lastNow === null ? 1 / 60 : Math.max(0, seconds - lastNow)
+  lastNow = seconds
+  const s = projector.update(dt)
+
   finale.update(finaleAt(s), seconds)
-  renderer.setExtra({ finaleState: finale, clock: seconds })
+  // the prompt to go on: only once the film has actually stopped, and only
+  // after a beat, so it never hurries the shot it is sitting under
+  const atEmber = s > 0.95
+  const askTap = projector.waiting && !atEmber && projector.heldFor > 0.9
+  renderer.setExtra({
+    card: cardAt(s),
+    finaleState: finale,
+    clock: seconds,
+    askTap,
+    heldFor: projector.heldFor
+  })
   renderer.draw(s)
   // the film's own position, for tooling to wait on
   canvas.dataset.s = s.toFixed(4)
+  canvas.dataset.waiting = projector.waiting ? '1' : '0'
   text.update(s, finale.progress, finale.ember.waiting && !finale.burst)
-  audio.update(filmT(s), jump)
+  audio.update(filmT(s), 0)
   if (prologueAt(s) > 0.02) audio.room(1 - prologueAt(s))
-  if (s > 0.03 && !hint.hidden) hint.hidden = true
   requestAnimationFrame(frame)
 }
 requestAnimationFrame(frame)

@@ -11,7 +11,8 @@ import { drawHaze, drawGlass, drawRoom } from './layers/glass.js'
 import { drawJethalal } from './layers/jethalal.js'
 import { drawCrackers, drawCrackerGlow } from './layers/crackers.js'
 import { drawMoon } from './layers/moonLayer.js'
-import { cameraAt } from './camera.js'
+import { filmCamera } from './film.js'
+import { drawFrame, barHeight } from './layers/frame.js'
 import { drawPrologue } from './layers/prologue.js'
 import { drawFinale } from './layers/finaleLayer.js'
 import { filmT, prologueAt, finaleAt } from './timeline.js'
@@ -94,7 +95,7 @@ export function createRenderer (canvas, { win = window } = {}) {
     setExtra (v) { extra = v },
     draw (s) {
       ctx.clearRect(0, 0, w, h)
-      const cam = cameraAt(s)
+      const cam = filmCamera(s)
       // A phone is tall and narrow: the same push that frames a shot on a
       // laptop crops the room away entirely. Damp it.
       // A phone is tall and narrow: the same push that frames a shot on a
@@ -109,8 +110,21 @@ export function createRenderer (canvas, { win = window } = {}) {
       ctx.translate(w / 2, h / 2)
       ctx.scale(scale, scale)
       ctx.translate(-w * fx, -h * fy)
-      drawScene(ctx, makeEnv(s, w, h, reduced, extra))
+      // The picture is composed inside the matte, not the viewport: a shot
+      // framed for the full height is a different shot once the bars land.
+      const bar = barHeight(w, h)
+      const env = makeEnv(s, w, h, reduced, extra)
+      env.makeCanvas = (cw, ch) => {
+        const c = (win.document || document).createElement('canvas')
+        c.width = cw
+        c.height = ch
+        return c
+      }
+      env.card = extra.card || null
+      drawScene(ctx, env)
       ctx.restore()
+      drawFrame(ctx, env)
+      void bar
     },
     get size () { return { w, h } }
   }

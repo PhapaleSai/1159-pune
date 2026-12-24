@@ -1,5 +1,5 @@
-// Drives the built film headlessly and captures one frame per act.
-// Usage: node scripts/shots.mjs [outDir] [width] [height]
+// Drives the built film headlessly and captures a frame per shot.
+// The film is tap-advanced: this taps when it stops, exactly as a viewer does.
 import { chromium } from 'playwright'
 import { mkdirSync } from 'node:fs'
 import { createServer } from 'node:http'
@@ -13,8 +13,7 @@ mkdirSync(OUT, { recursive: true })
 
 const TYPES = { '.html': 'text/html', '.js': 'text/javascript', '.css': 'text/css', '.png': 'image/png', '.woff2': 'font/woff2', '.webmanifest': 'application/manifest+json' }
 const server = createServer(async (req, res) => {
-  const url = req.url.split('?')[0]
-  const file = join('dist', normalize(url === '/' ? '/index.html' : url))
+  const file = join('dist', normalize(req.url.split('?')[0] === '/' ? '/index.html' : req.url.split('?')[0]))
   try {
     const body = await readFile(file)
     res.writeHead(200, { 'content-type': TYPES[extname(file)] || 'application/octet-stream' })
@@ -33,42 +32,43 @@ page.on('console', m => { if (m.type() === 'error') errors.push(m.text()) })
 await page.goto(`http://127.0.0.1:${port}/`)
 await page.waitForTimeout(900)
 await page.screenshot({ path: `${OUT}/00-title.png` })
-
 await page.click('#start-silent')
-await page.waitForTimeout(500)
 
-// Walk the film by setting scroll and letting the pacer catch up.
-const marks = [
-  ['01-asleep', 0.02], ['02-stirs', 0.10], ['03-to-window', 0.16],
-  ['04-2300', 0.22], ['05-2320', 0.33], ['06-neighbour', 0.50],
-  ['07-anar', 0.54], ['08-quiet', 0.66], ['09-breath', 0.80],
-  ['10-countdown', 0.86], ['11-midnight', 0.91], ['12-ember', 0.995]
-]
-const only = process.env.ONLY ? process.env.ONLY.split(',') : null
-for (const [name, s] of marks.filter(m => !only || only.some(o => m[0].includes(o)))) {
-  await page.evaluate((target) => {
-    const max = document.documentElement.scrollHeight - window.innerHeight
-    window.scrollTo(0, max * target)
-  }, s)
-  // The film advances at its own pace however hard you scroll, so wait for it
-  // to actually get there rather than guessing at a timeout.
-  await page.waitForFunction(
-    (target) => Number(document.getElementById('film').dataset.s || 0) >= target - 0.004,
-    s, { timeout: 180000, polling: 200 }
-  )
-  await page.waitForTimeout(400)
-  await page.screenshot({ path: `${OUT}/${name}.png` })
+const pos = () => page.evaluate(() => ({
+  s: Number(document.getElementById('film').dataset.s || 0),
+  waiting: document.getElementById('film').dataset.waiting === '1'
+}))
+
+let n = 0
+let lastShot = -1
+const deadline = Date.now() + 260000
+while (Date.now() < deadline) {
+  const p = await pos()
+  // one frame per shot, taken a moment after the cut settles
+  const shot = Math.floor(p.s * 1000)
+  if (shot !== lastShot) {
+    lastShot = shot
+    if (n % 3 === 0) {
+      await page.screenshot({ path: `${OUT}/f${String(n).padStart(3, '0')}-${p.s.toFixed(3)}.png` })
+    }
+    n++
+  }
+  if (p.waiting) {
+    await page.waitForTimeout(1600)
+    await page.screenshot({ path: `${OUT}/wait-${p.s.toFixed(3)}.png` })
+    await page.mouse.click(W / 2, H / 2)
+    await page.waitForTimeout(300)
+  }
+  if (p.s > 0.999) break
+  await page.waitForTimeout(700)
 }
-
-// touch the ember
-if (!only || only.includes('ember')) {
+// the ember
+await page.waitForTimeout(1200)
+await page.screenshot({ path: `${OUT}/z1-ember.png` })
 await page.mouse.click(W / 2, H / 2)
-await page.waitForTimeout(900)
-await page.screenshot({ path: `${OUT}/13-burst.png` })
-await page.waitForTimeout(2200)
-await page.screenshot({ path: `${OUT}/14-message.png` })
-}
+await page.waitForTimeout(3200)
+await page.screenshot({ path: `${OUT}/z2-message.png` })
 
-console.log(errors.length ? 'PAGE ERRORS:\n' + errors.join('\n') : 'no page errors')
+console.log(errors.length ? 'PAGE ERRORS:\n' + errors.slice(0, 5).join('\n') : 'no page errors')
 await browser.close()
 server.close()

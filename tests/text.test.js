@@ -1,6 +1,7 @@
 // @vitest-environment jsdom
 import { test, expect } from 'vitest'
-import { createTextLayer, countdownAt, BEAT_DESCRIPTIONS, FINAL_LINE, FINAL_YEAR } from '../src/text.js'
+import { createTextLayer, countdownAt, BEAT_DESCRIPTIONS, FINAL_LINE, FINAL_YEAR, CARDS, cardAt } from '../src/text.js'
+import { SHOTS } from '../src/film.js'
 import { BEATS, formatClock } from '../src/core/beats.js'
 import { filmT } from '../src/timeline.js'
 
@@ -72,4 +73,18 @@ test('screen-reader copy describes every beat regardless of scroll', () => {
   const sr = root.querySelector('.sr-film').textContent
   expect(sr).toContain('Happy New Year to you and your family.')
   BEATS.forEach(b => expect(sr).toContain(BEAT_DESCRIPTIONS[b.name]))
+})
+
+test('title cards hold on black, then clear', () => {
+  expect(cardAt(0.012)).toMatchObject({ line: '30 December' })
+  expect(cardAt(0.012).alpha).toBeGreaterThan(0.9)
+  expect(cardAt(0.10)).toBeNull()          // no words over the picture
+  expect(cardAt(0.5)).toBeNull()
+})
+
+test('a card lands on a cut, never in the middle of a held shot', () => {
+  for (const [a] of CARDS) {
+    const onACut = SHOTS.some(sh => Math.abs(sh.at - a) < 0.002)
+    expect(onACut).toBe(true)
+  }
 })
