@@ -1,0 +1,70 @@
+// Composes the film back to front. Layers register here as each is built; a
+// name with no registered layer is skipped, so the order is declared once and
+// filled in over the course of the build.
+import { paletteAt } from './core/palette.js'
+import { beatAt } from './core/beats.js'
+import { drawSky } from './layers/sky.js'
+import { drawHills } from './layers/hills.js'
+
+export const LAYER_ORDER = [
+  'sky', 'crackers', 'city', 'moon', 'hills', 'street',
+  'jethalal', 'haze', 'glass', 'room'
+]
+
+const LAYERS = {
+  sky: drawSky,
+  hills: drawHills
+}
+
+/** Register a layer under a name from LAYER_ORDER. */
+export function registerLayer (name, fn) { LAYERS[name] = fn }
+
+export function drawScene (ctx, env) {
+  for (const name of LAYER_ORDER) {
+    const fn = LAYERS[name]
+    if (fn) fn(ctx, env)
+  }
+}
+
+/** Builds the env for a given scroll position and viewport. */
+export function makeEnv (t, w, h, reduced = false) {
+  return {
+    t, w, h,
+    p: paletteAt(t),
+    beat: beatAt(t),
+    reduced,
+    horizonY: h * 0.46,
+    frame: { x: w * 0.06, y: h * 0.10, w: w * 0.88, h: h * 0.52 }
+  }
+}
+
+/** DPR-aware canvas renderer. Caps DPR at 2 -- jank is an anti-goal. */
+export function createRenderer (canvas, { win = window } = {}) {
+  const ctx = canvas.getContext('2d')
+  let w = 0, h = 0, reduced = false
+
+  function resize () {
+    const dpr = Math.min(2, win.devicePixelRatio || 1)
+    w = win.innerWidth
+    h = win.innerHeight
+    canvas.width = Math.round(w * dpr)
+    canvas.height = Math.round(h * dpr)
+    canvas.style.width = w + 'px'
+    canvas.style.height = h + 'px'
+    ctx.setTransform(dpr, 0, 0, dpr, 0, 0)
+  }
+
+  resize()
+  win.addEventListener('resize', resize)
+  win.addEventListener('orientationchange', resize)
+
+  return {
+    resize,
+    setReduced (v) { reduced = v },
+    draw (t) {
+      ctx.clearRect(0, 0, w, h)
+      drawScene(ctx, makeEnv(t, w, h, reduced))
+    },
+    get size () { return { w, h } }
+  }
+}
