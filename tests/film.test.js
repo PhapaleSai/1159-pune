@@ -56,8 +56,8 @@ test('the film never goes to black, at either end', () => {
 test('the film frames what each beat is about', () => {
   // ported from the continuous camera these shots replaced
   expect(filmCamera(0.02).scale).toBeGreaterThan(1.2)      // close, in the room
-  expect(filmCamera(0.22).scale).toBeCloseTo(1, 1)         // out, at the window
-  expect(filmCamera(0.55).scale).toBeGreaterThan(1.9)      // tight on the gag
+  expect(filmCamera(0.33).scale).toBeGreaterThan(1.8)      // tight on the television
+  expect(filmCamera(0.46).scale).toBeCloseTo(1, 1)         // out, the city revealed
   expect(filmCamera(0.70).scale).toBeLessThan(1.3)         // back out for the quiet
   expect(filmCamera(0.92).y).toBeLessThan(filmCamera(0.30).y)  // tilt up at midnight
 })

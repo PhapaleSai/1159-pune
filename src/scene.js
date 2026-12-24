@@ -14,7 +14,7 @@ import { drawPrologue } from './layers/prologue.js'
 import { drawVista } from './layers/vista.js'
 import { drawBalcony, drawFog } from './layers/balcony.js'
 import { drawFinale } from './layers/finaleLayer.js'
-import { filmT, prologueAt, finaleAt, roomAt, tmkocAt } from './timeline.js'
+import { filmT, prologueAt, finaleAt, roomAt, tmkocAt, morningAt, morningProgress } from './timeline.js'
 
 // Back to front. The moon and the cracker sparks are sky; the hills are behind
 // the city, not on top of it; the crackers' glow lands on the rooftops, so it
@@ -66,6 +66,8 @@ export function makeEnv (s, w, h, reduced = false, extra = {}) {
     room: roomAt(s),
     outside: 1 - roomAt(s),
     tmkoc: tmkocAt(s),
+    morning: morningAt(s),
+    morningQ: morningProgress(s),
     finale: finaleAt(s),
     clock: 0,
     reduced,

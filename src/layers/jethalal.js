@@ -20,25 +20,28 @@ import { seededAt } from '../core/rand.js'
 // ABOUT him (global 0.44 -> 0.64): when they were keyed to the old
 // continuous camera, the whole performance played while the camera was
 // pointed at the hills.
-const ACT_START = 0.385
-const ACT_END = 0.625
+// Film-time bounds. The show moved from one in the morning on the 30th
+// to half past nine on the 31st, where it belongs, so these moved with
+// it. The shape of the performance inside the window is unchanged.
+const ACT_START = 0.077
+const ACT_END = 0.325
 
 // Keyframes. bodyY / plate are fractions of the window; leanIn and the arms are
 // 0..1. `offstage` steps rather than interpolating -- you are either in frame
 // or you are not.
 export const POSES = [
-  { t: 0.377, offstage: true,  bodyY: 0.34, leanIn: 0.00, armR: 0.00, armL: 0.00, plate: 0.0 },
-  { t: 0.392, offstage: false, bodyY: 0.30, leanIn: 0.05, armR: 0.05, armL: 0.05, plate: 1.0 }, // settles with a plate
-  { t: 0.422, offstage: false, bodyY: 0.28, leanIn: 0.45, armR: 0.05, armL: 0.05, plate: 1.0 }, // leans closer
-  { t: 0.452, offstage: false, bodyY: 0.26, leanIn: 0.95, armR: 0.05, armL: 0.05, plate: 1.0 }, // nose almost on it
-  { t: 0.476, offstage: false, bodyY: 0.30, leanIn: 0.10, armR: 0.30, armL: 0.05, plate: 0.6 }, // notices, opens the window
-  { t: 0.500, offstage: false, bodyY: 0.33, leanIn: 0.20, armR: 0.85, armL: 0.10, plate: 0.3 }, // reaches out with the stick
-  { t: 0.532, offstage: false, bodyY: 0.36, leanIn: 0.35, armR: 1.00, armL: 0.15, plate: 0.2 }, // leans further. further.
-  { t: 0.546, offstage: true,  bodyY: 0.60, leanIn: 0.00, armR: 0.20, armL: 0.20, plate: 0.0 }, // IT GOES OFF
-  { t: 0.566, offstage: true,  bodyY: 0.60, leanIn: 0.00, armR: 0.20, armL: 0.20, plate: 0.0 }, // a pause
-  { t: 0.582, offstage: false, bodyY: 0.32, leanIn: 0.00, armR: 0.00, armL: 0.00, plate: 0.0 }, // reappears, perfectly still
-  { t: 0.602, offstage: false, bodyY: 0.30, leanIn: 0.00, armR: 0.15, armL: 0.15, plate: 0.0 }, // dusts himself off
-  { t: 0.625, offstage: false, bodyY: 0.29, leanIn: 0.30, armR: 0.05, armL: 0.05, plate: 0.0 }  // back to the TV
+  { t: 0.077, offstage: true,  bodyY: 0.34, leanIn: 0.00, armR: 0.00, armL: 0.00, plate: 0.0 },
+  { t: 0.092, offstage: false, bodyY: 0.30, leanIn: 0.05, armR: 0.05, armL: 0.05, plate: 1.0 }, // settles with a plate
+  { t: 0.122, offstage: false, bodyY: 0.28, leanIn: 0.45, armR: 0.05, armL: 0.05, plate: 1.0 }, // leans closer
+  { t: 0.152, offstage: false, bodyY: 0.26, leanIn: 0.95, armR: 0.05, armL: 0.05, plate: 1.0 }, // nose almost on it
+  { t: 0.176, offstage: false, bodyY: 0.30, leanIn: 0.10, armR: 0.30, armL: 0.05, plate: 0.6 }, // notices, opens the window
+  { t: 0.200, offstage: false, bodyY: 0.33, leanIn: 0.20, armR: 0.85, armL: 0.10, plate: 0.3 }, // reaches out with the stick
+  { t: 0.232, offstage: false, bodyY: 0.36, leanIn: 0.35, armR: 1.00, armL: 0.15, plate: 0.2 }, // leans further. further.
+  { t: 0.246, offstage: true,  bodyY: 0.60, leanIn: 0.00, armR: 0.20, armL: 0.20, plate: 0.0 }, // IT GOES OFF
+  { t: 0.266, offstage: true,  bodyY: 0.60, leanIn: 0.00, armR: 0.20, armL: 0.20, plate: 0.0 }, // a pause
+  { t: 0.282, offstage: false, bodyY: 0.32, leanIn: 0.00, armR: 0.00, armL: 0.00, plate: 0.0 }, // reappears, perfectly still
+  { t: 0.302, offstage: false, bodyY: 0.30, leanIn: 0.00, armR: 0.15, armL: 0.15, plate: 0.0 }, // dusts himself off
+  { t: 0.325, offstage: false, bodyY: 0.29, leanIn: 0.30, armR: 0.05, armL: 0.05, plate: 0.0 }  // back to the TV
 ]
 
 /** Pure function of t, so the viewer can scrub the gag back and forth. */
@@ -60,7 +63,7 @@ export function poseAt (t) {
   }
 }
 
-const IGNITION = 0.546
+const IGNITION = 0.246
 
 /** The anar on his parapet: unlit, then lit, then burning on cheerfully. */
 const PEAK = IGNITION + 0.010     // the flash is brief; the fountain is not
@@ -161,6 +164,17 @@ export function drawGagInto (ctx, rect, env) {
     const bodyW = win.w * 0.19
     const bodyH = win.h * 0.25
     const lw = Math.max(1, unit * 0.012)
+
+    // His shadow on the floor, before anything else of him. Without it he
+    // is a cut-out pasted on a wall rather than a man standing in a room,
+    // and the light is a lamp high on the right, so it falls left and
+    // short.
+    ctx.save()
+    ctx.fillStyle = 'rgba(62,32,8,0.34)'
+    ctx.beginPath()
+    ctx.ellipse(cx - bodyW * 0.18, win.y + win.h * 0.745, bodyW * 1.05, win.h * 0.030, 0, 0, Math.PI * 2)
+    ctx.fill()
+    ctx.restore()
     // Bright yellow kurta with a dark embroidered placket. That garment is
     // what makes anyone who watches the show recognise the joke -- and it
     // is a garment, not a likeness. The face, build and name are original
@@ -278,26 +292,38 @@ export function drawGagInto (ctx, rect, env) {
 
   ctx.restore()
 
-  // --- the anar on the parapet, outside his window ---
-  const ax = win.x + win.w * 1.08
-  const ay = win.y + win.h * 1.02
-  ctx.fillStyle = rgb(env.p.hillFar)
-  ctx.fillRect(ax, ay - win.h * 0.10, win.w * 0.14, win.h * 0.10)
+  // --- the anar on the floor of the room, where he is reaching ---
+  //
+  // It used to sit at 1.08 of the screen's width: off the right-hand edge,
+  // and the screen is clipped, so the punchline of the gag was never
+  // drawn at all. He reached at nothing for twenty seconds, which is
+  // exactly how it looked.
+  const ax = win.x + win.w * 0.78
+  const ay = win.y + win.h * 0.80
+  // the little clay pot it comes in
+  ctx.fillStyle = 'rgba(96,52,30,0.95)'
+  ctx.beginPath()
+  ctx.moveTo(ax - win.w * 0.030, ay)
+  ctx.lineTo(ax + win.w * 0.030, ay)
+  ctx.lineTo(ax + win.w * 0.019, ay - win.h * 0.075)
+  ctx.lineTo(ax - win.w * 0.019, ay - win.h * 0.075)
+  ctx.closePath()
+  ctx.fill()
   if (anar.lit) {
     // the only hard light in the film before midnight, and the only moment the
     // haze clears locally
     const reach = win.h * (0.5 + 2.6 * anar.flash)
-    const g = ctx.createRadialGradient(ax, ay - win.h * 0.12, 0, ax, ay - win.h * 0.12, reach)
+    const g = ctx.createRadialGradient(ax, ay - win.h * 0.09, 0, ax, ay - win.h * 0.09, reach)
     g.addColorStop(0, `rgba(255,246,214,${0.95 * clamp01(anar.flash + 0.25)})`)
     g.addColorStop(0.35, `rgba(255,208,128,${0.5 * clamp01(anar.flash + 0.15)})`)
     g.addColorStop(1, 'rgba(255,190,96,0)')
     ctx.fillStyle = g
-    ctx.fillRect(ax - reach, ay - win.h * 0.12 - reach, reach * 2, reach * 2)
+    ctx.fillRect(ax - reach, ay - win.h * 0.09 - reach, reach * 2, reach * 2)
     // The fountain. This was nine symmetric arcs radiating from one point,
     // which reads as a spider sitting on the parapet. An anar throws sparks
     // UP in a narrow cone and lets them fall back: a spray, with gravity.
-    const sx = ax + win.w * 0.07
-    const sy = ay - win.h * 0.10
+    const sx = ax
+    const sy = ay - win.h * 0.075
     const ck = env.reduced ? 1.2 : (env.clock || 0)
     const power = anar.fizz
     const sparks = env.reduced ? 14 : 30

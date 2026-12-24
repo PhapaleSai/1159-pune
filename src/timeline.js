@@ -7,6 +7,7 @@
 // The film keeps its own 0..1 clock so none of its timings move; this module is
 // the only thing that knows where it sits in the scroll.
 import { range, clamp01 } from './core/ease.js'
+import { formatClock } from './core/beats.js'
 
 export const FILM_START = 0.15
 export const FILM_END = 0.92
@@ -32,19 +33,51 @@ export const finaleAt = (s) => range(s, FINALE_START, 1.0)
 // instant its transition is at full strength, so the cut happens behind
 // the fog rather than in front of it.
 export const ROOM_ONE_END = 0.209
-export const ROOM_TWO = [0.4405, 0.6405]
+export const ROOM_TWO = [0.209, 0.4405]
 
 export function roomAt (s) {
   // A hard switch, never a fade. Fading between them drew the room
   // semi-transparent over the city -- two of him on screen at once, one
   // of them a ghost. Indoors and outdoors are different places; you cut
   // between places, and you hide the cut behind the fog.
-  if (s < ROOM_ONE_END) return 1
-  if (s >= ROOM_TWO[0] && s < ROOM_TWO[1]) return 1
-  return 0
+  // One stretch indoors, in two halves: the night of the 30th, then the
+  // morning of the 31st. He goes out once, and stays out.
+  return s < ROOM_TWO[1] ? 1 : 0
 }
 
 /** True while the television is showing the show, not the film. */
+/**
+ * The second time he is indoors is the MORNING of the 31st.
+ *
+ * Every scene in this film used to be a dark room at night, which is the
+ * real reason two minutes of it felt like one long shot. The day has a
+ * shape now: asleep on the 30th, awake in the sun on the 31st, the day
+ * going by, and then the balcony after dark.
+ */
+export function morningAt (s) {
+  return (s >= ROOM_TWO[0] && s < ROOM_TWO[1]) ? 1 : 0
+}
+
+/**
+ * How far through the morning he is, 0..1. The light swings across the
+ * room on this, so the day visibly moves while he sits there.
+ */
+export function morningProgress (s) {
+  if (!morningAt(s)) return 0
+  return clamp01((s - ROOM_TWO[0]) / (ROOM_TWO[1] - ROOM_TWO[0]))
+}
+
+/** What the clock in the corner reads. */
+export function clockLabel (s) {
+  if (morningAt(s)) {
+    // half past nine, and creeping on while the programme runs
+    const mins = Math.round(30 + morningProgress(s) * 48)
+    const hh = 9 + Math.floor(mins / 60)
+    return `0${hh}:${String(mins % 60).padStart(2, '0')}`
+  }
+  return formatClock(filmT(s))   // otherwise the countdown to midnight
+}
+
 export function tmkocAt (s) {
   return (s >= ROOM_TWO[0] && s < ROOM_TWO[1]) ? 1 : 0
 }

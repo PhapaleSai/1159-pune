@@ -68,21 +68,22 @@ export function roomLayout (w, h) {
  * All of it stands between the window and the bed, on the side away from
  * the television -- the part of the frame that used to be nothing.
  */
-function drawDressing (ctx, w, h, L) {
+function drawDressing (ctx, w, h, L, morning) {
   const fy = L.floorY
+  const C = (night, day) => (morning ? day : night)
 
   // an almirah against the left wall, with a mirrored door
   const aw = w * 0.20
   const ah = h * 0.30
   const ax = w * 0.015
   const ay = fy - ah
-  ctx.fillStyle = 'rgb(23,20,25)'
+  ctx.fillStyle = C('rgb(23,20,25)', 'rgb(104,78,58)')
   ctx.fillRect(ax, ay, aw, ah)
-  ctx.fillStyle = 'rgb(28,25,31)'
+  ctx.fillStyle = C('rgb(28,25,31)', 'rgb(118,90,68)')
   ctx.fillRect(ax + aw * 0.06, ay + ah * 0.04, aw * 0.40, ah * 0.92)
   ctx.fillStyle = 'rgba(70,78,96,0.22)'       // the dull shine of the mirror
   ctx.fillRect(ax + aw * 0.56, ay + ah * 0.06, aw * 0.36, ah * 0.62)
-  ctx.fillStyle = 'rgb(44,40,48)'
+  ctx.fillStyle = C('rgb(44,40,48)', 'rgb(150,126,98)')
   ctx.fillRect(ax + aw * 0.47, ay + ah * 0.42, aw * 0.035, ah * 0.10)
   // its shadow on the floor, thrown to the right, away from the window
   ctx.fillStyle = 'rgba(0,0,0,0.34)'
@@ -99,7 +100,7 @@ function drawDressing (ctx, w, h, L) {
   const cw = w * 0.115
   const ch = h * 0.105
   const cy = fy - ch
-  ctx.fillStyle = 'rgb(20,18,24)'
+  ctx.fillStyle = C('rgb(20,18,24)', 'rgb(92,70,54)')
   ctx.fillRect(cx, cy + ch * 0.46, cw, ch * 0.07)                 // seat
   ctx.fillRect(cx + cw * 0.82, cy, cw * 0.13, ch * 0.52)          // back post
   ctx.fillRect(cx + cw * 0.08, cy + ch * 0.53, cw * 0.08, ch * 0.47)  // legs
@@ -114,7 +115,7 @@ function drawDressing (ctx, w, h, L) {
 
   // two picture frames on the wall above the chair
   for (const [fxu, fyu, fwu, fhu] of [[0.235, 0.355, 0.085, 0.060], [0.345, 0.330, 0.060, 0.085]]) {
-    ctx.fillStyle = 'rgb(30,27,34)'
+    ctx.fillStyle = C('rgb(30,27,34)', 'rgb(112,88,66)')
     ctx.fillRect(w * fxu, h * fyu, w * fwu, h * fhu)
     ctx.fillStyle = 'rgba(96,104,128,0.16)'
     ctx.fillRect(w * fxu + w * 0.008, h * fyu + h * 0.006, w * fwu - w * 0.016, h * fhu - h * 0.012)
@@ -131,7 +132,7 @@ function drawDressing (ctx, w, h, L) {
   ctx.fill()
 
   // slippers, kicked off where he got into bed
-  ctx.fillStyle = 'rgb(34,30,38)'
+  ctx.fillStyle = C('rgb(34,30,38)', 'rgb(86,66,52)')
   for (const [sxu, syu, rot] of [[0.47, 0.030, 0.3], [0.54, 0.052, -0.2]]) {
     ctx.save()
     ctx.translate(w * sxu, fy + h * syu)
@@ -158,26 +159,88 @@ export function drawPrologue (ctx, env) {
   ctx.globalAlpha = amount
 
   // --- the room ---
+  //
+  // Two rooms, really: the same furniture at one in the morning on the
+  // 30th, and in the sun at half past nine on the 31st. Every scene in
+  // this film used to be a dark room at night, which is the real reason
+  // two minutes of it felt like one long shot.
+  const morning = env.morning || 0
+  const mq = env.morningQ || 0
   const wall = ctx.createLinearGradient(0, 0, 0, h)
-  wall.addColorStop(0, 'rgb(13,13,20)')
-  wall.addColorStop(1, 'rgb(8,8,13)')
+  if (morning) {
+    wall.addColorStop(0, 'rgb(196,186,172)')
+    wall.addColorStop(0.55, 'rgb(174,163,150)')
+    wall.addColorStop(1, 'rgb(132,122,112)')
+  } else {
+    wall.addColorStop(0, 'rgb(13,13,20)')
+    wall.addColorStop(1, 'rgb(8,8,13)')
+  }
   ctx.fillStyle = wall
   ctx.fillRect(0, 0, w, h)
   // A real wall is never one flat tone. Without this, a shot that holds
   // on the wall is a rectangle of a single colour -- which is a blank
   // screen with furniture at the edges.
-  const sheen = ctx.createRadialGradient(w * 0.70, L.tv.y + L.tv.h * 0.5, 0, w * 0.70, L.tv.y + L.tv.h * 0.5, Math.max(w, h) * 0.72)
-  sheen.addColorStop(0, 'rgba(84,96,124,0.16)')
-  sheen.addColorStop(0.55, 'rgba(50,56,78,0.07)')
-  sheen.addColorStop(1, 'rgba(0,0,0,0.26)')
+  const lightX = morning ? L.win.x + L.win.w * 0.5 : w * 0.70
+  const lightY = morning ? L.win.y + L.win.h * 0.5 : L.tv.y + L.tv.h * 0.5
+  const sheen = ctx.createRadialGradient(lightX, lightY, 0, lightX, lightY, Math.max(w, h) * 0.72)
+  if (morning) {
+    sheen.addColorStop(0, 'rgba(255,238,198,0.46)')
+    sheen.addColorStop(0.5, 'rgba(255,224,170,0.16)')
+    sheen.addColorStop(1, 'rgba(60,40,26,0.30)')
+  } else {
+    sheen.addColorStop(0, 'rgba(84,96,124,0.16)')
+    sheen.addColorStop(0.55, 'rgba(50,56,78,0.07)')
+    sheen.addColorStop(1, 'rgba(0,0,0,0.26)')
+  }
   ctx.fillStyle = sheen
   ctx.fillRect(0, 0, w, h)
+
+  // --- the shaft of sun, and where it lands ---
+  //
+  // The single thing that says "morning" harder than any colour: a hard-
+  // edged slab of light leaning across the room, moving as the hour goes
+  // on. It leans further the later it gets.
+  if (morning) {
+    const lean = w * (0.26 + mq * 0.30)
+    ctx.save()
+    ctx.globalCompositeOperation = 'lighter'
+    ctx.fillStyle = 'rgba(255,230,172,0.17)'
+    ctx.beginPath()
+    ctx.moveTo(L.win.x, L.win.y + L.win.h)
+    ctx.lineTo(L.win.x + L.win.w, L.win.y + L.win.h)
+    ctx.lineTo(L.win.x + L.win.w + lean, L.floorY)
+    ctx.lineTo(L.win.x + lean, L.floorY)
+    ctx.closePath()
+    ctx.fill()
+    // the patch it makes on the floor, brighter than the beam itself
+    ctx.fillStyle = 'rgba(255,236,186,0.26)'
+    ctx.beginPath()
+    ctx.moveTo(L.win.x + lean, L.floorY)
+    ctx.lineTo(L.win.x + L.win.w + lean, L.floorY)
+    ctx.lineTo(L.win.x + L.win.w + lean * 1.5, h)
+    ctx.lineTo(L.win.x + lean * 1.5, h)
+    ctx.closePath()
+    ctx.fill()
+    ctx.restore()
+    // dust turning over in it
+    if (!env.reduced) {
+      for (let i = 0; i < 22; i++) {
+        const u = (((env.clock || 0) * 0.04 + seededAt(i, 311)) % 1)
+        const px = L.win.x + seededAt(i, 312) * L.win.w + lean * u
+        const py = L.win.y + L.win.h + u * (L.floorY - L.win.y - L.win.h)
+        ctx.fillStyle = `rgba(255,248,224,${0.30 * (1 - Math.abs(u - 0.5) * 1.5)})`
+        ctx.beginPath()
+        ctx.arc(px, py, Math.max(0.6, h * 0.0016), 0, Math.PI * 2)
+        ctx.fill()
+      }
+    }
+  }
   // and the line where the wall meets the ceiling
   ctx.fillStyle = 'rgba(0,0,0,0.30)'
   ctx.fillRect(0, 0, w, h * 0.055)
   ctx.fillStyle = 'rgba(96,104,128,0.10)'
   ctx.fillRect(0, h * 0.055, w, Math.max(1, h * 0.0022))
-  ctx.fillStyle = 'rgb(16,15,21)'
+  ctx.fillStyle = morning ? 'rgb(118,96,76)' : 'rgb(16,15,21)'
   ctx.fillRect(0, L.floorY, w, h - L.floorY)
 
   // --- what else is in the room ---
@@ -185,26 +248,57 @@ export function drawPrologue (ctx, env) {
   // Several shots used to be most of a frame of flat wall with one object
   // in the corner, which from the sofa reads as a blank screen with a
   // prop on it. A room anybody lives in has things against its walls.
-  drawDressing(ctx, w, h, L)
+  drawDressing(ctx, w, h, L, morning)
 
-  // --- the window, dark, with the city already leaking in ---
+  // --- the window ---
+  //
+  // At night it is the city leaking in. In the morning it is the sun, and
+  // it has to be: a bright room with a black window in it is a room at
+  // night with the lights on, and the whole point of this scene is that
+  // it does not look like the other four.
   const win = L.win
-  ctx.fillStyle = 'rgb(14,15,27)'
-  ctx.fillRect(win.x, win.y, win.w, win.h)
-  for (let i = 0; i < 10; i++) {
-    const lx = win.x + win.w * (0.07 + seededAt(i, 171) * 0.84)
-    const ly = win.y + win.h * (0.45 + seededAt(i, 172) * 0.46)
-    ctx.fillStyle = `rgba(230,190,126,${0.16 + seededAt(i, 173) * 0.3})`
-    ctx.fillRect(lx, ly, win.w * 0.05, win.h * 0.045)
+  if (morning) {
+    const day = ctx.createLinearGradient(win.x, win.y, win.x, win.y + win.h)
+    day.addColorStop(0, 'rgb(186,214,238)')
+    day.addColorStop(0.62, 'rgb(226,232,238)')
+    day.addColorStop(1, 'rgb(214,206,190)')
+    ctx.fillStyle = day
+    ctx.fillRect(win.x, win.y, win.w, win.h)
+    // the city out there, flat in the haze, the way Pune is at nine
+    for (let i = 0; i < 9; i++) {
+      const bw = win.w * (0.10 + seededAt(i, 174) * 0.09)
+      const bx = win.x + win.w * (0.02 + seededAt(i, 171) * 0.90)
+      const bh = win.h * (0.16 + seededAt(i, 172) * 0.34)
+      ctx.fillStyle = `rgba(152,160,172,${0.30 + seededAt(i, 173) * 0.26})`
+      ctx.fillRect(bx, win.y + win.h - bh, bw, bh)
+    }
+    // the sun itself, just off the top corner, blown out
+    const sunX = win.x + win.w * 0.74
+    const sunY = win.y + win.h * 0.20
+    const sg = ctx.createRadialGradient(sunX, sunY, 0, sunX, sunY, win.w * 0.55)
+    sg.addColorStop(0, 'rgba(255,252,236,0.95)')
+    sg.addColorStop(0.35, 'rgba(255,240,198,0.45)')
+    sg.addColorStop(1, 'rgba(255,230,170,0)')
+    ctx.fillStyle = sg
+    ctx.fillRect(win.x, win.y, win.w, win.h)
+  } else {
+    ctx.fillStyle = 'rgb(14,15,27)'
+    ctx.fillRect(win.x, win.y, win.w, win.h)
+    for (let i = 0; i < 10; i++) {
+      const lx = win.x + win.w * (0.07 + seededAt(i, 171) * 0.84)
+      const ly = win.y + win.h * (0.45 + seededAt(i, 172) * 0.46)
+      ctx.fillStyle = `rgba(230,190,126,${0.16 + seededAt(i, 173) * 0.3})`
+      ctx.fillRect(lx, ly, win.w * 0.05, win.h * 0.045)
+    }
   }
-  ctx.strokeStyle = 'rgb(28,27,36)'
+  ctx.strokeStyle = morning ? 'rgb(96,88,82)' : 'rgb(28,27,36)'
   ctx.lineWidth = Math.max(2, Math.min(w, h) * 0.008)
   ctx.strokeRect(win.x, win.y, win.w, win.h)
   ctx.beginPath()
   ctx.moveTo(win.x + win.w / 2, win.y)
   ctx.lineTo(win.x + win.w / 2, win.y + win.h)
   ctx.stroke()
-  ctx.fillStyle = 'rgba(30,26,36,0.95)'
+  ctx.fillStyle = morning ? 'rgba(168,142,120,0.95)' : 'rgba(30,26,36,0.95)'
   const curtain = win.w * 0.13
   ctx.fillRect(win.x - curtain, win.y - h * 0.012, curtain, win.h + h * 0.024)
   ctx.fillRect(win.x + win.w, win.y - h * 0.012, curtain, win.h + h * 0.024)
@@ -332,13 +426,17 @@ export function drawPrologue (ctx, env) {
   // looked like he had fallen asleep in a living room. A bed has a
   // headboard at one end only, a sheet over the side, and a pillow.
   const sf = L.bed
-  ctx.fillStyle = 'rgb(20,19,26)'
+  // The bed is near-black at one in the morning and has to come up in
+  // daylight: an unlit bed in a sunlit room is a hole in the picture.
+  const mor = env.morning || 0
+  const bedC = (night, day) => (mor ? day : night)
+  ctx.fillStyle = bedC('rgb(20,19,26)', 'rgb(74,60,58)')
   ctx.fillRect(sf.x, sf.y - sf.h * 1.00, sf.w * 0.085, sf.h * 1.55)   // headboard
-  ctx.fillStyle = 'rgb(29,27,36)'
+  ctx.fillStyle = bedC('rgb(29,27,36)', 'rgb(118,104,106)')
   ctx.fillRect(sf.x, sf.y, sf.w, sf.h)                                 // mattress
-  ctx.fillStyle = 'rgb(23,21,29)'
+  ctx.fillStyle = bedC('rgb(23,21,29)', 'rgb(96,84,86)')
   ctx.fillRect(sf.x, sf.y + sf.h, sf.w, sf.h * 0.40)                   // the sheet over the side
-  ctx.fillStyle = 'rgb(14,13,19)'
+  ctx.fillStyle = bedC('rgb(14,13,19)', 'rgb(58,46,44)')
   ctx.fillRect(sf.x + sf.w * 0.03, sf.y + sf.h * 1.40, sf.w * 0.045, sf.h * 0.46)
   ctx.fillRect(sf.x + sf.w * 0.92, sf.y + sf.h * 1.40, sf.w * 0.045, sf.h * 0.46)
   // Contact shadow on the floor. The television is to the right, so it goes
@@ -350,7 +448,7 @@ export function drawPrologue (ctx, env) {
   ctx.fillStyle = floorShade
   ctx.fillRect(sf.x - sf.w * 0.22, sf.y + sf.h * 1.70, sf.w * 1.22, sf.h * 0.40)
 
-  ctx.fillStyle = 'rgb(42,39,51)'                                      // the pillow
+  ctx.fillStyle = bedC('rgb(42,39,51)', 'rgb(206,196,188)')            // the pillow
   ctx.beginPath()
   ctx.ellipse(sf.x + sf.w * 0.14, sf.y - sf.h * 0.04, sf.w * 0.11, sf.h * 0.25, 0, 0, Math.PI * 2)
   ctx.fill()

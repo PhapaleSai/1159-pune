@@ -266,3 +266,16 @@ test('the pad comes in gently and never leads', () => {
   // quiet enough that a cue always sits on top of it
   for (let i = 0; i <= 10; i++) expect(padGainAt(i / 10)).toBeLessThan(0.12)
 })
+
+test('the morning sounds like a morning', () => {
+  // The film gained a daylight scene; a daylight scene with night
+  // ambience under it is just the night scene painted a lighter colour.
+  const kinds = EVENTS.filter(e => e.t > 0.07 && e.t < 0.38).map(e => e.kind)
+  expect(kinds).toContain('alarm')
+  expect(kinds).toContain('birds')
+  // and the alarm is the first thing in it
+  const alarm = EVENTS.find(e => e.kind === 'alarm')
+  const birds = EVENTS.filter(e => e.kind === 'birds')
+  expect(alarm.t).toBeLessThan(birds[0].t)
+  expect(birds.length).toBeGreaterThanOrEqual(2)
+})

@@ -58,3 +58,39 @@ test('the room is furnished, not a bed against an empty wall', () => {
     py > 900 * 0.33 && py < 900 * 0.84 && px < 420 * 0.56)
   expect(dressing.length).toBeGreaterThan(30)
 })
+
+test('the morning room is daylight, not the night room with a lamp on', () => {
+  // The whole point of the morning is that it does not look like the
+  // other four scenes. If the wall is still near-black with a warm patch
+  // on it, nothing has changed and the film is still one long night.
+  const wallTone = (env) => {
+    const ctx = fakeCtx()
+    drawPrologue(ctx, { w: 420, h: 900, s: 0.5, room: 1, clock: 5, reduced: true, ...env })
+    // the wall is the first gradient the room paints
+    const stops = ctx.gradients[0].stops
+    const vals = stops
+      .map(([, c]) => /rgba?\((\d+),\s*(\d+),\s*(\d+)/.exec(String(c)))
+      .filter(Boolean)
+      .map(m => (Number(m[1]) + Number(m[2]) + Number(m[3])) / 3)
+    return vals.reduce((x, y) => x + y, 0) / vals.length
+  }
+  expect(wallTone({ morning: 1, morningQ: 0.3 })).toBeGreaterThan(wallTone({ morning: 0 }) * 8)
+})
+
+test('sunlight comes through the window and lands on the floor', () => {
+  const ctx = fakeCtx()
+  drawPrologue(ctx, { w: 420, h: 900, s: 0.5, room: 1, morning: 1, morningQ: 0.3, clock: 5, reduced: true })
+  // a shaft: a four-cornered patch reaching from the window down to the floor
+  const floorY = 900 * 0.80
+  const onFloor = ctx.pathPoints.filter(([, py]) => Math.abs(py - floorY) < 900 * 0.10)
+  expect(onFloor.length).toBeGreaterThan(4)
+})
+
+test('the morning window shows daylight, not the night city', () => {
+  // A bright room with a black window in it is a room at night with the
+  // lights on.
+  const ctx = fakeCtx()
+  drawPrologue(ctx, { w: 420, h: 900, s: 0.3, room: 1, morning: 1, morningQ: 0.3, clock: 5, reduced: true })
+  const sky = ctx.gradients.flatMap(g => g.stops.map(([, c]) => String(c)))
+  expect(sky.some(c => /rgb\(186,\s*214,\s*238\)/.test(c))).toBe(true)
+})

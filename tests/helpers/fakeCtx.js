@@ -6,6 +6,7 @@ export function fakeCtx () {
   let ox = 0, oy = 0
   const stack = []
   const pathPoints = []
+  const ellipses = []
   const arcs = []
   const litWindows = []
   const layerOrder = []
@@ -13,7 +14,7 @@ export function fakeCtx () {
   const styles = []
   const texts = []
   const ctx = {
-    calls, pathPoints, arcs, litWindows, layerOrder, gradients, styles, texts,
+    calls, pathPoints, arcs, ellipses, litWindows, layerOrder, gradients, styles, texts,
     canvas: { width: 390, height: 844 },
     globalAlpha: 1, globalCompositeOperation: 'source-over',
     fillStyle: '', strokeStyle: '', lineWidth: 1, lineCap: 'butt', font: '', filter: 'none',
@@ -30,7 +31,7 @@ export function fakeCtx () {
     strokeRect (x, y, w, h) { calls.push('strokeRect'); pathPoints.push([x + ox, y + oy], [x + ox + w, y + oy + h]) },
     rect (x, y, w, h) { calls.push('rect'); pathPoints.push([x + ox, y + oy], [x + ox + w, y + oy + h]) },
     arc (x, y, r) { calls.push('arc'); arcs.push({ x: x + ox, y: y + oy, r }); pathPoints.push([x + ox - r, y + oy - r], [x + ox + r, y + oy + r]) },
-    ellipse (x, y, rx, ry) { calls.push('ellipse'); arcs.push({ x, y, r: Math.max(rx, ry) }) },
+    ellipse (x, y, rx, ry) { calls.push('ellipse'); arcs.push({ x, y, r: Math.max(rx, ry) }); ellipses.push({ x, y, rx, ry }) },
     fill () { calls.push('fill'); styles.push(ctx.globalAlpha + '|' + String(ctx.fillStyle)) },
     stroke () { calls.push('stroke'); styles.push(ctx.globalAlpha + '|' + String(ctx.strokeStyle)) },
     clip () { calls.push('clip') },

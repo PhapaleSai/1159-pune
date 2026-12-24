@@ -2,7 +2,7 @@
 // The whole film has exactly two text moments -- the clock, and the line.
 import { formatClock, BEATS } from './core/beats.js'
 import { range, clamp01 } from './core/ease.js'
-import { filmT, prologueAt, finaleAt } from './timeline.js'
+import { filmT, prologueAt, finaleAt, clockLabel } from './timeline.js'
 
 /** What the sparks spell out. */
 export const GREETING = 'Wishing you a very\nHappy New Year\nto you and your family'
@@ -39,7 +39,8 @@ export const BEAT_DESCRIPTIONS = {
  */
 export const CARDS = [
   [0.000, 0.026, '30 December'],
-  [0.205, 0.221, 'Pune. The last night of the year.'],
+  [0.205, 0.224, '31 December. Morning.'],
+  [0.440, 0.459, 'Pune. The last night of the year.'],
   [0.935, 0.950, 'Midnight']
 ]
 
@@ -82,7 +83,9 @@ export function createTextLayer (root) {
       const t = filmT(s)
 
       // no clock during the prologue: it is not that night yet
-      clock.textContent = formatClock(t)
+      // On the morning of the 31st it reads half past nine and creeps on
+      // through the programme; the rest of the film it counts to midnight.
+      clock.textContent = clockLabel(s)
       clock.style.opacity = String(prologueAt(s) > 0.2 ? 0 : 0.72)
 
       const n = countdownAt(t)

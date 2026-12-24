@@ -4,20 +4,25 @@ import { test, expect } from 'vitest'
 import { POSES, poseAt, anarState, drawGagInto } from '../src/layers/jethalal.js'
 import { fakeCtx } from './helpers/fakeCtx.js'
 import { envAt } from './helpers/envAt.js'
+import { paletteAt } from '../src/core/palette.js'
+const PALETTE = paletteAt(0.5)
 
 test('the five beats land in order', () => {
-  expect(poseAt(0.37).offstage).toBe(true)
-  expect(poseAt(0.452).leanIn).toBeGreaterThan(poseAt(0.392).leanIn)
-  expect(anarState(0.50).lit).toBe(false)
-  expect(anarState(0.56).flash).toBeGreaterThan(0.5)
-  expect(poseAt(0.550).offstage).toBe(true)     // it goes off
-  expect(poseAt(0.590).offstage).toBe(false)    // he reappears
+  // All of these moved by exactly -0.300 when the show went from one in
+  // the morning on the 30th to half past nine on the 31st. A shift, not
+  // a restretch: the performance keeps its own rhythm.
+  expect(poseAt(0.07).offstage).toBe(true)
+  expect(poseAt(0.152).leanIn).toBeGreaterThan(poseAt(0.092).leanIn)
+  expect(anarState(0.20).lit).toBe(false)
+  expect(anarState(0.26).flash).toBeGreaterThan(0.5)
+  expect(poseAt(0.250).offstage).toBe(true)     // it goes off
+  expect(poseAt(0.290).offstage).toBe(false)    // he reappears
 })
 
 test('the whole gag plays while the camera is on him', () => {
   // Keyed to the old continuous camera, the entire performance happened
   // while the camera was pointed at the hills.
-  const onHim = (s) => s >= 0.44 && s <= 0.64
+  const onHim = (s) => s >= 0.209 && s <= 0.4405
   const toGlobal = (ft) => 0.15 + ft * (0.92 - 0.15)
   for (const pose of POSES.slice(1)) {
     expect(onHim(toGlobal(pose.t))).toBe(true)
@@ -53,19 +58,19 @@ test('no text is ever drawn in or near the window', () => {
 test('nobody is on screen before the act starts', () => {
   // the television is gated by the timeline now, not by this function, so
   // what matters is that the performance has not begun
-  expect(poseAt(0.20).offstage).toBe(true)
-  expect(anarState(0.20).lit).toBe(false)
+  expect(poseAt(0.05).offstage).toBe(true)
+  expect(anarState(0.05).lit).toBe(false)
 })
 
 test('the spark is the only hard light before midnight', () => {
+  expect(anarState(0.05).flash).toBe(0)
   expect(anarState(0.20).flash).toBe(0)
-  expect(anarState(0.35).flash).toBe(0)
-  expect(anarState(0.60).flash).toBeLessThan(0.2)
+  expect(anarState(0.31).flash).toBeLessThan(0.2)
 })
 
 test('poses interpolate without gaps across the whole act', () => {
   for (let i = 0; i <= 120; i++) {
-    const p = poseAt(0.377 + (i / 120) * 0.248)
+    const p = poseAt(0.077 + (i / 120) * 0.248)
     expect(Number.isFinite(p.bodyY)).toBe(true)
     expect(Number.isFinite(p.leanIn)).toBe(true)
     expect(typeof p.offstage).toBe('boolean')
@@ -73,3 +78,26 @@ test('poses interpolate without gaps across the whole act', () => {
   expect(POSES.length).toBeGreaterThanOrEqual(5)
 })
 
+
+test('the firecracker is inside the television, where he is reaching', () => {
+  // It was placed at 1.08 of the screen's width -- off the right-hand
+  // edge, and the screen is clipped, so the punchline of the whole gag
+  // was never drawn. He reached at nothing for twenty seconds.
+  const RECT = { x: 100, y: 50, w: 320, h: 180 }
+  const ctx = fakeCtx()
+  drawGagInto(ctx, RECT, { t: 0.58, clock: 9, reduced: false, p: PALETTE })
+  const sparks = ctx.arcs.filter(a =>
+    a.x > RECT.x && a.x < RECT.x + RECT.w &&
+    a.y > RECT.y && a.y < RECT.y + RECT.h)
+  expect(sparks.length).toBeGreaterThan(10)
+})
+
+test('he is standing on the floor, not floating above it', () => {
+  const RECT = { x: 100, y: 50, w: 320, h: 180 }
+  const ctx = fakeCtx()
+  drawGagInto(ctx, RECT, { t: 0.50, clock: 9, reduced: true, p: PALETTE })
+  // a contact shadow, wide and flat, somewhere along the floor line
+  const floorY = RECT.y + RECT.h * 0.74
+  expect(ctx.ellipses.some(e =>
+    Math.abs(e.y - floorY) < RECT.h * 0.10 && e.rx > e.ry * 2)).toBe(true)
+})

@@ -47,7 +47,11 @@ export function bedGain (t) {
  * how the anar spent most of its life.
  */
 export const EVENTS = [
-  { id: 'motif-1',        t: 0.085, kind: 'motif', v: 0 },  // the theme, alone
+  { id: 'alarm',          t: 0.079, kind: 'alarm',   v: 0 },  // half past nine on the 31st
+  { id: 'birds-1',        t: 0.096, kind: 'birds',   v: 0 },
+  { id: 'motif-1',        t: 0.112, kind: 'motif',   v: 0 },  // the theme, alone
+  { id: 'birds-2',        t: 0.205, kind: 'birds',   v: 1 },
+  { id: 'birds-3',        t: 0.330, kind: 'birds',   v: 2 },
   { id: 'cracker-far-1',  t: 0.20, kind: 'cracker', v: 0 },
   { id: 'bell-1',         t: 0.29, kind: 'bell',    v: 0 },  // Parvati, across the haze
   { id: 'chime',          t: 0.345, kind: 'chime',  v: 0 },
@@ -243,6 +247,42 @@ export function createAudio ({ AudioCtor = (typeof window !== 'undefined' ? (win
 
   function play (ev, t) {
     switch (ev.kind) {
+      case 'alarm': {
+        // A cheap bedside alarm: two short square beeps, three times. It
+        // is the first sound of the morning and it has to be the thing
+        // that wakes you as well as him.
+        voice(() => {
+          for (let g = 0; g < 3; g++) {
+            for (let b = 0; b < 2; b++) {
+              setTimeout(() => {
+                if (!ac || muted) return
+                tone(1046.5, 0.10, 0.075, 'square')
+                tone(2093.0, 0.08, 0.022, 'square')
+              }, g * 620 + b * 170)
+            }
+          }
+        })
+        break
+      }
+
+      case 'birds': {
+        // Three or four short chirps, each a quick fall in pitch. Not a
+        // dawn chorus -- it is half past nine and they have mostly gone
+        // quiet; this is the two left on the water tank.
+        voice(() => {
+          const n = 3 + (ev.v % 2)
+          for (let i = 0; i < n; i++) {
+            setTimeout(() => {
+              if (!ac || muted) return
+              const f = 2600 + Math.random() * 1500
+              tone(f, 0.055, 0.030, 'sine')
+              setTimeout(() => { if (ac && !muted) tone(f * 0.72, 0.045, 0.020, 'sine') }, 50)
+            }, i * (210 + Math.random() * 260))
+          }
+        })
+        break
+      }
+
       case 'motif': {
         // THE THEME. Four notes, the same four every time, a little fuller
         // on each return. One phrase heard three times is the difference
