@@ -1,3 +1,5 @@
+import { twinkleAt } from '../src/layers/sky.js'
+import { shimmerAt } from '../src/layers/city.js'
 import { test, expect } from 'vitest'
 import { drawScene, LAYER_ORDER } from '../src/scene.js'
 import { drawSky } from '../src/layers/sky.js'
@@ -33,4 +35,16 @@ test('the whole scene survives a resize', () => {
   drawScene(b, envAt(0.5, { w: 844, h: 390 }))
   expect(a.calls.length).toBeGreaterThan(0)
   expect(b.calls.length).toBeGreaterThan(0)
+})
+
+test('the picture keeps moving while the film waits for a tap', () => {
+  // At a scene break the projector holds film-time still. Anything animated
+  // off film-time freezes with it, and the viewer is asked to tap a
+  // photograph.
+  const a = twinkleAt(3, 0.5, false, 10.0)
+  const b = twinkleAt(3, 0.5, false, 10.4)
+  expect(a).not.toBe(b)
+  const c = shimmerAt(3, 0.5, false, 10.0)
+  const d = shimmerAt(3, 0.5, false, 10.4)
+  expect(c).not.toBe(d)
 })

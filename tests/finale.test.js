@@ -1,3 +1,4 @@
+import { skyBursts } from '../src/layers/finaleLayer.js'
 import { test, expect } from 'vitest'
 import { createFinale, emberAt, sampleTextPoints } from '../src/finale.js'
 import { sleeperAt } from '../src/layers/prologue.js'
@@ -57,7 +58,19 @@ test('the message is sampled into particles, not drawn as a font', () => {
 test('the sleeper wakes, stands and crosses to the window', () => {
   expect(sleeperAt(0).lying).toBe(true)
   expect(sleeperAt(0.45).lying).toBe(true)
-  expect(sleeperAt(0.70).lying).toBe(false)
+  expect(sleeperAt(0.82).lying).toBe(false)
   expect(sleeperAt(1).x).toBeGreaterThan(sleeperAt(0).x)
   expect(sleeperAt(1).lying).toBe(false)
+})
+
+test('the last frame keeps celebrating instead of freezing', () => {
+  // the film ends held on this image; a static picture is a screenshot
+  const a = skyBursts(3.0, false)
+  const b = skyBursts(4.4, false)
+  expect(a.length).toBeGreaterThan(0)
+  expect(JSON.stringify(a)).not.toBe(JSON.stringify(b))
+})
+
+test('reduced motion gets a still night sky', () => {
+  expect(skyBursts(3.0, true)).toEqual([])
 })

@@ -8,11 +8,20 @@ export const TICKET_TEXT = 'AVENGERS: DOOMSDAY'
 export const TICKET_DATE = '30 DEC  9:40 PM'
 
 /** The sleeper, over prologue progress 0..1. He wakes, stands, and crosses. */
+/**
+ * Where he is, as a fraction of the whole prologue.
+ *
+ * These used to be keyed to a narrow slice of the scroll that the shot list
+ * now skips straight past, so he lay perfectly still through every shot he
+ * was in and then teleported to the window. They are keyed to the prologue
+ * itself: he sleeps through the room, stirs when the film starts watching
+ * him, and is on his feet by the time the camera turns to the window.
+ */
 export function sleeperAt (q) {
-  const stir = range(q, 0.30, 0.52)      // shifts in his sleep
-  const sitUp = range(q, 0.52, 0.66)
-  const stand = range(q, 0.62, 0.74)
-  const walk = range(q, 0.72, 1.0)
+  const stir = range(q, 0.45, 0.66)      // shifts in his sleep
+  const sitUp = range(q, 0.66, 0.78)
+  const stand = range(q, 0.76, 0.87)
+  const walk = range(q, 0.85, 1.0)
   return {
     lying: stand < 0.5,
     x: lerp(0.30, 0.62, walk),
@@ -27,6 +36,9 @@ export function sleeperAt (q) {
  * same room scaled: a phone is the primary target and a layout tuned for a
  * laptop loses the ticket off the edge.
  */
+/** Where the prologue hands over to the window. */
+export const PROLOGUE_END = 0.205
+
 export function roomLayout (w, h) {
   const portrait = h / w > 1.3
   return portrait
@@ -53,7 +65,10 @@ export function drawPrologue (ctx, env) {
   if (!amount) return
   ctx._layer?.('prologue')
   const { w, h } = env
-  const q = clamp01(1 - amount)
+  // The prologue runs from the first frame to the window; `amount` only
+  // starts falling near the end of it, so it cannot drive the performance.
+  const q = clamp01((env.s || 0) / PROLOGUE_END)
+  const beat = env.reduced ? 0 : (env.clock || 0)
   const L = roomLayout(w, h)
 
   ctx.save()
@@ -92,7 +107,7 @@ export function drawPrologue (ctx, env) {
 
   // --- the television, still running its end credits ---
   const tv = L.tv
-  const flick = env.reduced ? 0.88 : 0.80 + 0.20 * Math.abs(Math.sin(q * 90))
+  const flick = env.reduced ? 0.88 : 0.80 + 0.20 * Math.abs(Math.sin(beat * 11))
   ctx.fillStyle = 'rgb(10,11,18)'
   ctx.fillRect(tv.x - tv.w * 0.03, tv.y - tv.h * 0.04, tv.w * 1.06, tv.h * 1.08)
   ctx.fillStyle = `rgba(16,19,30,${0.95})`
@@ -102,7 +117,7 @@ export function drawPrologue (ctx, env) {
   ctx.rect(tv.x, tv.y, tv.w, tv.h)
   ctx.clip()
   for (let i = 0; i < 18; i++) {
-    const crawl = (i * 0.12 + (env.reduced ? 0.2 : q * 1.5)) % 1.7
+    const crawl = (i * 0.12 + (env.reduced ? 0.2 : beat * 0.05)) % 1.7
     const ly = tv.y + tv.h - crawl * tv.h
     const lw = tv.w * (0.26 + seededAt(i, 131) * 0.46)
     ctx.fillStyle = `rgba(206,216,238,${0.55 * flick})`
@@ -187,7 +202,7 @@ export function drawPrologue (ctx, env) {
   const body = 'rgba(6,6,10,0.97)'
   ctx.fillStyle = body
   if (s2.lying) {
-    const breathe = env.reduced ? 0 : Math.sin(q * 26) * sf.h * 0.03
+    const breathe = env.reduced ? 0 : Math.sin(beat * 1.5) * sf.h * 0.055
     const by = sf.y - sf.h * 0.22 + breathe + s2.stir * sf.h * 0.06
     // torso and legs, tapering, with a knee drawn up
     ctx.beginPath()
@@ -223,7 +238,7 @@ export function drawPrologue (ctx, env) {
     ctx.beginPath()
     ctx.arc(px, headY, headR, 0, Math.PI * 2)
     ctx.fill()
-    const stride = env.reduced ? 0 : Math.sin(s2.walk * 24) * sf.w * 0.05
+    const stride = env.reduced ? 0 : Math.sin(s2.walk * 26) * sf.w * 0.06
     ctx.fillRect(px - sf.w * 0.05 + stride, headY + headR + standH * 0.52, sf.w * 0.04, standH * 0.42)
     ctx.fillRect(px + sf.w * 0.01 - stride, headY + headR + standH * 0.52, sf.w * 0.04, standH * 0.42)
   }

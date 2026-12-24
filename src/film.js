@@ -26,24 +26,24 @@ export const SHOTS = [
   { at: 0.000, until: 0.045, trans: 'dip',      scale: 1.50, x: 0.22, y: 0.70, to: 1.44, tx: 0.24, ty: 0.69 , secs: 7, endsScene: false }, // asleep
   { at: 0.045, until: 0.080, trans: 'cut',      scale: 1.90, x: 0.66, y: 0.46, to: 1.86, tx: 0.66, ty: 0.47 , secs: 5, endsScene: false }, // the television
   { at: 0.080, until: 0.110, trans: 'cut',      scale: 2.10, x: 0.62, y: 0.68, to: 2.05, tx: 0.63, ty: 0.68 , secs: 5, endsScene: false }, // the ticket
-  { at: 0.110, until: 0.135, trans: 'cut',      scale: 2.20, x: 0.76, y: 0.22, to: 2.20, tx: 0.76, ty: 0.22 , secs: 4, endsScene: true }, // the clock
+  { at: 0.110, until: 0.135, trans: 'cut',      scale: 2.20, x: 0.76, y: 0.22, to: 2.20, tx: 0.76, ty: 0.22 , secs: 4, endsScene: false }, // the clock
   { at: 0.135, until: 0.175, trans: 'cut',      scale: 1.46, x: 0.24, y: 0.66, to: 1.30, tx: 0.30, ty: 0.60 , secs: 6, endsScene: false }, // he wakes
   { at: 0.175, until: 0.205, trans: 'cut',      scale: 1.15, x: 0.34, y: 0.40, to: 1.06, tx: 0.33, ty: 0.34 , secs: 5, endsScene: true }, // to the window
 
   // --- the window, 23:00 onward ---
-  { at: 0.205, until: 0.300, trans: 'dip',      scale: 1.00, x: 0.50, y: 0.50, to: 1.04, tx: 0.50, ty: 0.49 , secs: 10, endsScene: true }, // establishing
+  { at: 0.205, until: 0.300, trans: 'dip',      scale: 1.00, x: 0.50, y: 0.50, to: 1.04, tx: 0.50, ty: 0.49 , secs: 10, endsScene: false }, // establishing
   { at: 0.300, until: 0.380, trans: 'dissolve', scale: 1.55, x: 0.30, y: 0.62, to: 1.60, tx: 0.32, ty: 0.62 , secs: 8, endsScene: false }, // the far block
-  { at: 0.380, until: 0.440, trans: 'cut',      scale: 1.70, x: 0.72, y: 0.40, to: 1.74, tx: 0.70, ty: 0.41 , secs: 7, endsScene: true }, // the hills
+  { at: 0.380, until: 0.440, trans: 'cut',      scale: 1.70, x: 0.72, y: 0.40, to: 1.74, tx: 0.70, ty: 0.41 , secs: 7, endsScene: false }, // the hills
   { at: 0.440, until: 0.530, trans: 'dissolve', scale: 2.30, x: 0.46, y: 0.49, to: 2.34, tx: 0.46, ty: 0.49 , secs: 10, endsScene: false }, // his window
   { at: 0.530, until: 0.580, trans: 'cut',      scale: 2.70, x: 0.46, y: 0.50, to: 2.70, tx: 0.46, ty: 0.50 , secs: 6, endsScene: false }, // the anar, close
   { at: 0.580, until: 0.640, trans: 'cut',      scale: 1.90, x: 0.46, y: 0.47, to: 1.84, tx: 0.47, ty: 0.47 , secs: 7, endsScene: true }, // what he did
   { at: 0.640, until: 0.740, trans: 'dip',      scale: 1.02, x: 0.50, y: 0.52, to: 1.08, tx: 0.50, ty: 0.50 , secs: 9, endsScene: false }, // the quiet
-  { at: 0.740, until: 0.830, trans: 'dissolve', scale: 1.34, x: 0.50, y: 0.42, to: 1.40, tx: 0.50, ty: 0.40 , secs: 8, endsScene: true }, // held breath
+  { at: 0.740, until: 0.830, trans: 'dissolve', scale: 1.34, x: 0.50, y: 0.42, to: 1.40, tx: 0.50, ty: 0.40 , secs: 8, endsScene: false }, // held breath
   { at: 0.830, until: 0.895, trans: 'cut',      scale: 1.22, x: 0.50, y: 0.46, to: 1.16, tx: 0.50, ty: 0.44 , secs: 8, endsScene: false }, // the countdown
-  { at: 0.895, until: 0.935, trans: 'dip',      scale: 1.00, x: 0.50, y: 0.34, to: 1.06, tx: 0.50, ty: 0.30 , secs: 6, endsScene: true }, // midnight, up
+  { at: 0.895, until: 0.935, trans: 'dip',      scale: 1.00, x: 0.50, y: 0.34, to: 1.06, tx: 0.50, ty: 0.30 , secs: 6, endsScene: false }, // midnight, up
 
   // --- the ember ---
-  { at: 0.935, until: 1.001, trans: 'dissolve', scale: 1.30, x: 0.50, y: 0.52, to: 1.16, tx: 0.50, ty: 0.50 , secs: 9, endsScene: false },
+  { at: 0.935, until: 1.000, trans: 'dissolve', scale: 1.30, x: 0.50, y: 0.52, to: 1.16, tx: 0.50, ty: 0.50 , secs: 9, endsScene: false },
 ]
 
 /** How long a cut takes, as a fraction of the whole film. */
@@ -86,7 +86,14 @@ export function transitionAt (s) {
   return depth * (1 - clamp01((s - here.at) / span))
 }
 
-/** Opening and closing fades, so the film starts and ends on black. */
+/**
+ * The opening fade up out of black.
+ *
+ * There is deliberately no closing fade. The film holds on the last shot,
+ * where the ember waits to be touched -- a fade out there would black the
+ * picture before the viewer could reach it, and would end the film on
+ * nothing instead of on the greeting.
+ */
 export function edgeFade (s) {
-  return Math.max(1 - clamp01(s / 0.015), clamp01((s - 0.995) / 0.005))
+  return 1 - clamp01(s / 0.015)
 }

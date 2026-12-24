@@ -77,15 +77,67 @@ export function drawFinale (ctx, env) {
     const fx = lerp(bx + Math.cos(ang) * throwR * (1 - ease), tx, ease)
     const fy = lerp(by + Math.sin(ang) * throwR * (1 - ease), ty, ease)
     const settled = u > 0.98
-    const twinkle = env.reduced || settled
-      ? 1
-      : 0.7 + 0.3 * Math.sin(env.clock * 6 + i)
+    // Settled sparks are still burning: they breathe and drift a little.
+    // Frozen, the greeting stops being made of fire and becomes a font.
+    const ck = env.reduced ? 0 : (env.clock || 0)
+    const twinkle = env.reduced ? 1 : 0.72 + 0.28 * Math.sin(ck * 3.4 + i * 0.7)
+    const driftX = settled && !env.reduced ? Math.sin(ck * 1.3 + i) * dot * 0.55 : 0
+    const driftY = settled && !env.reduced ? Math.cos(ck * 1.1 + i * 1.7) * dot * 0.45 : 0
     ctx.fillStyle = settled
       ? `rgba(255,246,224,${0.92 * twinkle})`
       : `rgba(255,214,150,${(0.35 + 0.6 * u) * twinkle})`
     ctx.beginPath()
-    ctx.arc(fx, fy, dot * (settled ? 1 : 1.5 - u * 0.5), 0, Math.PI * 2)
+    ctx.arc(fx + driftX, fy + driftY, dot * (settled ? 0.85 + 0.3 * twinkle : 1.5 - u * 0.5), 0, Math.PI * 2)
     ctx.fill()
   }
+
+  // --- the night goes on celebrating behind the words ---
+  for (const b of skyBursts(env.clock || 0, env.reduced)) {
+    const sx = frame.x + frame.w * b.x
+    const sy = frame.y + frame.h * b.y
+    const sr = Math.min(w, h) * 0.13 * b.size
+    const halo = ctx.createRadialGradient(sx, sy, 0, sx, sy, sr * 1.5)
+    halo.addColorStop(0, `rgba(255,236,196,${0.18 * b.life})`)
+    halo.addColorStop(1, 'rgba(255,190,110,0)')
+    ctx.fillStyle = halo
+    ctx.fillRect(sx - sr * 1.5, sy - sr * 1.5, sr * 3, sr * 3)
+    ctx.strokeStyle = `rgba(255,228,180,${0.5 * b.life})`
+    ctx.lineWidth = Math.max(0.8, dot * 0.5)
+    for (let k = 0; k < 11; k++) {
+      const a = (k / 11) * Math.PI * 2 + b.spin
+      ctx.beginPath()
+      ctx.moveTo(sx + Math.cos(a) * sr * 0.25, sy + Math.sin(a) * sr * 0.25)
+      ctx.lineTo(sx + Math.cos(a) * sr * b.open, sy + Math.sin(a) * sr * b.open)
+      ctx.stroke()
+    }
+  }
+
   ctx.restore()
+}
+
+/**
+ * Fireworks going up behind the message, for as long as anyone is looking.
+ * A pure function of the wall clock, so it never accumulates state and
+ * never stops while the last frame is held.
+ */
+export function skyBursts (clock, reduced) {
+  if (reduced) return []
+  const out = []
+  const PERIOD = 1.9
+  for (let n = -2; n <= 0; n++) {
+    const idx = Math.floor(clock / PERIOD) + n
+    if (idx < 0) continue
+    const age = clock - idx * PERIOD
+    if (age < 0 || age > 2.6) continue
+    const life = Math.pow(1 - age / 2.6, 1.6)
+    out.push({
+      x: 0.12 + seededAt(idx, 311) * 0.76,
+      y: 0.08 + seededAt(idx, 312) * 0.34,
+      size: 0.7 + seededAt(idx, 313) * 0.8,
+      spin: seededAt(idx, 314) * Math.PI,
+      open: 0.35 + 0.65 * Math.min(1, age / 0.5),
+      life
+    })
+  }
+  return out
 }

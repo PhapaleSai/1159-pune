@@ -6,8 +6,8 @@ import { range, clamp01 } from '../core/ease.js'
 const STAR_COUNT = 70
 
 /** The twinkle, and nothing else. Constant when motion is reduced. */
-export const twinkleAt = (i, t, reduced) =>
-  reduced ? 0.8 : 0.55 + 0.45 * Math.sin(i * 2.4 + t * 6)
+export const twinkleAt = (i, t, reduced, clock) =>
+  reduced ? 0.8 : 0.55 + 0.45 * Math.sin(i * 2.4 + t * 6 + (clock || 0) * 1.1)
 
 export function drawSky (ctx, env) {
   const { w, h, p, t } = env
@@ -26,7 +26,7 @@ export function drawSky (ctx, env) {
     const sx = seededAt(i, 11) * w
     const sy = seededAt(i, 12) * env.horizonY * 0.92
     const r = 0.4 + seededAt(i, 13) * 1.0
-    const twinkle = twinkleAt(i, t, env.reduced)
+    const twinkle = twinkleAt(i, t, env.reduced, env.clock)
     ctx.globalAlpha = clamp01(starAlpha * twinkle)
     ctx.fillStyle = 'rgb(226,232,246)'
     ctx.beginPath()

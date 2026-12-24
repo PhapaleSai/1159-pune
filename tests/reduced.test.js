@@ -19,8 +19,10 @@ test('the string lights stop shimmering', () => {
 })
 
 test('the television stops flickering', () => {
-  expect(tvGlowAt(0.30, true)).toBe(tvGlowAt(0.50, true))
-  expect(tvGlowAt(0.30, false)).not.toBe(tvGlowAt(0.50, false))
+  // the flicker runs on the wall clock, so it keeps going while the film
+  // is held at a scene break
+  expect(tvGlowAt(0.30, true, 4)).toBe(tvGlowAt(0.30, true, 9))
+  expect(tvGlowAt(0.30, false, 4)).not.toBe(tvGlowAt(0.30, false, 9))
 })
 
 test('the crackers hold their shape instead of pulsing', () => {

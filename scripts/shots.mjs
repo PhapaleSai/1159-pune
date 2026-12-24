@@ -41,26 +41,26 @@ const pos = () => page.evaluate(() => ({
 
 let n = 0
 let lastShot = -1
-const deadline = Date.now() + 260000
+const deadline = Date.now() + Number(process.env.BUDGET_MS || 400000)
 while (Date.now() < deadline) {
   const p = await pos()
   // one frame per shot, taken a moment after the cut settles
   const shot = Math.floor(p.s * 1000)
   if (shot !== lastShot) {
     lastShot = shot
-    if (n % 3 === 0) {
+    if (!process.env.ENDING_ONLY && n % 3 === 0) {
       await page.screenshot({ path: `${OUT}/f${String(n).padStart(3, '0')}-${p.s.toFixed(3)}.png` })
     }
     n++
   }
   if (p.waiting) {
-    await page.waitForTimeout(1600)
-    await page.screenshot({ path: `${OUT}/wait-${p.s.toFixed(3)}.png` })
+    await page.waitForTimeout(process.env.ENDING_ONLY ? 150 : 1600)
+    if (!process.env.ENDING_ONLY) await page.screenshot({ path: `${OUT}/wait-${p.s.toFixed(3)}.png` })
     await page.mouse.click(W / 2, H / 2)
     await page.waitForTimeout(300)
   }
   if (p.s > 0.999) break
-  await page.waitForTimeout(700)
+  await page.waitForTimeout(process.env.ENDING_ONLY ? 120 : 700)
 }
 // the ember
 await page.waitForTimeout(1200)

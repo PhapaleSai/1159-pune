@@ -13,27 +13,31 @@
 // window.
 import { rgb } from '../core/palette.js'
 import { clamp01, lerp, range } from '../core/ease.js'
-import { JETHALAL_WINDOW, windowRect } from './city.js'
+import { jethalalRect } from './city.js'
 
-const ACT_START = 0.28
-const ACT_END = 0.52
+// Film-time bounds of the gag. These are keyed to the three shots that are
+// ABOUT him (global 0.44 -> 0.64): when they were keyed to the old
+// continuous camera, the whole performance played while the camera was
+// pointed at the hills.
+const ACT_START = 0.385
+const ACT_END = 0.625
 
 // Keyframes. bodyY / plate are fractions of the window; leanIn and the arms are
 // 0..1. `offstage` steps rather than interpolating -- you are either in frame
 // or you are not.
 export const POSES = [
-  { t: 0.280, offstage: true,  bodyY: 0.34, leanIn: 0.00, armR: 0.00, armL: 0.00, plate: 0.0 },
-  { t: 0.300, offstage: false, bodyY: 0.30, leanIn: 0.05, armR: 0.05, armL: 0.05, plate: 1.0 }, // settles with a plate
-  { t: 0.340, offstage: false, bodyY: 0.28, leanIn: 0.45, armR: 0.05, armL: 0.05, plate: 1.0 }, // leans closer
-  { t: 0.370, offstage: false, bodyY: 0.26, leanIn: 0.95, armR: 0.05, armL: 0.05, plate: 1.0 }, // nose almost on it
-  { t: 0.390, offstage: false, bodyY: 0.30, leanIn: 0.10, armR: 0.30, armL: 0.05, plate: 0.6 }, // notices, opens the window
-  { t: 0.420, offstage: false, bodyY: 0.33, leanIn: 0.20, armR: 0.85, armL: 0.10, plate: 0.3 }, // reaches out with the stick
-  { t: 0.432, offstage: false, bodyY: 0.36, leanIn: 0.35, armR: 1.00, armL: 0.15, plate: 0.2 }, // leans further. further.
-  { t: 0.450, offstage: true,  bodyY: 0.60, leanIn: 0.00, armR: 0.20, armL: 0.20, plate: 0.0 }, // IT GOES OFF
-  { t: 0.480, offstage: true,  bodyY: 0.60, leanIn: 0.00, armR: 0.20, armL: 0.20, plate: 0.0 }, // a pause
-  { t: 0.495, offstage: false, bodyY: 0.32, leanIn: 0.00, armR: 0.00, armL: 0.00, plate: 0.0 }, // reappears, perfectly still
-  { t: 0.510, offstage: false, bodyY: 0.30, leanIn: 0.00, armR: 0.15, armL: 0.15, plate: 0.0 }, // dusts himself off
-  { t: 0.520, offstage: false, bodyY: 0.29, leanIn: 0.30, armR: 0.05, armL: 0.05, plate: 0.0 }  // back to the TV
+  { t: 0.377, offstage: true,  bodyY: 0.34, leanIn: 0.00, armR: 0.00, armL: 0.00, plate: 0.0 },
+  { t: 0.392, offstage: false, bodyY: 0.30, leanIn: 0.05, armR: 0.05, armL: 0.05, plate: 1.0 }, // settles with a plate
+  { t: 0.422, offstage: false, bodyY: 0.28, leanIn: 0.45, armR: 0.05, armL: 0.05, plate: 1.0 }, // leans closer
+  { t: 0.452, offstage: false, bodyY: 0.26, leanIn: 0.95, armR: 0.05, armL: 0.05, plate: 1.0 }, // nose almost on it
+  { t: 0.476, offstage: false, bodyY: 0.30, leanIn: 0.10, armR: 0.30, armL: 0.05, plate: 0.6 }, // notices, opens the window
+  { t: 0.500, offstage: false, bodyY: 0.33, leanIn: 0.20, armR: 0.85, armL: 0.10, plate: 0.3 }, // reaches out with the stick
+  { t: 0.532, offstage: false, bodyY: 0.36, leanIn: 0.35, armR: 1.00, armL: 0.15, plate: 0.2 }, // leans further. further.
+  { t: 0.546, offstage: true,  bodyY: 0.60, leanIn: 0.00, armR: 0.20, armL: 0.20, plate: 0.0 }, // IT GOES OFF
+  { t: 0.566, offstage: true,  bodyY: 0.60, leanIn: 0.00, armR: 0.20, armL: 0.20, plate: 0.0 }, // a pause
+  { t: 0.582, offstage: false, bodyY: 0.32, leanIn: 0.00, armR: 0.00, armL: 0.00, plate: 0.0 }, // reappears, perfectly still
+  { t: 0.602, offstage: false, bodyY: 0.30, leanIn: 0.00, armR: 0.15, armL: 0.15, plate: 0.0 }, // dusts himself off
+  { t: 0.625, offstage: false, bodyY: 0.29, leanIn: 0.30, armR: 0.05, armL: 0.05, plate: 0.0 }  // back to the TV
 ]
 
 /** Pure function of t, so the viewer can scrub the gag back and forth. */
@@ -55,31 +59,33 @@ export function poseAt (t) {
   }
 }
 
-const IGNITION = 0.432
+const IGNITION = 0.546
 
 /** The anar on his parapet: unlit, then lit, then burning on cheerfully. */
+const PEAK = IGNITION + 0.010     // the flash is brief; the fountain is not
+
 export function anarState (t) {
   if (t < IGNITION) return { lit: false, fizz: 0, flash: 0 }
-  const spike = t <= 0.445 ? 1 : Math.exp(-(t - 0.445) / 0.022)
-  const steady = 0.08 * range(t, 0.445, 0.48)
+  const spike = t <= PEAK ? 1 : Math.exp(-(t - PEAK) / 0.018)
+  const steady = 0.06 * range(t, PEAK, PEAK + 0.05)
   return {
     lit: true,
-    fizz: clamp01(0.35 + 0.65 * range(t, IGNITION, 0.46)),
+    fizz: clamp01(0.35 + 0.65 * range(t, IGNITION, IGNITION + 0.03)),
     flash: clamp01(spike + steady)
   }
 }
 
 /** The TV flicker: slow and irregular, never a strobe. Constant when motion
  *  is reduced -- the room is simply lit. */
-export const tvGlowAt = (t, reduced) =>
-  reduced ? 0.9 : 0.82 + 0.18 * Math.sin(t * 140) * Math.sin(t * 53 + 1.1)
+export const tvGlowAt = (t, reduced, clock) =>
+  reduced ? 0.9 : 0.82 + 0.18 * Math.sin((clock || 0) * 13) * Math.sin((clock || 0) * 5.1 + 1.1)
 
 export function drawJethalal (ctx, env) {
   const { t, w, p } = env
   if (t < ACT_START) return
   ctx._layer?.('neighbour')
 
-  const win = windowRect(JETHALAL_WINDOW.building, JETHALAL_WINDOW.col, JETHALAL_WINDOW.row, env)
+  const win = jethalalRect(env)
   const pose = poseAt(t)
   const anar = anarState(t)
 
@@ -88,7 +94,7 @@ export function drawJethalal (ctx, env) {
   const gutter = env.reduced
     ? 1
     : (t > 0.45 && t < 0.49 ? 0.45 + 0.55 * Math.abs(Math.sin(t * 320)) : 1)
-  const tvGlow = tvGlowAt(t, env.reduced) * gutter
+  const tvGlow = tvGlowAt(t, env.reduced, env.clock) * gutter
   ctx.save()
   ctx.beginPath()
   ctx.rect(win.x, win.y, win.w, win.h)
@@ -103,50 +109,113 @@ export function drawJethalal (ctx, env) {
   ctx.fillStyle = ceil
   ctx.fillRect(win.x, win.y, win.w, win.h)
 
-  // --- the silhouette: six filled primitives, no face, no features ---
+  // --- the room behind him, so the window is a room and not a rectangle ---
+  const unit = win.h
+  ctx.fillStyle = 'rgba(120,70,22,0.30)'
+  ctx.fillRect(win.x, win.y + unit * 0.74, win.w, unit * 0.26)      // the floor
+  ctx.fillStyle = 'rgba(40,22,8,0.35)'
+  ctx.fillRect(win.x + win.w * 0.03, win.y + unit * 0.46, win.w * 0.16, unit * 0.30)  // a cupboard
+  // the television he was watching, throwing the light
+  ctx.fillStyle = 'rgba(255,236,190,0.55)'
+  ctx.fillRect(win.x + win.w * 0.78, win.y + unit * 0.40, win.w * 0.17, unit * 0.22)
+
+  // --- the performance: a silhouette, no face, no features ---
   if (!pose.offstage) {
-    const unit = win.h
-    const cx = win.x + win.w * (0.46 + pose.leanIn * 0.16)
-    const by = win.y + unit * pose.bodyY
-    const bodyW = win.w * 0.34
-    const bodyH = unit * 0.52
-    ctx.fillStyle = 'rgba(12,8,4,0.93)'
-    // belly: wider than it is tall at the waist
+    // He is alive even when the pose is not changing: a held shot on a
+    // motionless shape is a photograph, and this one runs for twenty seconds.
+    const ck = env.clock || 0
+    const beat = env.reduced ? 0 : Math.sin(ck * 9)
+    const breath = env.reduced ? 0 : Math.sin(ck * 1.7) * unit * 0.010
+    const fidget = env.reduced ? 0 : Math.sin(ck * 2.6 + 1.1) * unit * 0.006
+
+    const cx = win.x + win.w * (0.44 + pose.leanIn * 0.14)
+    const by = win.y + unit * pose.bodyY + breath
+    const bodyW = win.w * 0.30
+    const bodyH = unit * 0.50
+    const ink = 'rgba(10,6,3,0.94)'
+    ctx.fillStyle = ink
+    ctx.strokeStyle = ink
+    ctx.lineJoin = 'round'
+    ctx.lineCap = 'round'
+
+    // legs, planted, one knee slightly bent
+    ctx.lineWidth = bodyW * 0.26
     ctx.beginPath()
-    ctx.ellipse(cx, by + bodyH * 0.58, bodyW * 0.62, bodyH * 0.44, 0, 0, Math.PI * 2)
-    ctx.fill()
-    // shoulders
-    ctx.fillRect(cx - bodyW * 0.44, by + bodyH * 0.16, bodyW * 0.88, bodyH * 0.30)
-    // head
+    ctx.moveTo(cx - bodyW * 0.18, by + bodyH * 0.92)
+    ctx.lineTo(cx - bodyW * 0.24, by + bodyH * 1.42)
+    ctx.moveTo(cx + bodyW * 0.18, by + bodyH * 0.92)
+    ctx.lineTo(cx + bodyW * (0.26 + 0.04 * pose.leanIn), by + bodyH * 1.42)
+    ctx.stroke()
+
+    // the kurta: narrow at the shoulder, round at the middle, flared at the hem
     ctx.beginPath()
-    ctx.arc(cx, by, unit * 0.105, 0, Math.PI * 2)
+    ctx.moveTo(cx - bodyW * 0.42, by + bodyH * 0.18)
+    ctx.quadraticCurveTo(cx - bodyW * 0.78, by + bodyH * 0.62, cx - bodyW * 0.60, by + bodyH * 1.00)
+    ctx.lineTo(cx + bodyW * 0.60, by + bodyH * 1.00)
+    ctx.quadraticCurveTo(cx + bodyW * 0.78, by + bodyH * 0.62, cx + bodyW * 0.42, by + bodyH * 0.18)
+    ctx.closePath()
     ctx.fill()
+
+    // shoulders and neck
+    ctx.beginPath()
+    ctx.ellipse(cx, by + bodyH * 0.20, bodyW * 0.46, bodyH * 0.15, 0, 0, Math.PI * 2)
+    ctx.fill()
+    ctx.lineWidth = bodyW * 0.17
+    ctx.beginPath()
+    ctx.moveTo(cx, by + bodyH * 0.16)
+    ctx.lineTo(cx, by + bodyH * 0.02)
+    ctx.stroke()
+
+    // the head, turning a little as he watches the thing he should not touch
+    const turn = pose.leanIn * 0.10 + fidget * 0.5
+    ctx.beginPath()
+    ctx.ellipse(cx + turn * bodyW, by - unit * 0.012, unit * 0.058, unit * 0.066, 0, 0, Math.PI * 2)
+    ctx.fill()
+    // hair: a silhouette shape only
+    ctx.beginPath()
+    ctx.ellipse(cx + turn * bodyW, by - unit * 0.052, unit * 0.056, unit * 0.030, 0, Math.PI, 0)
+    ctx.fill()
+
     // the reaching arm, and the long stick at the end of it
     const reach = pose.armR
-    if (reach > 0.02) {
-      ctx.lineCap = 'round'
-      ctx.strokeStyle = 'rgba(12,8,4,0.93)'
-      ctx.lineWidth = Math.max(1.4, win.w * 0.055)
+    ctx.lineWidth = bodyW * 0.20
+    ctx.beginPath()
+    ctx.moveTo(cx + bodyW * 0.36, by + bodyH * 0.28)
+    const ex = cx + bodyW * (0.40 + reach * 1.9)
+    const ey = by + bodyH * (0.30 + reach * 0.42) + (reach > 0.4 ? beat * unit * 0.004 : 0)
+    ctx.quadraticCurveTo(cx + bodyW * (0.70 + reach * 0.8), by + bodyH * 0.18, ex, ey)
+    ctx.stroke()
+    if (reach > 0.35) {
+      // the stick: the part of this that was always going to end badly
+      ctx.lineWidth = Math.max(1, bodyW * 0.07)
       ctx.beginPath()
-      ctx.moveTo(cx + bodyW * 0.30, by + bodyH * 0.26)
-      ctx.lineTo(cx + bodyW * (0.30 + reach * 1.5), by + bodyH * (0.26 + reach * 0.55))
+      ctx.moveTo(ex, ey)
+      ctx.lineTo(ex + bodyW * 0.95, ey + bodyH * 0.10)
       ctx.stroke()
     }
-    // the other arm
-    ctx.lineWidth = Math.max(1.2, win.w * 0.045)
+
+    // the other arm, holding the plate up and away
+    ctx.lineWidth = bodyW * 0.18
+    const lx = cx - bodyW * (0.42 + pose.armL * 0.7)
+    const ly = by + bodyH * (0.32 + pose.armL * 0.30)
     ctx.beginPath()
-    ctx.moveTo(cx - bodyW * 0.30, by + bodyH * 0.26)
-    ctx.lineTo(cx - bodyW * (0.30 + pose.armL * 0.9), by + bodyH * (0.26 + pose.armL * 0.4))
+    ctx.moveTo(cx - bodyW * 0.36, by + bodyH * 0.28)
+    ctx.quadraticCurveTo(cx - bodyW * 0.62, by + bodyH * 0.30, lx, ly)
     ctx.stroke()
-    // the plate
     if (pose.plate > 0.03) {
+      ctx.save()
       ctx.globalAlpha = clamp01(pose.plate)
       ctx.beginPath()
-      ctx.ellipse(cx + bodyW * 0.1, by + bodyH * 0.84, bodyW * 0.30, unit * 0.022, 0, 0, Math.PI * 2)
+      ctx.ellipse(lx - bodyW * 0.08, ly - bodyH * 0.03, bodyW * 0.34, unit * 0.020, 0, 0, Math.PI * 2)
       ctx.fill()
-      ctx.globalAlpha = 1
+      // something on it, piled high
+      ctx.beginPath()
+      ctx.ellipse(lx - bodyW * 0.08, ly - bodyH * 0.07, bodyW * 0.17, unit * 0.022, 0, Math.PI, 0)
+      ctx.fill()
+      ctx.restore()
     }
   }
+
   ctx.restore()
 
   // --- the anar on the parapet, outside his window ---
@@ -169,7 +238,7 @@ export function drawJethalal (ctx, env) {
     ctx.lineWidth = Math.max(0.8, w * 0.0014)
     for (let i = 0; i < 9; i++) {
       const spread = (i / 8 - 0.5) * win.w * 1.1
-      const wobble = env.reduced ? 0.8 : 0.6 + 0.4 * Math.sin(i * 2.1 + t * 90)
+      const wobble = env.reduced ? 0.8 : 0.6 + 0.4 * Math.sin(i * 2.1 + (env.clock || 0) * 7)
       const up = win.h * (0.18 + 0.5 * anar.fizz) * wobble
       ctx.beginPath()
       ctx.moveTo(ax + win.w * 0.07, ay - win.h * 0.10)

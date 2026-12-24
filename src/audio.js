@@ -38,19 +38,32 @@ export function bedGain (t) {
   return base * breathDip * midnight
 }
 
+/**
+ * The night, as a list of things you hear.
+ *
+ * `v` is the voice: two events of the same kind must never carry the same
+ * one, or the evening sounds like a four-bar loop. Every kind here has a
+ * case in play(); an event whose kind does not is simply silent, which is
+ * how the anar spent most of its life.
+ */
 export const EVENTS = [
-  { id: 'dog-1',          t: 0.08, kind: 'dog' },
-  { id: 'cracker-far-1',  t: 0.20, kind: 'cracker' },
-  { id: 'bell-1',         t: 0.30, kind: 'bell' },    // Parvati, across the haze
-  { id: 'anar',           t: 0.37, kind: 'anar' },    // ambience, not scoring
-  { id: 'cracker-far-2',  t: 0.38, kind: 'cracker' },
-  { id: 'dog-2',          t: 0.46, kind: 'dog' },
-  { id: 'cracker-far-3',  t: 0.58, kind: 'cracker' },
-  { id: 'bell-2',         t: 0.66, kind: 'bell' },
-  { id: 'dog-3',          t: 0.72, kind: 'dog' },
-  { id: 'cracker-far-4',  t: 0.80, kind: 'cracker' },
-  { id: 'crackers-wall',  t: 0.92, kind: 'cracker' },
-  { id: 'piano',          t: 0.93, kind: 'piano' }
+  { id: 'dog-1',          t: 0.07, kind: 'dog',     v: 0 },
+  { id: 'scooter',        t: 0.13, kind: 'scooter', v: 0 },  // two-stroke, going past
+  { id: 'cracker-far-1',  t: 0.20, kind: 'cracker', v: 0 },
+  { id: 'bell-1',         t: 0.29, kind: 'bell',    v: 0 },  // Parvati, across the haze
+  { id: 'horn',           t: 0.34, kind: 'horn',    v: 0 },  // somebody impatient, far off
+  { id: 'cracker-far-2',  t: 0.40, kind: 'cracker', v: 1 },
+  { id: 'dog-2',          t: 0.46, kind: 'dog',     v: 1 },
+  { id: 'rocket',         t: 0.50, kind: 'rocket',  v: 0 },  // a whistle, then a pop
+  { id: 'anar',           t: 0.546, kind: 'anar',   v: 0 },  // his, and it is close
+  { id: 'cheer',          t: 0.60, kind: 'cheer',   v: 0 },  // a balcony enjoying it
+  { id: 'cracker-far-3',  t: 0.66, kind: 'cracker', v: 2 },
+  { id: 'bell-2',         t: 0.70, kind: 'bell',    v: 1 },
+  { id: 'dog-3',          t: 0.76, kind: 'dog',     v: 2 },
+  { id: 'cracker-far-4',  t: 0.82, kind: 'cracker', v: 3 },
+  { id: 'conch',          t: 0.905, kind: 'conch',  v: 0 },  // the year turning
+  { id: 'crackers-wall',  t: 0.92, kind: 'cracker', v: 4 },
+  { id: 'piano',          t: 0.93, kind: 'piano',   v: 0 }
 ]
 
 const PIANO_PHRASE = [392.00, 440.00, 523.25, 587.33, 659.25]  // the only melody
@@ -168,12 +181,125 @@ export function createAudio ({ AudioCtor = (typeof window !== 'undefined' ? (win
 
   function play (ev, t) {
     switch (ev.kind) {
-      case 'dog':
-        voice(() => noiseBurst(0.22, 640, 0.17))
+      case 'dog': {
+        // three different dogs, not one dog three times
+        const pitch = [640, 430, 880][ev.v % 3]
+        const barks = [2, 3, 1][ev.v % 3]
+        voice(() => {
+          for (let i = 0; i < barks; i++) {
+            setTimeout(() => {
+              if (!ac || muted) return
+              noiseBurst(0.17 + (ev.v % 2) * 0.06, pitch * (0.92 + Math.random() * 0.18), 0.16)
+              tone(pitch * 0.42, 0.14, 0.05, 'sawtooth')
+            }, i * (190 + ev.v * 45))
+          }
+        })
+        break
+      }
+
+      case 'scooter': {
+        // a two-stroke going past: it arrives, it passes, it is gone
+        voice(() => {
+          const o = ac.createOscillator()
+          o.type = 'sawtooth'
+          const g = ac.createGain()
+          const f = ac.createBiquadFilter()
+          f.type = 'lowpass'
+          f.frequency.value = 900
+          const now = ac.currentTime
+          o.frequency.setValueAtTime(74, now)
+          o.frequency.linearRampToValueAtTime(128, now + 1.5)
+          o.frequency.linearRampToValueAtTime(58, now + 3.4)
+          g.gain.setValueAtTime(0.0001, now)
+          g.gain.linearRampToValueAtTime(0.085, now + 1.4)
+          g.gain.exponentialRampToValueAtTime(0.0001, now + 3.4)
+          o.connect(f).connect(g).connect(master)
+          o.start(now)
+          o.stop(now + 3.5)
+        })
+        break
+      }
+
+      case 'horn':
+        // two flat notes a semitone apart: unmistakably a car, unmistakably far
+        voice(() => {
+          tone(392, 0.5, 0.055, 'square')
+          tone(415, 0.5, 0.040, 'square')
+          setTimeout(() => {
+            if (!ac || muted) return
+            tone(392, 0.32, 0.040, 'square')
+            tone(415, 0.32, 0.030, 'square')
+          }, 620)
+        })
+        break
+
+      case 'rocket':
+        // the whistle going up, a beat of nothing, then the pop
+        voice(() => {
+          const o = ac.createOscillator()
+          o.type = 'sine'
+          const g = ac.createGain()
+          const now = ac.currentTime
+          o.frequency.setValueAtTime(680, now)
+          o.frequency.exponentialRampToValueAtTime(2100, now + 1.25)
+          g.gain.setValueAtTime(0.0001, now)
+          g.gain.linearRampToValueAtTime(0.05, now + 0.25)
+          g.gain.exponentialRampToValueAtTime(0.0001, now + 1.3)
+          o.connect(g).connect(master)
+          o.start(now)
+          o.stop(now + 1.35)
+        })
+        voice(() => setTimeout(() => {
+          if (!ac || muted) return
+          noiseBurst(0.1, 900, 0.17)
+          noiseBurst(0.3, 2600, 0.07)
+        }, 1420))
+        break
+
+      case 'cheer':
+        // a balcony enjoying someone else's misfortune: voices, no words
+        voice(() => {
+          for (let i = 0; i < 5; i++) {
+            setTimeout(() => {
+              if (!ac || muted) return
+              const f = 300 + Math.random() * 500
+              noiseBurst(0.45 + Math.random() * 0.4, f, 0.045)
+              tone(f * 1.5, 0.35, 0.018, 'triangle')
+            }, i * 130 + Math.random() * 180)
+          }
+        })
+        break
+
+      case 'conch':
+        // long, single, and the only thing in the film that sounds like a year ending
+        voice(() => {
+          const o = ac.createOscillator()
+          o.type = 'sawtooth'
+          const f = ac.createBiquadFilter()
+          f.type = 'lowpass'
+          f.frequency.value = 1100
+          const g = ac.createGain()
+          const now = ac.currentTime
+          o.frequency.setValueAtTime(233, now)
+          o.frequency.linearRampToValueAtTime(240, now + 0.5)
+          g.gain.setValueAtTime(0.0001, now)
+          g.gain.linearRampToValueAtTime(0.12, now + 0.45)
+          g.gain.setValueAtTime(0.12, now + 1.9)
+          g.gain.exponentialRampToValueAtTime(0.0001, now + 3.0)
+          o.connect(f).connect(g).connect(master)
+          o.start(now)
+          o.stop(now + 3.1)
+        })
         break
       case 'bell':
-        // three detuned partials, long decay, very low gain
+        // two different bells: the big one at Parvati, and a smaller one nearer
         voice(() => {
+          if (ev.v === 1) {
+            tone(698.5, 2.6, 0.11)
+            tone(703.0, 2.6, 0.07)
+            tone(1397.0, 2.0, 0.055)
+            return
+          }
           tone(523.25, 4.0, 0.14)
           tone(527.0, 4.0, 0.095)
           tone(1046.5, 3.2, 0.075)
@@ -187,8 +313,10 @@ export function createAudio ({ AudioCtor = (typeof window !== 'undefined' ? (win
       case 'cracker': {
         // crackers crackle; they do not boom. Irregular stuttering clusters.
         const wall = ev.id === 'crackers-wall'
-        const n = wall ? 4 : 3
-        const rounds = wall ? 9 : 1
+        // each distant string of crackers has its own length and register
+        const n = wall ? 4 : 2 + (ev.v % 3)
+        const rounds = wall ? 9 : 1 + (ev.v % 2)
+        const reg = wall ? 1 : [1, 0.72, 1.35, 0.88][ev.v % 4]
         voice(() => {
           for (let round = 0; round < rounds; round++) {
             // spread over time: a wall of crackers, not fifty nodes in one frame
@@ -197,7 +325,7 @@ export function createAudio ({ AudioCtor = (typeof window !== 'undefined' ? (win
               for (let i = 0; i < n; i++) {
                 const dur = 0.03 + Math.random() * 0.05
                 const g = (wall ? 0.26 : 0.11) * (0.5 + Math.random() * 0.5)
-                noiseBurst(dur, 900 + Math.random() * 2400, g)
+                noiseBurst(dur, (900 + Math.random() * 2400) * reg, g)
               }
               if (wall && round % 3 === 0) noiseBurst(0.09, 320, 0.16)  // a deeper one
             }, round * 170 + Math.random() * 90)
@@ -225,6 +353,8 @@ export function createAudio ({ AudioCtor = (typeof window !== 'undefined' ? (win
 
   return {
     get muted () { return muted },
+    get fired () { return fired },
+    get nodeCount () { return started ? PERSISTENT_NODES + voices * 2 : 0 },
 
     /**
      * The room the film opens in: the low hum of a television left on, and
@@ -241,39 +371,6 @@ export function createAudio ({ AudioCtor = (typeof window !== 'undefined' ? (win
       })
     },
 
-    /**
-     * The ember, touched. One sharp crack close to the glass, then the
-     * shimmer of it opening out, then the phrase resolving.
-     */
-    burst () {
-      if (!started || muted || !ac) return
-      voice(() => {
-        noiseBurst(0.07, 1400, 0.30)                // the crack
-        noiseBurst(0.06, 420, 0.22)                 // its body
-      })
-      voice(() => {
-        // the shimmer, spreading
-        for (let i = 0; i < 7; i++) {
-          setTimeout(() => {
-            if (!ac || muted) return
-            noiseBurst(0.10 + Math.random() * 0.18, 2200 + Math.random() * 2600, 0.10)
-          }, 90 + i * 85 + Math.random() * 70)
-        }
-      })
-      voice(() => {
-        // and the phrase lands under it
-        ;[523.25, 659.25, 783.99, 1046.5].forEach((f, i) => {
-          setTimeout(() => {
-            if (!ac || muted) return
-            tone(f, 2.4, 0.16, 'sine')
-            tone(f * 2, 1.4, 0.055, 'triangle')
-          }, i * 300)
-        })
-      })
-    },
-    get fired () { return fired },
-    get nodeCount () { return started ? PERSISTENT_NODES + voices * 2 : 0 },
-
     start () {
       if (started || muted || !AudioCtor) return
       ac = new AudioCtor()
@@ -289,6 +386,68 @@ export function createAudio ({ AudioCtor = (typeof window !== 'undefined' ? (win
       muted = !!v
       try { store?.setItem?.(MUTE_KEY, muted ? '1' : '0') } catch { /* storage denied */ }
       if (master) master.gain.value = muted ? 0 : 1
+    },
+
+    /** Fire one event by id. For verifying that nothing in the film is silent. */
+    playFor (id) {
+      const ev = EVENTS.find(e => e.id === id)
+      if (!ev || !started || muted || !ac) return false
+      play(ev, ev.t)
+      return true
+    },
+
+    /**
+     * The ember, touched. This is the moment the whole film lands on, so it
+     * is built like a real firework rather than a noise: the shell breaks,
+     * the sound of it reaches you a beat later because the thing is across
+     * a yard, the debris crackles down, and it rolls off the buildings
+     * before the phrase resolves under it.
+     */
+    burst () {
+      if (!started || muted || !ac) return
+      const at = (ms, fn) => setTimeout(() => { if (ac && !muted) fn() }, ms)
+
+      // the shell opening: felt before it is heard
+      voice(() => {
+        noiseBurst(0.05, 2600, 0.20)        // the flash of it, close to the glass
+        noiseBurst(0.09, 760, 0.16)
+      })
+
+      // the report, arriving across the yard
+      voice(() => at(120, () => {
+        noiseBurst(0.055, 420, 0.34)        // the crack
+        noiseBurst(0.22, 170, 0.26)         // its body
+        tone(78, 0.45, 0.10, 'sine')        // the thump you feel
+      }))
+
+      // the debris: a long irregular crackle falling away
+      voice(() => {
+        for (let i = 0; i < 16; i++) {
+          at(260 + i * 95 + Math.random() * 110, () => {
+            const far = i / 16
+            noiseBurst(0.04 + Math.random() * 0.07,
+              1600 + Math.random() * 3400,
+              0.13 * (1 - far * 0.75))
+          })
+        }
+      })
+
+      // and it rolls off the buildings
+      voice(() => {
+        at(360, () => noiseBurst(0.7, 300, 0.09))
+        at(700, () => noiseBurst(0.9, 230, 0.055))
+        at(1150, () => noiseBurst(1.1, 180, 0.032))
+      })
+
+      // the phrase, landing under all of it
+      voice(() => {
+        ;[523.25, 659.25, 783.99, 1046.5].forEach((f, i) => {
+          at(520 + i * 300, () => {
+            tone(f, 2.6, 0.16, 'sine')
+            tone(f * 2, 1.5, 0.055, 'triangle')
+          })
+        })
+      })
     },
 
     update (t, jump = 0) {

@@ -6,7 +6,7 @@ test('shots tile the whole film without a gap', () => {
     expect(SHOTS[i].at).toBeCloseTo(SHOTS[i - 1].until, 6)
   }
   expect(SHOTS[0].at).toBe(0)
-  expect(SHOTS[SHOTS.length - 1].until).toBeGreaterThan(1)
+  expect(SHOTS[SHOTS.length - 1].until).toBeCloseTo(1, 6)
 })
 
 test('the camera cuts between shots instead of gliding', () => {
@@ -42,10 +42,12 @@ test('a dip goes to black at the cut and clears in the middle of the shot', () =
   expect(transitionAt((dip.at + dip.until) / 2)).toBeLessThan(0.05)
 })
 
-test('the film opens and closes on black', () => {
+test('the film opens on black and never closes on it', () => {
   expect(edgeFade(0)).toBe(1)
   expect(edgeFade(0.5)).toBe(0)
-  expect(edgeFade(1)).toBe(1)
+  // the last shot is where the ember waits to be touched: fading out there
+  // blacks the picture before the viewer can reach it
+  expect(edgeFade(1)).toBe(0)
 })
 
 test('the film frames what each beat is about', () => {
@@ -62,4 +64,10 @@ test('the shot list is a film, not a pan', () => {
   expect(SHOTS.length).toBeGreaterThanOrEqual(12)
   const shortest = Math.min(...SHOTS.map(s => s.until - s.at))
   expect(shortest).toBeGreaterThan(0.02)
+})
+
+test('the end of the film is not black', () => {
+  // the greeting is the last image; nothing may darken it
+  expect(transitionAt(0.999)).toBeLessThan(0.05)
+  expect(edgeFade(0.999)).toBe(0)
 })

@@ -43,6 +43,21 @@ export function windowLitCount (t) {
 }
 
 /** Geometry of one window, shared with layers/jethalal.js so they cannot drift. */
+/**
+ * The one window with someone in it is the whole middle act, and the camera
+ * pushes in to 2.7x on it. At ordinary cell size that is a few dozen pixels
+ * of silhouette magnified into mush, so it gets a window of its own: a wide
+ * living-room window, big enough to hold a performance.
+ */
+export const JETHALAL_SCALE = Object.freeze({ w: 2.5, h: 1.9 })
+
+export function jethalalRect (env) {
+  const r = windowRect(JETHALAL_WINDOW.building, JETHALAL_WINDOW.col, JETHALAL_WINDOW.row, env)
+  const w2 = r.w * JETHALAL_SCALE.w
+  const h2 = r.h * JETHALAL_SCALE.h
+  return { x: r.x - (w2 - r.w) / 2, y: r.y - (h2 - r.h) * 0.65, w: w2, h: h2 }
+}
+
 export function windowRect (bi, col, row, env) {
   const { w, h, horizonY } = env
   const b = BUILDINGS[bi]
@@ -160,8 +175,8 @@ export function drawCity (ctx, env) {
 }
 
 /** The string lights' shimmer, and nothing else. Constant when motion is reduced. */
-export const shimmerAt = (i, t, reduced) =>
-  reduced ? 0.8 : 0.55 + 0.45 * Math.sin(i * 1.7 + t * 9)
+export const shimmerAt = (i, t, reduced, clock) =>
+  reduced ? 0.8 : 0.55 + 0.45 * Math.sin(i * 1.7 + t * 9 + (clock || 0) * 0.8)
 
 /** Diwali string lights, still up on one parapet. */
 function drawStringLights (ctx, env, groundY) {
@@ -183,7 +198,7 @@ function drawStringLights (ctx, env, groundY) {
     const lx = lerp(x0, x1, u)
     const ly = y + Math.sin(Math.PI * u) * sag * 1.3
     const warm = i % 3 === 0 ? p.windowCool : p.templeLight
-    const shimmer = shimmerAt(i, t, reduced)
+    const shimmer = shimmerAt(i, t, reduced, env.clock)
     ctx.globalAlpha = clamp01(alpha * shimmer)
     ctx.fillStyle = rgb(warm)
     ctx.fillRect(lx - w * 0.0022, ly - w * 0.0022, w * 0.0044, w * 0.0044)

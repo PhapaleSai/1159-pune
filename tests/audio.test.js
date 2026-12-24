@@ -69,7 +69,8 @@ test('muted path never constructs an AudioContext', () => {
 })
 
 test('the gag gets ambience but is never scored', () => {
-  const ids = EVENTS.filter(e => e.t >= 0.28 && e.t <= 0.52).map(e => e.id)
+  // the gag now runs 0.385 -> 0.625 in film time
+  const ids = EVENTS.filter(e => e.t >= 0.385 && e.t <= 0.625).map(e => e.id)
   expect(ids).toContain('anar')
   expect(ids.some(i => /thump|fall|clatter|plate|sting|laugh/.test(i))).toBe(false)
 })
@@ -165,4 +166,43 @@ test('the bed sits where a phone speaker can reproduce it', () => {
 test('the mix is loud enough to hear without headphones', () => {
   // -29 dBFS measured; an ambient film mix wants roughly -18
   for (let i = 0; i <= 10; i++) expect(bedGain(i / 10)).toBeGreaterThan(0.26)
+})
+
+test('no event in the film is silent', () => {
+  // an event whose kind has no case in play() fires and makes nothing
+  for (const ev of EVENTS) {
+    // a fresh context per event: voices are pooled, and a shared one would
+    // run out of them and report a real sound as silence
+    const a = createAudio({ AudioCtor: FakeCtx })
+    a.start()
+    const before = a.nodeCount
+    a.playFor(ev.id)
+    expect(a.nodeCount, `${ev.id} (${ev.kind}) made no sound`).toBeGreaterThan(before)
+  }
+})
+
+test('nothing in the film has the same voice twice', () => {
+  // repeated kinds must differ, or the night sounds like a loop
+  const seen = new Set()
+  for (const ev of EVENTS) {
+    const voice = `${ev.kind}:${ev.v ?? 0}`
+    expect(seen.has(voice), `${ev.id} repeats the voice ${voice}`).toBe(false)
+    seen.add(voice)
+  }
+})
+
+test("the anar's sound happens when the anar happens", () => {
+  // keyed to the old timeline it went off while the camera was elsewhere
+  const anar = EVENTS.find(e => e.kind === 'anar')
+  expect(anar.t).toBeGreaterThan(0.50)
+  expect(anar.t).toBeLessThan(0.58)
+})
+
+test('the firework is built from more than one sound', () => {
+  // the payoff of the film: a single noise burst is not a firework
+  const a = createAudio({ AudioCtor: FakeCtx })
+  a.start()
+  const before = a.nodeCount
+  a.burst()
+  expect(a.nodeCount - before).toBeGreaterThanOrEqual(6)
 })
