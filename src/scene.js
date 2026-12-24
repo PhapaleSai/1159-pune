@@ -101,7 +101,7 @@ export function createRenderer (canvas, { win = window } = {}) {
       // A phone is tall and narrow: the same push that frames a shot on a
       // laptop crops the room away. Damp the zoom AND pull the focus back
       // toward centre, or an off-centre shot loses the edge of the frame.
-      const damp = h / w > 1.3 ? 0.45 : 1
+      const damp = h / w > 1.3 ? 0.62 : 1
       const scale = 1 + (cam.scale - 1) * damp
       const fx = 0.5 + (cam.x - 0.5) * damp
       const fy = 0.5 + (cam.y - 0.5) * damp

@@ -1,3 +1,4 @@
+import { jethalalRect, windowRect } from '../src/layers/city.js'
 import { test, expect } from 'vitest'
 import { POSES, poseAt, anarState, drawJethalal } from '../src/layers/jethalal.js'
 import { fakeCtx } from './helpers/fakeCtx.js'
@@ -68,4 +69,12 @@ test('poses interpolate without gaps across the whole act', () => {
     expect(typeof p.offstage).toBe('boolean')
   }
   expect(POSES.length).toBeGreaterThanOrEqual(5)
+})
+
+test('his window is big enough to hold a close-up', () => {
+  const env = envAt(0.5, 420, 900)
+  const r = jethalalRect(env)
+  const ordinary = windowRect(1, 0, 0, env)
+  expect(r.w).toBeGreaterThan(ordinary.w * 3)
+  expect(r.h).toBeGreaterThan(ordinary.h * 2.5)
 })

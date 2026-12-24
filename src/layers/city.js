@@ -49,7 +49,7 @@ export function windowLitCount (t) {
  * of silhouette magnified into mush, so it gets a window of its own: a wide
  * living-room window, big enough to hold a performance.
  */
-export const JETHALAL_SCALE = Object.freeze({ w: 2.5, h: 1.9 })
+export const JETHALAL_SCALE = Object.freeze({ w: 3.6, h: 2.8 })
 
 export function jethalalRect (env) {
   const r = windowRect(JETHALAL_WINDOW.building, JETHALAL_WINDOW.col, JETHALAL_WINDOW.row, env)
