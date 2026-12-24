@@ -7,7 +7,8 @@ import { envAt } from './helpers/envAt.js'
 test('registered layers are drawn back to front', () => {
   const ctx = fakeCtx()
   drawScene(ctx, envAt(0.5))
-  expect(ctx.layerOrder).toEqual(['sky', 'city', 'hills', 'street', 'jethalal', 'haze', 'glass', 'room'])
+  // t=0.5: crackers and the moon are not yet on screen at this scroll position
+  expect(ctx.layerOrder).toEqual(['sky', 'crackers', 'city', 'hills', 'street', 'jethalal', 'haze', 'glass', 'room'])
 })
 
 test('drawScene tolerates an unregistered layer', () => {
