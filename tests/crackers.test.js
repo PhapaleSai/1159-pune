@@ -1,6 +1,7 @@
 import { test, expect } from 'vitest'
 import { crackerBursts, particleBudget, drawCrackers } from '../src/layers/crackers.js'
-import { drawMoon, moonTerminatorSide } from '../src/layers/moonLayer.js'
+import { drawMoon, moonTerminatorSide, terminatorOffset, litSide } from '../src/layers/moonLayer.js'
+import { MOON_1159 } from '../src/core/moon.js'
 import { drawScene } from '../src/scene.js'
 import { fakeCtx } from './helpers/fakeCtx.js'
 import { envAt } from './helpers/envAt.js'
@@ -27,6 +28,17 @@ test('the moon is a waning half lit on its left limb', () => {
   drawMoon(ctx, envAt(0.98))
   expect(ctx.calls).toContain('fill')
   expect(moonTerminatorSide(ctx)).toBe('left')
+  expect(litSide(MOON_1159)).toBe('left')
+})
+
+test('the terminator sits just left of centre, not at the limb', () => {
+  // 48.5% lit: a half moon, NOT a crescent. An offset-circle shadow gets this
+  // wrong and draws a thin sliver.
+  const k = terminatorOffset(MOON_1159.illum)
+  expect(k).toBeLessThan(0)
+  expect(Math.abs(k)).toBeLessThan(0.1)
+  expect(terminatorOffset(0.5)).toBe(0)
+  expect(terminatorOffset(1)).toBe(1)
 })
 
 test('the moon is absent before midnight', () => {

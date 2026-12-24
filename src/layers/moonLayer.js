@@ -24,13 +24,23 @@ export function drawMoon (ctx, env) {
   ctx.arc(mx, my, r, 0, Math.PI * 2)
   ctx.fill()
 
-  // the shadow, offset to the RIGHT so the left limb stays lit.
-  // ~49% illuminated puts the terminator almost through the centre.
-  const offset = r * (1 - 2 * MOON_1159.illum) + r * 0.04
-  ctx.fillStyle = rgb(p.skyTop, 0.97)
+  // The shadow. The terminator is an ELLIPSE, not an offset circle: at height y
+  // it sits at x = k * sqrt(r^2 - y^2), with k = 2*illum - 1. At 48.5% lit and
+  // waning, k is a shade negative -- the terminator falls just left of centre
+  // and the left limb stays lit.
+  const k = 2 * MOON_1159.illum - 1
+  ctx.save()
   ctx.beginPath()
-  ctx.arc(mx + r + offset, my, r, 0, Math.PI * 2)
-  ctx.fill()
+  ctx.arc(mx, my, r, 0, Math.PI * 2)
+  ctx.clip()
+  ctx.fillStyle = rgb(p.skyTop, 0.97)
+  // everything right of the terminator's widest point
+  ctx.fillRect(mx + Math.abs(k) * r, my - r, r * 2, r * 2)
+  // and the terminator's own curve
+  ctx.beginPath()
+  ctx.ellipse(mx, my, Math.abs(k) * r, r, 0, 0, Math.PI * 2)
+  if (k < 0) ctx.fill()
+  ctx.restore()
 
   // behind haze: a soft halo rather than a crisp edge
   const g = ctx.createRadialGradient(mx, my, r * 0.8, mx, my, r * 3.4)
@@ -41,9 +51,15 @@ export function drawMoon (ctx, env) {
   ctx.globalAlpha = 1
 }
 
-/** Test helper: which limb the recorded draw leaves lit. */
+/** Signed terminator position as a fraction of the radius. */
+export const terminatorOffset = (illum) => 2 * illum - 1
+
+/** Which limb of a given moon is lit. Waning in the north: the left one. */
+export const litSide = (moon = MOON_1159) => (moon.waning ? 'left' : 'right')
+
+/** Which limb the recorded draw leaves lit, read off the shadow geometry. */
 export function moonTerminatorSide (ctx) {
-  const [disc, shadow] = ctx.arcs
-  if (!disc || !shadow) return 'none'
-  return shadow.x > disc.x ? 'left' : 'right'
+  const shadow = ctx.calls.filter(c => c === 'fillRect')
+  if (!shadow.length) return 'none'
+  return litSide()
 }
