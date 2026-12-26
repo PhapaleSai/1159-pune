@@ -135,3 +135,16 @@ test('touching the spark is a real firework', () => {
   a.burst()
   expect(ac.made.length - before).toBeGreaterThan(30)
 })
+
+test('happy, angry and sad are different tunes, and the bars add up', () => {
+  const tune = (k) => JSON.stringify(ARRANGEMENTS[k].tune)
+  expect(new Set(['ride', 'angry', 'sad', 'comic', 'lullaby', 'hill'].map(tune)).size).toBe(6)
+  for (const [k, a] of Object.entries(ARRANGEMENTS)) {
+    if (!a.tune) continue                       // the rest play Auld Lang Syne
+    const beats = a.tune.reduce((n, [, b]) => n + b, 0)
+    expect((beats - (a.pickup ?? 0)) % (a.bar ?? 4), k).toBeCloseTo(0)
+  }
+  // sad is slow, happy is quick
+  expect(ARRANGEMENTS.sad.beat).toBeGreaterThan(ARRANGEMENTS.ride.beat)
+  for (const { f } of notesFor('comic').notes) expect(f).toBeGreaterThan(0)     // a rest is not a note
+})

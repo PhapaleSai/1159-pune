@@ -73,7 +73,7 @@ test('every joke has an emoji', () => {
 })
 
 test('the name is a line of its own, marked, on every screen', () => {
-  for (const [w, h] of SIZES) expect(greetingLines(w, h, 'Sai')[0]).toEqual({ text: 'Sai,', role: 'name' })
+  for (const [w, h] of SIZES) expect(greetingLines(w, h, 'Sai').filter(l => l.role === 'name')).toEqual([{ text: 'Sai & family 🤗❤️', role: 'name', name: 'Sai' }])
 })
 
 test('the last page marks the name and gives the joke a heading', () => {

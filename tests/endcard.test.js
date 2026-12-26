@@ -1,6 +1,6 @@
 import { test, expect } from 'vitest'
 import { THOUGHTS, JOKES } from '../src/thoughts.js'
-import { drawEndCard, endLayout, wrapText, balance, END_LINES, END_THANKS } from '../src/layers/endcard.js'
+import { drawEndCard, endLayout, curtainAt, wrapText, balance, END_LINES, END_THANKS } from '../src/layers/endcard.js'
 import { fakeCtx } from './helpers/fakeCtx.js'
 
 const draw = (epilogue) => {
@@ -14,9 +14,9 @@ test('nothing is drawn before the end page is due', () => {
 })
 
 test('the lines arrive one after another, not all at once', () => {
-  expect(draw(0.3).texts.length).toBeGreaterThan(0)
-  expect(draw(0.3).texts.length).toBeLessThan(draw(0.7).texts.length)
-  expect(draw(0.7).texts.length).toBeLessThan(draw(1).texts.length)
+  expect(draw(0.6).texts.length).toBeGreaterThan(0)
+  expect(draw(0.6).texts.length).toBeLessThan(draw(0.75).texts.length)
+  expect(draw(0.75).texts.length).toBeLessThan(draw(1).texts.length)
 })
 
 test('the wish, the thought, the thanks and the joke are all there at the end', () => {
@@ -44,15 +44,18 @@ test('a wrapped line leaves nothing stranded on its own', () => {
 })
 
 test('the thanks waits until the message has been read', () => {
-  expect(draw(0.3).texts.join(' ')).not.toContain(END_THANKS)
+  expect(draw(0.6).texts.join(' ')).not.toContain(END_THANKS)
 })
 
-test('the end page is a colour, fully opaque, and not black', () => {
-  const stops = draw(1).gradients[0].stops.map(([, c]) => /rgba\((\d+),(\d+),(\d+),([\d.]+)\)/.exec(c).slice(1).map(Number))
-  for (const [r, g, b, a] of stops) {
-    expect(a).toBe(1)
-    expect(r + g + b).toBeGreaterThan(90)
-  }
+test('the curtain closes over the sleeping boy, and only then are there words', () => {
+  expect(curtainAt(0)).toBe(0)
+  expect(curtainAt(0.2)).toBeGreaterThan(0)
+  expect(curtainAt(0.2)).toBeLessThan(1)
+  let e = 0
+  while (curtainAt(e) < 1) e += 0.01
+  expect(e).toBeLessThan(0.5)
+  for (let k = 0.01; k < e; k += 0.02) expect(draw(k).texts, `at ${k}`).toEqual([])
+  expect(draw(e + 0.1).texts.length).toBeGreaterThan(0)
 })
 
 test('the positive thought is the biggest thing on the last page, and everything fits above the button', () => {
@@ -61,5 +64,18 @@ test('the positive thought is the biggest thing on the last page, and everything
     const size = (kind) => page.rows.find(r => r.kind === kind).size
     for (const k of ['wish', 'thanks', 'joke']) expect(size('thought')).toBeGreaterThan(size(k))
     expect(page.bottom).toBeLessThan(h * 0.90)
+    expect(page.rows[0].top).toBeGreaterThan(h * 0.07 + 13)      // below the gold fringe
+  }
+})
+
+test('the credits are the last thing on the page, and give credit where it is due', () => {
+  for (const [w, h] of [[1366, 768], [420, 900], [360, 640]]) {
+    const rows = endLayout(fakeCtx(), { w, h, thought: THOUGHTS[0], joke: JOKES[0], name: 'Sai' }).rows
+    const first = rows.findIndex(r => r.kind === 'credit')
+    expect(first).toBeGreaterThan(rows.findIndex(r => r.kind === 'joke'))
+    expect(rows.slice(first).every(r => r.kind === 'credit')).toBe(true)
+    const roll = rows.slice(first).map(r => r.text).join(' ')
+    expect(roll).toMatch(/Writer :- Sai Phapale.*Director :- Claude.*DOP :- Claude.*Light Man :- Claude.*Everything Else :- Claude/)
+    expect(roll).toMatch(/😂|🤣/u)
   }
 })

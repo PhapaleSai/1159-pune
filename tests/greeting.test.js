@@ -29,7 +29,7 @@ test('the greeting is big, on screen, and clear of his raised hands', () => {
 test('it says exactly what it was asked to say', () => {
   const ctx = sized()
   drawGreeting(ctx, { w: 1850, h: 960, clock: 1, reduced: true, finaleState: { burst: true, progress: 1, epilogue: 0 } })
-  expect(ctx.texts.join(' ')).toBe('Wishing you a very Happy New Year to you and your family')
+  expect(ctx.texts.join(' ')).toBe('Wishing you a very ❤️ 🎉 Happy New Year 🎊 to you and your family 🤗❤️')
 })
 
 test('the lines land in order and are all solid at the end', () => {

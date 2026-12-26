@@ -70,7 +70,7 @@ function begin (withSound) {
   viewer.name = cleanName(nameBox.value)
   try { safeStorage('sessionStorage')?.setItem('name', viewer.name) } catch { /* never mind */ }
   viewer.thought = deal(THOUGHTS, 'thoughts-seen', safeStorage('localStorage'))
-  viewer.joke = deal(JOKES, 'jokes-seen-2', safeStorage('localStorage'))
+  viewer.joke = deal(JOKES, 'jokes-seen-3', safeStorage('localStorage'))
   nameBox.blur()                                  // puts a phone's keyboard away
   const forWhom = document.getElementById('for')
   if (viewer.name) {
@@ -201,7 +201,7 @@ function frame (now) {
   const ending = finale.epilogue > 0.04
   document.body.classList.toggle('ending', ending)
   document.body.classList.toggle('homeward', !!coda)
-  if (ending && replayBtn.hidden) replayBtn.hidden = false
+  if (finale.epilogue > 0.9 && replayBtn.hidden) replayBtn.hidden = false
   renderer.draw(s)
   // the film's own position, for tooling to wait on
   canvas.dataset.s = s.toFixed(4)

@@ -10,10 +10,10 @@ export const CODA = [
   { scene: 'fcroad', secs: 18, tune: 'ride', cam: [1.00, 0.50, 0.55, 1.06, 0.50, 0.58] },
   { scene: 'tea', secs: 13, tune: 'cafe', cam: [1.00, 0.50, 0.50, 1.07, 0.52, 0.56] },
   { scene: 'drop', secs: 11, tune: 'cafe', cam: [1.00, 0.50, 0.50, 1.05, 0.52, 0.55] },
-  { scene: 'scold', secs: 22, tune: 'day', cam: [1.00, 0.50, 0.50, 1.08, 0.54, 0.54] },
+  { scene: 'scold', secs: 23, tune: [[0, 'angry'], [0.46, 'sad'], [0.62, 'joy']], cam: [1.00, 0.50, 0.50, 1.08, 0.54, 0.54] },
   { scene: 'room', secs: 11, tune: 'night', cam: [1.00, 0.50, 0.50, 1.10, 0.44, 0.56] },
-  { scene: 'comedy', secs: 9, tune: 'cafe', cam: [1.00, 0.50, 0.50, 1.07, 0.48, 0.52] },
-  { scene: 'sleep', secs: 10, tune: 'night', cam: [1.04, 0.48, 0.52, 1.14, 0.42, 0.56] }
+  { scene: 'comedy', secs: 9, tune: 'comic', cam: [1.00, 0.50, 0.50, 1.07, 0.48, 0.52] },
+  { scene: 'sleep', secs: 10, tune: 'lullaby', cam: [1.04, 0.48, 0.52, 1.14, 0.42, 0.56] }
 ]
 export const CODA_S = CODA.reduce((a, c) => a + c.secs, 0)
 const FOG_S = 0.8
@@ -31,5 +31,7 @@ export function codaAt (t) {
   // (they are already there) and none after the last (the page takes over)
   const fog = Math.max(i ? 1 - into / FOG_S : 0, i < CODA.length - 1 ? 1 - (c.secs - into) / FOG_S : 0, 0)
   const [s0, x0, y0, s1, x1, y1] = c.cam
-  return { scene: c.scene, tune: c.tune, i, q, fog, cam: { scale: s0 + (s1 - s0) * q, x: x0 + (x1 - x0) * q, y: y0 + (y1 - y0) * q } }
+  // a scene that changes its mind changes its tune: [[from, name], ...]
+  const tune = Array.isArray(c.tune) ? c.tune.findLast(([from]) => q >= from)[1] : c.tune
+  return { scene: c.scene, tune, i, q, fog, cam: { scale: s0 + (s1 - s0) * q, x: x0 + (x1 - x0) * q, y: y0 + (y1 - y0) * q } }
 }

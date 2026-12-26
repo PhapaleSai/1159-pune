@@ -31,12 +31,12 @@ test('a name is tidied, kept short, and may be left blank', () => {
 test('the wish is addressed to whoever opened it', () => {
   for (const [w, h] of SIZES) {
     const said = greetingLines(w, h, 'Sai').map(l => l.text).join(' ')
-    expect(said).toContain('Sai, wishing you a very Happy New Year to you and your family')
-    expect(greetingLines(w, h).map(l => l.text).join(' ')).toContain('Wishing you a very Happy New Year')
+    expect(said.replace(/🎉 | 🎊/gu, '')).toContain('Wishing ❤️ Happy New Year Sai & family 🤗❤️')
+    expect(greetingLines(w, h).map(l => l.text).join(' ')).toMatch(/^Wishing you a very ❤️ .*Happy.*New Year.*to you and your family/)
   }
   const ctx = fakeCtx()
   drawGreeting(ctx, { w: 1366, h: 768, name: 'Sai', clock: 1, reduced: true, finaleState: { burst: true, progress: 1, epilogue: 0 } })
-  expect(ctx.texts[0]).toContain('Sai')
+  expect(ctx.texts.join(' ')).toContain('Sai')
 })
 
 test('the last page thanks them by name and cracks a joke', () => {

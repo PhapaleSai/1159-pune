@@ -70,6 +70,50 @@ const D = [D3, A3, D4]
 const C = [C3, G3, E4]
 const CHORDS = [G, D, G, C, G, D, C, G]
 
+// Four more, for what the evening does to him. The first three and the comic
+// one were written for this film; the lullaby is Brahms, 1868. 0 is a rest.
+const E3 = 164.81; const F4 = 349.23; const Fs4 = 369.99; const Gs3 = 207.65; const Gs4 = 415.30; const As4 = 466.16; const F3 = 174.61
+const Fs5 = 739.99; const G5 = 783.99
+const HAPPY = [
+  [G4, 1], [B4, 0.5], [D5, 1], [B4, 0.5], [D5, 1],
+  [E5, 1], [D5, 0.5], [B4, 1], [G4, 0.5], [A4, 1],
+  [B4, 0.5], [B4, 0.5], [A4, 0.5], [G4, 0.5], [A4, 1], [D4, 1],
+  [G4, 0.5], [A4, 0.5], [B4, 0.5], [D5, 0.5], [A4, 2],
+  [G4, 1], [B4, 0.5], [D5, 1], [B4, 0.5], [D5, 1],
+  [E5, 1], [G5, 0.5], [E5, 1], [D5, 0.5], [B4, 1],
+  [C5, 0.5], [C5, 0.5], [B4, 0.5], [A4, 0.5], [B4, 0.5], [G4, 0.5], [A4, 1],
+  [G4, 1], [G4, 0.5], [G4, 0.5], [G4, 2]
+]
+const ANGRY = [
+  [A4, 1], [A4, 1], [A4, 0.5], [C5, 0.5], [B4, 1],
+  [A4, 1], [Gs4, 1], [A4, 2],
+  [D5, 1], [D5, 0.5], [C5, 0.5], [B4, 1], [A4, 1],
+  [Gs4, 1], [F4, 1], [E4, 2]
+]
+const SAD = [
+  [E5, 1.5], [D5, 0.5], [C5, 1], [B4, 1],
+  [A4, 2], [C5, 1], [B4, 1],
+  [A4, 1.5], [G4, 0.5], [F4, 2],
+  [E4, 4]
+]
+const COMIC = [
+  [G4, 0.5], [0, 0.5], [D4, 0.5], [0, 0.5], [E4, 0.5], [Fs4, 0.5], [G4, 1],
+  [B4, 0.5], [0, 0.5], [G4, 0.5], [0, 0.5], [A4, 0.5], [As4, 0.5], [B4, 1],
+  [C5, 0.5], [B4, 0.5], [A4, 0.5], [G4, 0.5], [Fs4, 0.5], [E4, 0.5], [D4, 1],
+  [G4, 1], [D4, 0.5], [D4, 0.5], [G4, 2]
+]
+const LULLABY = [
+  [B4, 0.5], [B4, 0.5],
+  [D5, 1.5], [B4, 0.5], [B4, 1], [D5, 2], [B4, 0.5], [D5, 0.5],
+  [G5, 1], [Fs5, 1.5], [E5, 0.5], [E5, 1], [D5, 1], [A4, 0.5], [B4, 0.5],
+  [C5, 1], [A4, 1], [A4, 0.5], [B4, 0.5], [C5, 2], [A4, 0.5], [C5, 0.5],
+  [Fs5, 0.5], [E5, 0.5], [D5, 1], [Fs5, 1], [G5, 3]
+]
+const Am = [A3, C5 / 2, E4]
+const Dm = [D3, F3, A3]
+const E = [E3, Gs3, B3]
+const F = [F3, A3, C5 / 2]
+
 /**
  * How each part of the film plays it. Same tune, different room: a music box
  * while he sleeps, a light step through the working day, a bounce on the
@@ -81,7 +125,14 @@ export const ARRANGEMENTS = {
   day: { beat: 0.40, octave: 1, gain: 0.055, bass: 0.050, chords: true, rest: 3 },
   panipuri: { beat: 0.27, octave: 2, gain: 0.050, bass: 0.075, chords: true, rest: 2 },
   cafe: { beat: 0.46, octave: 1, gain: 0.060, bass: 0.070, chords: true, rest: 2 },
-  ride: { beat: 0.31, octave: 1, gain: 0.075, bass: 0.080, chords: true, rest: 1 },
+  // on the scooter, and whenever things are going well
+  ride: { beat: 0.29, octave: 1, gain: 0.080, bass: 0.080, chords: true, rest: 2, pickup: 0, tune: HAPPY, harmony: [G, C, G, D, G, C, D, G] },
+  joy: { beat: 0.28, octave: 2, gain: 0.060, bass: 0.075, chords: true, rest: 2, pickup: 0, tune: HAPPY, harmony: [G, C, G, D, G, C, D, G] },
+  // Mom, stamping; then him, not
+  angry: { beat: 0.33, octave: 1, gain: 0.085, bass: 0.100, chords: true, rest: 1, pickup: 0, tune: ANGRY, harmony: [Am, Am, Dm, E], short: true, under: 0.6 },
+  sad: { beat: 0.46, octave: 1, gain: 0.080, bass: 0.045, chords: true, rest: 3, pickup: 0, tune: SAD, harmony: [Am, Am, F, E] },
+  comic: { beat: 0.30, octave: 1, gain: 0.060, bass: 0.080, chords: true, rest: 2, pickup: 0, tune: COMIC, harmony: [G, G, D, G], short: true },
+  lullaby: { beat: 0.52, octave: 1, gain: 0.050, bass: 0.040, chords: true, rest: 3, pickup: 1, bar: 3, tune: LULLABY, harmony: [G, G, C, G, D, D, D, G] },
   hill: { beat: 0.66, octave: 1, gain: 0.085, bass: 0.065, chords: true, rest: 3 },
   finale: { beat: 0.50, octave: 1, gain: 0.115, bass: 0.090, chords: true, rest: 4, full: true }
 }
@@ -92,7 +143,7 @@ export function sectionAt (s, burst = false, tune = null) {
   if (s < 0) return null
   if (s < 0.205) return 'night'
   if (s < 0.250) return 'morning'
-  if (s < 0.4405) return 'day'
+  if (s < 0.372) return 'day'                  // until the doorbell, and his two favourite people
   if (s >= 0.461 && s < 0.497) return 'panipuri'
   if (s >= 0.497 && s < 0.533) return 'cafe'
   if (s < 0.560) return 'ride'
@@ -105,15 +156,19 @@ export function notesFor (name) {
   const a = ARRANGEMENTS[name]
   const notes = []
   let beat = 0
-  for (const [f, beats] of FINALE_TUNE) {
+  const { tune = FINALE_TUNE, harmony = CHORDS, bar: per = 4, pickup = 1 } = a
+  for (const [f, beats] of tune) {
     const at = beat * a.beat
-    notes.push({ at, f: f * a.octave, dur: Math.max(0.9, beats * a.beat * 1.9), gain: a.gain })
-    if (a.full) notes.push({ at, f: f * 2, dur: beats * a.beat * 1.2, gain: a.gain * 0.35 })
     beat += beats
+    if (!f) continue
+    const dur = a.short ? 0.12 + beats * a.beat * 0.8 : Math.max(0.9, beats * a.beat * 1.9)
+    notes.push({ at, f: f * a.octave, dur, gain: a.gain })
+    if (a.under) notes.push({ at, f: f / 2, dur, gain: a.gain * a.under })
+    if (a.full) notes.push({ at, f: f * 2, dur: beats * a.beat * 1.2, gain: a.gain * 0.35 })
   }
-  for (let bar = 0; 1 + bar * 4 < beat; bar++) {
-    const [root, third, fifth] = CHORDS[bar % CHORDS.length]
-    const at = (1 + bar * 4) * a.beat
+  for (let bar = 0; pickup + bar * per < beat; bar++) {
+    const [root, third, fifth] = harmony[bar % harmony.length]
+    const at = (pickup + bar * per) * a.beat
     notes.push({ at, f: root, dur: a.beat * 3.4, gain: a.bass, bass: true })
     if (a.chords) {
       notes.push({ at: at + a.beat, f: third, dur: a.beat * 2, gain: a.bass * 0.5, bass: true })

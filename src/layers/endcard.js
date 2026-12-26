@@ -1,5 +1,6 @@
 /**
- * The last page.
+ * The last page: the curtain that opened the film closes it, and the words
+ * are said in front of the velvet.
  *
  * The film has said the thing it came to say; this is what it leaves you
  * with. It arrives on its own, once the greeting has been up long enough
@@ -14,6 +15,12 @@ export const END_LINES = ['May 2027 be kind to you 🌼']
 export const END_THANKS = 'Thank you for watching'
 export const END_SIGN = 'Pune · 2027'
 export const JOKE_HEAD = '😂 Joke of the day 😂'
+
+/** Rolled at the very end, in the order of who did the least. */
+export const CREDITS = [
+  'Writer :- Sai Phapale ✍️😎', 'Director :- Claude 🎬😂', 'DOP :- Claude 🎥😅',
+  'Light Man :- Claude 💡🤣', 'Everything Else :- Claude 🤖😭😂'
+]
 
 /** Break a line to fit. Returns as few lines as it can. */
 export function wrapText (ctx, str, max) {
@@ -45,7 +52,8 @@ export function endLayout (ctx, { w, h, name, thought, joke }) {
   const unit = Math.min(w, h)
   const tall = h > w
   const max = Math.min(w * 0.86, unit * 1.5)
-  const room = inner * 0.83                    // the button has the rest
+  const head = Math.max(bar + inner * 0.035, h * 0.07 + 24)    // under the fringe
+  const room = bar + inner * 0.83 - head       // the button has the rest
   let page
   for (let k = 1; k > 0.4; k *= 0.95) {
     const u = unit * k * (tall ? 1.18 : 1)
@@ -54,20 +62,22 @@ export function endLayout (ctx, { w, h, name, thought, joke }) {
       ctx.font = font(size)
       if (one) { size = Math.max(11, Math.floor(size * Math.min(1, 0.97 * max / Math.max(1, ctx.measureText(str).width)))); ctx.font = font(size) }
       ;(one ? [str] : balance(ctx, str, max * (kind === 'thought' ? 0.90 : 0.94))).forEach((text, i) =>
-        rows.push({ kind, text, font: font(size), size, style, at: at + (kind === 'thought' ? i * 0.07 : 0), gap: i ? 0 : gap }))
+        rows.push({ kind, text, font: font(size), size, style, at: at + (kind === 'thought' ? i * 0.03 : 0), gap: i ? 0 : gap }))
     }
-    add('wish', serif, u * 0.050, END_LINES[0], 'rgba(255,224,160,1)', 0.12, 0, true)
-    add('thought', hand, u * 0.098, thought || THOUGHTS[0], 'rgb(255,226,150)', 0.26, u * 0.060)
-    add('thanks', hand, u * 0.060, `${END_THANKS}${name ? `, ${name}` : ''} 🙏`, 'rgba(255,220,150,1)', 0.56, u * 0.085, true)
+    add('wish', serif, u * 0.050, END_LINES[0], 'rgba(255,224,160,1)', 0.42, 0, true)
+    add('thought', hand, u * 0.098, thought || THOUGHTS[0], 'rgb(255,226,150)', 0.50, u * 0.060)
+    add('thanks', hand, u * 0.060, `${END_THANKS}${name ? `, ${name}` : ''} 🙏`, 'rgba(255,220,150,1)', 0.64, u * 0.085, true)
     if (name) rows[rows.length - 1].name = name
-    add('head', hand, u * 0.048, JOKE_HEAD, 'rgba(255,170,120,1)', 0.70, u * 0.050, true)
+    add('head', hand, u * 0.048, JOKE_HEAD, 'rgba(255,170,120,1)', 0.72, u * 0.050, true)
     add('joke', serif, u * 0.043, joke || JOKES[0], 'rgb(255,250,238)', 0.76, 0)
-    add('sign', serif, u * 0.028, END_SIGN, 'rgba(255,240,224,0.75)', 0.80, u * 0.040, true)
+    add('sign', serif, u * 0.024, END_SIGN, 'rgba(255,240,224,0.75)', 0.78, u * 0.018, true)
+    const roll = tall ? CREDITS : [CREDITS.slice(0, 3).join('   ·   '), CREDITS.slice(3).join('   ·   ')]
+    roll.forEach((line, i) => add('credit', serif, u * (tall ? 0.036 : 0.031), line, 'rgb(255,232,186)', 0.80, i ? 0 : u * 0.018, true))
     const total = rows.reduce((a, r) => a + r.size * LEAD + r.gap, 0)
-    let y = bar + Math.max(inner * 0.035, (room - total) / 2)
+    let y = head + Math.max(0, (room - total) / 2)
     for (const r of rows) { y += r.gap; r.top = y; y += r.size * LEAD; r.mid = y - r.size * LEAD / 2 }
     page = { rows, unit: u, bottom: y }
-    if (total <= room - inner * 0.035) break
+    if (total <= room) break
   }
   return page
 }
@@ -96,21 +106,64 @@ function sparkle (ctx, x, y, r) {
   ctx.closePath(); ctx.fill()
 }
 
-const BLOOMS = ['255,96,110', '96,180,255', '120,240,150', '255,214,90', '206,120,255', '255,150,70']
+const BLOOMS = ['255,170,190', '96,180,255', '120,240,150', '255,214,90', '206,120,255', '255,150,70']
 
-/** Behind the words: fireworks still going, and paper lanterns let up over Pune. */
-function drawSkyBehind (ctx, { w, h, unit, ck, a }) {
+const SHUT_AT = 0.40
+/** How far the curtain has closed, 0..1. It is shut before anything is said. */
+export function curtainAt (e) {
+  const u = clamp01(e / SHUT_AT)
+  return u < 0.5 ? 4 * u ** 3 : 1 - (-2 * u + 2) ** 3 / 2
+}
+
+/** The same cloth as the opening (style.css, .curtains), in the same folds. */
+function drawCurtain (ctx, { w, h, unit, shut, ck }) {
+  const pw = w * 0.51
+  for (const side of [0, 1]) {
+    const x0 = side ? w - pw + (1 - shut) * pw * 1.02 : -(1 - shut) * pw * 1.02
+    const cloth = ctx.createLinearGradient(x0, 0, x0 + pw, 0)
+    const n = Math.ceil(pw / 52)
+    for (let k = 0; k < n; k++) for (const [d, c] of [[0, '#4a0d14'], [0.27, '#7d1a22'], [0.5, '#9b2630'], [0.73, '#7d1a22']]) cloth.addColorStop((k + d) / n, c)
+    cloth.addColorStop(1, '#4a0d14')
+    ctx.fillStyle = cloth
+    ctx.beginPath()                                 // the hem swings as it comes
+    const swing = Math.sin(shut * Math.PI) * unit * 0.03 * (side ? 1 : -1)
+    ctx.moveTo(x0, 0); ctx.lineTo(x0 + pw, 0); ctx.lineTo(x0 + pw + swing, h); ctx.lineTo(x0 + swing, h)
+    ctx.closePath(); ctx.fill()
+  }
+  const foot = ctx.createLinearGradient(0, h * 0.6, 0, h)
+  foot.addColorStop(0, 'rgba(40,4,14,0)'); foot.addColorStop(1, `rgba(40,4,14,${0.60 * shut})`)
+  ctx.fillStyle = foot
+  ctx.fillRect(0, h * 0.6, w, h * 0.4)
+  // a warm spotlight finds the middle once it is shut
+  const spot = ctx.createRadialGradient(w / 2, h * 0.36, 0, w / 2, h * 0.36, Math.max(w, h) * 0.55)
+  spot.addColorStop(0, `rgba(255,196,110,${0.42 * clamp01(shut * 4 - 3)})`); spot.addColorStop(1, 'rgba(255,170,90,0)')
+  ctx.fillStyle = spot
+  ctx.fillRect(0, 0, w, h)
+  // the valance, with gold along its hem
+  const ph = h * 0.07 * clamp01(shut * 5)
+  const top = ctx.createLinearGradient(0, 0, 0, ph + 1)
+  top.addColorStop(0, '#6b1119'); top.addColorStop(0.45, '#8d1f29'); top.addColorStop(1, '#3c0a10')
+  ctx.fillStyle = top
+  ctx.fillRect(0, 0, w, ph)
+  ctx.fillStyle = '#e9b552'
+  ctx.fillRect(0, ph, w, 4)
+  ctx.fillStyle = '#c8872c'
+  for (let x = 0; x < w; x += 5) ctx.fillRect(x, ph + 4, 3, 9 + Math.sin(ck * 2 + x * 0.05))
+}
+
+/** In front of the velvet: a last few fireworks, and paper lanterns going up. */
+function drawFlourish (ctx, { w, h, unit, ck, a }) {
   for (let k = 0; k < 6; k++) {
     const t = ck * 0.22 + k / 6
     const n = Math.floor(t)
     const u = t - n
-    const side = k % 2 ? 1 - 0.24 * seededAt(n * 6 + k, 411) : 0.24 * seededAt(n * 6 + k, 411)
+    const side = k % 2 ? 1 - 0.22 * seededAt(n * 6 + k, 411) : 0.22 * seededAt(n * 6 + k, 411)
     const cx = w * side
-    const cy = h * (0.08 + 0.34 * seededAt(n * 6 + k, 412))
-    const R = unit * (0.13 + 0.10 * seededAt(n * 6 + k, 413)) * (1 - (1 - u) ** 3)
+    const cy = h * (0.14 + 0.62 * seededAt(n * 6 + k, 412))
+    const R = unit * (0.11 + 0.09 * seededAt(n * 6 + k, 413)) * (1 - (1 - u) ** 3)
     ctx.lineCap = 'round'
     ctx.lineWidth = Math.max(1, unit * 0.0042)
-    ctx.strokeStyle = `rgba(${BLOOMS[(n + k) % 6]},${a * 0.80 * (1 - u)})`
+    ctx.strokeStyle = `rgba(${BLOOMS[(n + k) % 6]},${a * 0.85 * (1 - u)})`
     ctx.beginPath()
     for (let i = 0; i < 40; i++) {
       const ang = i * 2.399
@@ -120,15 +173,6 @@ function drawSkyBehind (ctx, { w, h, unit, ck, a }) {
       ctx.lineTo(cx + Math.cos(ang) * reach, cy + Math.sin(ang) * reach + fall)
     }
     ctx.stroke()
-  }
-  // the hills and the lights below
-  ctx.fillStyle = `rgba(52,28,76,${a})`
-  ctx.beginPath(); ctx.moveTo(0, h)
-  for (let i = 0; i <= 24; i++) ctx.lineTo(w * i / 24, h * 0.945 - unit * (0.040 * Math.sin(i * 0.38 + 0.6) + 0.012 * Math.sin(i * 0.9)))
-  ctx.lineTo(w, h); ctx.closePath(); ctx.fill()
-  for (let i = 0; i < 70; i++) {
-    ctx.fillStyle = `rgba(255,214,140,${a * (0.45 + 0.35 * Math.sin(ck * 1.3 + i * 2))})`
-    ctx.fillRect(w * seededAt(i, 421), h * (0.955 + 0.04 * seededAt(i, 422)), unit * 0.004, unit * 0.004)
   }
   for (let i = 0; i < 14; i++) {
     const u = (seededAt(i, 431) + ck * (0.012 + 0.010 * seededAt(i, 432))) % 1
@@ -161,16 +205,14 @@ export function drawEndCard (ctx, env) {
   const unit = Math.min(w, h)
   const ck = env.reduced ? 0 : (env.clock || 0)
 
-  // The night settles back into deep blue, not into black, and goes fully
-  // opaque so the greeting does not ghost through what replaces it.
-  const a = Math.min(1, e * 1.12)
-  const sky = ctx.createLinearGradient(0, 0, 0, h)
-  sky.addColorStop(0, `rgba(26,20,74,${a})`)
-  sky.addColorStop(0.55, `rgba(92,42,112,${a})`)
-  sky.addColorStop(1, `rgba(214,104,92,${a})`)
-  ctx.fillStyle = sky
-  ctx.fillRect(0, 0, w, h)
-  drawSkyBehind(ctx, { w, h, unit, ck, a })
+  const shut = env.reduced ? 1 : curtainAt(e)
+  ctx.save()
+  if (env.reduced) ctx.globalAlpha = curtainAt(e)      // no sliding cloth for them, just the cloth
+  drawCurtain(ctx, { w, h, unit, shut, ck })
+  ctx.restore()
+  if (e < SHUT_AT) return
+  const a = clamp01((e - SHUT_AT) / 0.12)
+  drawFlourish(ctx, { w, h, unit, ck, a })
   // gold dust, coming down
   for (let i = 0; i < 60; i++) {
     const u = (seededAt(i, 402) + ck * (0.012 + seededAt(i, 403) * 0.02)) % 1
@@ -185,14 +227,14 @@ export function drawEndCard (ctx, env) {
   const of = (...kinds) => rows.filter(r => kinds.includes(r.kind))
 
   // --- the thought is the point of the page: a lit card, framed in gold ---
-  const shown = clamp01((e - 0.20) / 0.20)
+  const shown = clamp01((e - 0.46) / 0.14)
   if (shown > 0) {
     ctx.save()
     ctx.globalAlpha = shown
     const box = cardAround(ctx, w, of('thought'), u * 0.070, u * 0.026)
     const cy = (box.y0 + box.y1) / 2
     const g = ctx.createLinearGradient(box.x0, box.y0, box.x1, box.y1)
-    g.addColorStop(0, 'rgba(88,32,120,0.88)'); g.addColorStop(0.5, 'rgba(150,40,104,0.88)'); g.addColorStop(1, 'rgba(72,36,130,0.88)')
+    g.addColorStop(0, 'rgba(24,22,78,0.94)'); g.addColorStop(0.5, 'rgba(74,38,122,0.94)'); g.addColorStop(1, 'rgba(22,30,86,0.94)')
     ctx.shadowColor = 'rgba(255,190,90,0.75)'
     ctx.shadowBlur = u * (0.050 + 0.018 * Math.sin(ck * 1.6))
     ctx.fillStyle = g
@@ -214,7 +256,7 @@ export function drawEndCard (ctx, env) {
     ctx.save()
     ctx.globalAlpha = joked
     cardAround(ctx, w, of('head', 'joke'), u * 0.050, u * 0.016)
-    ctx.fillStyle = 'rgba(48,20,66,0.62)'
+    ctx.fillStyle = 'rgba(30,14,50,0.80)'
     ctx.strokeStyle = 'rgba(255,196,130,0.60)'
     ctx.lineWidth = Math.max(1, u * 0.0022)
     ctx.fill(); ctx.stroke()
@@ -228,6 +270,8 @@ export function drawEndCard (ctx, env) {
     ctx.translate(0, (1 - on) * unit * 0.018)       // each rises as it arrives
     ctx.fillStyle = r.style
     ctx.font = r.font
+    ctx.shadowColor = 'rgba(40,2,12,0.85)'          // legible on the folds
+    ctx.shadowBlur = u * 0.014
     if (r.kind === 'thought') {                     // gold, with a gleam crossing it
       const half = ctx.measureText(r.text).width / 2
       const at = (ck * 0.22) % 1.6 - 0.3

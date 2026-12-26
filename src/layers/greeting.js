@@ -1,5 +1,5 @@
 /**
- * "Wishing you a very Happy New Year to you and your family."
+ * "Wishing Happy New Year, Sai & family ❤️"
  *
  * The reason the whole film exists, so it is set as TYPE: large, crisp, on a
  * sky dimmed to carry it, drawn after everything else and outside the camera
@@ -16,15 +16,21 @@ import { FINAL_YEAR } from '../text.js'
 const HAND = "'Caveat', 'Segoe Script', cursive"
 const FONT = "'EB Garamond', Georgia, 'Times New Roman', serif"
 
+const TAIL = '& family 🤗❤️'
+const RIBBON_END = 0.62                     // of the size: the ribbon's end, and a breath
+
+const FLOATING = ['🎉', '💖', '🥳', '🎊', '✨', '🎆', '🎁', '💛', '🎈']
+
 /** On a phone the big line breaks in two, so it can be twice the size. */
 export function greetingLines (w, h, name = '') {
-  const big = h > w ? ['Happy', 'New Year'] : ['Happy New Year']
+  const big = h > w ? ['Happy 🎉', 'New Year'] : ['🎉 Happy New Year 🎊']
   return [
-    ...(name ? [{ text: `${name},`, role: 'name' }] : []),
-    { text: name ? 'wishing you a very' : 'Wishing you a very', role: 'small' },
+    { text: name ? 'Wishing ❤️' : 'Wishing you a very ❤️', role: 'small' },
     ...big.map(text => ({ text, role: 'big' })),
-    { text: 'to you and your family', role: 'small' },
-    ...(h > w ? [{ text: FINAL_YEAR, role: 'year' }] : [])
+    name
+      ? { text: `${name} ${TAIL}`, role: 'name', name }
+      : { text: 'to you and your family 🤗❤️', role: 'small' },
+    ...(h > w ? [{ text: `✨ ${FINAL_YEAR} ✨`, role: 'year' }] : [])
   ]
 }
 
@@ -34,14 +40,14 @@ export function greetingLayout (ctx, w, h, name) {
   const top = barHeight(w, h) + h * 0.035
   const { boy, H } = hillLayout(w, h)
   const room = boy.y - H * 0.62 - top      // clear of his raised hands
-  const named = lines[0].role === 'name'
+  const named = !!name
   const widest = (role) => {
     ctx.font = `100px ${role === 'name' ? HAND : FONT}`
-    return Math.max(...lines.filter(l => l.role === role).map(l => ctx.measureText(l.text).width)) / 100
+    return Math.max(...lines.filter(l => l.role === role).map(l => ctx.measureText(l.text).width + (role === 'name' ? RIBBON_END * 100 : 0))) / 100
   }
   let big = w * 0.90 / widest('big')
   let small = Math.min(w * 0.84 / widest('small'), big * (named && w > h ? 0.36 : 0.46))
-  let nameSize = named ? Math.min(small * 1.45, w * 0.80 / widest('name')) : 0
+  let nameSize = named ? Math.min(small * 1.75, w * 0.84 / widest('name')) : 0
   const heights = { big: () => big * 1.0, small: () => small * 1.45, year: () => small * 1.1, name: () => nameSize * 1.35 }
   const total = () => lines.reduce((a, l) => a + heights[l.role](), 0)
   const k = Math.min(1, room / total())
@@ -79,15 +85,31 @@ function paint (c, l) {
   c.strokeStyle = 'rgba(20,12,34,0.85)'
   c.lineWidth = l.size * 0.09
   c.strokeText(l.text, l.x, l.y)
-  c.fillStyle = fill
   c.strokeStyle = fill
   c.lineWidth = l.size * (l.role === 'big' ? 0.028 : 0.018)   // a little weight
   c.strokeText(l.text, l.x, l.y)
+  c.fillStyle = fill
   c.fillText(l.text, l.x, l.y)
 }
 
-/** Whoever it is for: their name, on a bright brushed ribbon. */
+/** Whoever it is for: their name, on a bright brushed ribbon, & family ❤️ */
 function paintName (c, l) {
+  const own = c.measureText(l.name).width
+  const left = l.x - (own + l.size * RIBBON_END + c.measureText(TAIL).width) / 2
+  c.textAlign = 'left'
+  const tailAt = left + own + l.size * RIBBON_END
+  c.fillStyle = 'rgb(255,250,238)'
+  c.strokeStyle = 'rgba(20,12,34,0.85)'
+  c.lineWidth = l.size * 0.09
+  c.strokeText('& family', tailAt, l.y)
+  ribbon(c, { ...l, text: l.name, x: left + own / 2 })
+  c.textAlign = 'left'
+  c.fillStyle = 'rgb(255,250,238)'
+  c.fillText(TAIL, tailAt, l.y)
+}
+
+function ribbon (c, l) {
+  c.textAlign = 'center'
   const half = c.measureText(l.text).width / 2 + l.size * 0.34
   const top = l.y - l.size * 0.80
   const tall = l.size * 1.12
@@ -110,10 +132,18 @@ function paintName (c, l) {
   c.fillText(l.text, l.x, l.y)
 }
 
+function heart (c, x, y, r) {
+  c.beginPath()
+  c.moveTo(x, y + r)
+  c.bezierCurveTo(x - r * 1.7, y - r * 0.15, x - r * 0.85, y - r * 1.25, x, y - r * 0.42)
+  c.bezierCurveTo(x + r * 0.85, y - r * 1.25, x + r * 1.7, y - r * 0.15, x, y + r)
+  c.closePath(); c.fill()
+}
+
 /** Points on the letters, for the sparks to fly to. Rebuilt on resize. */
 function targets (env, lay) {
   const { w, h } = env
-  const key = `${w}x${h}:${lay[0].size.toFixed(2)}:${lay[0].text}`
+  const key = `${w}x${h}:${lay[0].size.toFixed(2)}:${lay.map(l => l.text).join('|')}`
   if (cache?.key === key) return cache.pts
   const k = Math.min(1, 700 / w)
   const c = env.makeCanvas(Math.ceil(w * k), Math.ceil(h * k))
@@ -173,6 +203,27 @@ export function drawGreeting (ctx, env) {
   ctx.fillStyle = halo
   ctx.fillRect(-w, -w, w * 2, w * 2)
   ctx.restore()
+
+  // --- hearts and party things, floating up behind the words ---
+  if (p > 0.8) {
+    const unit = Math.min(w, h)
+    ctx.textAlign = 'center'; ctx.textBaseline = 'middle'
+    for (let i = 0; i < 26; i++) {
+      const u = (ck * (0.06 + 0.04 * seededAt(i, 66)) + seededAt(i, 67)) % 1
+      const side = (0.03 + 0.17 * seededAt(i, 68)) * w
+      const x = (i % 2 ? w - side : side) + Math.sin(ck * 1.1 + i * 2) * unit * 0.016
+      const y = low - u * low * 0.92
+      const size = unit * (0.016 + 0.014 * seededAt(i, 69)) * (1 + 0.10 * Math.sin(ck * 5 + i))
+      ctx.globalAlpha = Math.min(1, u * 6, (1 - u) * 3) * clamp01((p - 0.8) / 0.2) * out * 0.95
+      ctx.fillStyle = ['rgb(255,64,96)', 'rgb(255,120,160)', 'rgb(255,86,64)', 'rgb(255,190,90)'][i % 4]
+      if (i % 3 || env.reduced) heart(ctx, x, y, size)
+      else {
+        ctx.font = `${Math.round(size * 2.4)}px ${FONT}`
+        ctx.fillText(FLOATING[(i / 3) % FLOATING.length], x, y)
+      }
+    }
+    ctx.globalAlpha = 1
+  }
 
   // --- the words ---
   lay.forEach((l, i) => {

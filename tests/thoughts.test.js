@@ -25,3 +25,11 @@ test('it still deals when nothing can be stored', () => {
   const junk = box(); junk.setItem('j', '{"a":1}')
   expect(JOKES).toContain(deal(JOKES, 'j', junk))
 })
+
+test('the jokes are for people who write software, half of them about AI tools', () => {
+  const ai = JOKES.filter(j => /Claude|OpenAI|ChatGPT|Cursor|Antigravity|\bAI\b/.test(j))
+  expect(ai.length).toBeGreaterThanOrEqual(20)
+  for (const who of ['Claude', 'OpenAI', 'Cursor', 'Antigravity', 'Developer', 'Cloud engineer', 'Coder']) {
+    expect(JOKES.some(j => j.includes(who)), who).toBe(true)
+  }
+})

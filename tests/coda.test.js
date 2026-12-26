@@ -6,7 +6,7 @@ import { codaEnv, drawScene } from '../src/scene.js'
 import { captionAt } from '../src/layers/words.js'
 import { scoldAt } from '../src/layers/door.js'
 import { rideTalk } from '../src/layers/ride.js'
-import { sectionAt } from '../src/audio.js'
+import { sectionAt, ARRANGEMENTS } from '../src/audio.js'
 import { cameraFor } from '../src/scene.js'
 import { fakeCtx } from './helpers/fakeCtx.js'
 
@@ -87,7 +87,18 @@ test('they joke on every ride, one at a time, with a reply', () => {
 
 test('the music goes home with them', () => {
   expect(sectionAt(1, true)).toBe('finale')
-  for (const c of CODA) expect(sectionAt(1, true, c.tune)).toBe(c.tune)
+  for (const c of CODA) for (const q of [0.05, 0.5, 0.9]) {
+    const { tune } = at(c.scene, q)
+    expect(ARRANGEMENTS[tune], `${c.scene} ${tune}`).toBeTruthy()
+    expect(sectionAt(1, true, tune)).toBe(tune)
+  }
+})
+
+test('the tune feels what they feel: happy riding, angry, sad, then happy again', () => {
+  expect(at('fcroad', 0.5).tune).toBe('ride')
+  const feels = { scold: 'angry', upset: 'sad', cone: 'joy', wish: 'joy' }
+  for (let q = 0.01; q < 1; q += 0.03) expect(at('scold', q).tune, `q ${q}`).toBe(feels[scoldAt(q)])
+  expect(at('sleep', 0.5).tune).toBe('lullaby')
 })
 
 test('the camera never looks past the edge of the picture on the way home', () => {

@@ -8,7 +8,7 @@ export const ASSEMBLE_S = 2.6      // how long the sparks take to find their pla
 /** How long the greeting is held before the closing page arrives. */
 // Three lines of handwriting made of sparks takes longer to read than one.
 export const HOLD_S = 13.0
-export const FADE_S = 2.4
+export const FADE_S = 6.5            // the curtain closing, then the words one by one
 
 /** Where the ember is, as a fraction of the window, for finale progress f. */
 export function emberAt (f) {
