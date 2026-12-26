@@ -3,3 +3,6 @@ dist/
 .vercel/
 .superpowers/
 .vercel
+
+# screen recordings dropped in for review
+*.webm
