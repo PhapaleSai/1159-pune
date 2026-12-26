@@ -1,11 +1,8 @@
 // Text is DOM, not canvas: crisp, selectable, and readable by a screen reader.
 // The whole film has exactly two text moments -- the clock, and the line.
 import { formatClock, BEATS } from './core/beats.js'
-import { range, clamp01 } from './core/ease.js'
-import { filmT, prologueAt, finaleAt, clockLabel } from './timeline.js'
-
-/** What the sparks spell out. */
-export const GREETING = 'Wishing you a very\nHappy New Year\nto you and your family'
+import { range } from './core/ease.js'
+import { filmT, clockLabel, workdayAt, shutdownAt } from './timeline.js'
 
 export const FINAL_LINE = 'Wishing you a very Happy New Year to you and your family.'
 export const FINAL_YEAR = '2027'
@@ -58,48 +55,29 @@ export function createTextLayer (root) {
   root.innerHTML = `
     <p class="clock" aria-hidden="true"></p>
     <p class="countdown" aria-hidden="true"></p>
-    <div class="final-wrap" aria-hidden="true">
-      <p class="year"></p>
-    </div>
     <div class="sr-film"></div>
   `
   const clock = root.querySelector('.clock')
   const countdown = root.querySelector('.countdown')
-  const finalWrap = root.querySelector('.final-wrap')
-  const year = root.querySelector('.year')
   const sr = root.querySelector('.sr-film')
-
-  year.textContent = FINAL_YEAR
 
   // The whole film in words, present from the first frame regardless of scroll.
   sr.textContent = BEATS.map(b => BEAT_DESCRIPTIONS[b.name]).join(' ')
 
   return {
-    /** `s` is the whole scroll; `burst` is the finale's assemble progress. */
-    update (s, burstProgress = 0, waiting = false) {
+    /** `s` is the position in the whole film. */
+    update (s) {
       const t = filmT(s)
 
       // no clock during the prologue: it is not that night yet
       // On the morning of the 31st it reads half past nine and creeps on
       // through the programme; the rest of the film it counts to midnight.
       clock.textContent = clockLabel(s)
-      clock.style.opacity = String(prologueAt(s) > 0.2 ? 0 : 0.72)
+      clock.style.opacity = String(s < 0.205 || (workdayAt(s) && shutdownAt(s) < 0.25) ? 0 : 0.72)
 
       const n = countdownAt(t)
       countdown.textContent = n === null ? '' : String(n)
       countdown.style.opacity = n === null ? '0' : '1'
-
-      // The message is written in the sparks, not set in a typeface -- so the
-      // only DOM text at the end is the year, and the line itself lives in
-      // .sr-film for anyone who cannot see the canvas.
-      const prompt = waiting && burstProgress === 0
-
-      const reveal = clamp01((burstProgress - 0.72) / 0.28)
-      finalWrap.style.opacity = String(reveal)
-      // translate BOTH axes: setting only Y here wipes the CSS translateX(-50%)
-      // that centres the block, and the year slides off the right edge.
-      finalWrap.style.transform = `translate(-50%, ${(1 - reveal) * 14}px)`
-      void finaleAt
     }
   }
 }

@@ -58,7 +58,6 @@ export function roomAt (s) {
   return s < ROOM_TWO[1] ? 1 : 0
 }
 
-/** True while the television is showing the show, not the film. */
 /**
  * The second time he is indoors is the MORNING of the 31st.
  *
@@ -82,51 +81,40 @@ export function morningProgress (s) {
 
 /** What the clock in the corner reads. */
 export function clockLabel (s) {
+  const label = (mins) => `${String(Math.floor(mins / 60)).padStart(2, '0')}:${String(mins % 60).padStart(2, '0')}`
+  if (rideAt(s) > 0) return label(20 * 60 + 40 + Math.round(rideAt(s) * 45))
   if (morningAt(s)) {
-    // Nine when he wakes, ten when he starts, eight when he stops. The
-    // long middle of it is the working day, and the clock is the only
-    // thing that tells you how long he has been sat there.
-    let mins
-    if (s < WORK[0]) {
-      mins = 9 * 60 + Math.round(clamp01((s - ROOM_TWO[0]) / (WORK[0] - ROOM_TWO[0])) * 58)
-    } else if (s < WORK[1]) {
-      mins = 10 * 60 + Math.round(workAt(s) * 10 * 60)
-    } else {
-      mins = 20 * 60 + Math.round(shutdownAt(s) * 24)
-    }
-    const hh = Math.floor(mins / 60)
-    return `${String(hh).padStart(2, '0')}:${String(mins % 60).padStart(2, '0')}`
+    // Nine when he wakes, ten when he starts, eight when he stops, and
+    // half past by the time they are out of the door.
+    if (s < WORK[0]) return label(9 * 60 + Math.round(clamp01((s - ROOM_TWO[0]) / (WORK[0] - ROOM_TWO[0])) * 58))
+    return label(10 * 60 + Math.round(workAt(s) * 600 + shutdownAt(s) * 24 + walkAt(s) * 6))
   }
   return formatClock(filmT(s))   // otherwise the countdown to midnight
 }
 
 /**
- * The television programme, which is no longer in the film.
- *
- * Kept as a zero rather than deleted outright because the television is
- * still in the room and still drawn; this is the one switch that says
- * nothing is playing on it.
+ * How far through the working day, 0 at ten in the morning, 1 at eight.
+ * It STAYS at one until he has left the flat. It used to drop back to zero
+ * when the laptop shut, so the evening he walked out into was daylight.
  */
-export function tmkocAt () {
-  return 0
-}
-
-/** How far through the working day, 0 at ten in the morning, 1 at eight. */
 export function workAt (s) {
-  if (s < WORK[0] || s >= SHUTDOWN[1]) return 0
+  if (s < WORK[0] || s >= ROOM_TWO[1]) return 0
   return clamp01((s - WORK[0]) / (WORK[1] - WORK[0]))
 }
 
-/** The laptop closing, and the two of them arriving at the door. */
+/** At the desk, from opening the laptop to walking out of the door. */
+export const workdayAt = (s) => (s >= WORK[0] && s < ROOM_TWO[1] ? 1 : 0)
+
+/** The laptop closing, and the two of them arriving. Holds until they go. */
 export function shutdownAt (s) {
-  if (s < SHUTDOWN[0] || s >= SHUTDOWN[1]) return 0
+  if (s < SHUTDOWN[0] || s >= ROOM_TWO[1]) return 0
   return clamp01((s - SHUTDOWN[0]) / (SHUTDOWN[1] - SHUTDOWN[0]))
 }
 
-/** The ride out to the hill, 0..1. */
+/** The ride out to the hill. Never quite zero while they are on the road. */
 export function rideAt (s) {
   if (s < RIDE[0] || s >= RIDE[1]) return 0
-  return clamp01((s - RIDE[0]) / (RIDE[1] - RIDE[0]))
+  return Math.max(1e-6, clamp01((s - RIDE[0]) / (RIDE[1] - RIDE[0])))
 }
 
 /** They are up on Taljai from here to the end. */
@@ -134,7 +122,7 @@ export function hillAt (s) {
   return s >= HILL_START ? 1 : 0
 }
 
-/** When he gets off the bed and crosses the room to the door. */
+/** When the three of them set off for the door. */
 export const WALK_START = 0.385
 
 export function walkAt (s) {

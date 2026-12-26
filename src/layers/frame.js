@@ -13,15 +13,6 @@ import { transitionAt } from '../film.js'
 export const FRAME_ASPECT = 1.9
 
 /**
- * Bar height, in pixels, top and bottom.
- *
- * A true 1.9:1 matte on a tall phone leaves a letterbox slot a quarter of
- * the screen high: the point of the matte is to say "film", not to throw
- * the picture away. So the bars are capped.
- */
-const MAX_BAR = 0.11
-
-/**
  * How strongly the tap prompt is drawn.
  *
  * It used to pulse down to about a tenth of full strength, in a thin
@@ -34,9 +25,13 @@ export function promptAlpha (heldFor, reduced) {
   return Math.max(0, Math.min(1, (heldFor - 0.9) / 0.8))
 }
 
+/**
+ * Bar height, in pixels, top and bottom. Only where the screen is nearly
+ * that shape already. On a phone held upright the bars were a fifth of the
+ * screen, and a fifth of the screen in black is not "film", it is missing.
+ */
 export function barHeight (w, h, aspect = FRAME_ASPECT) {
-  const ideal = Math.max(0, (h - w / aspect) / 2)
-  return Math.min(ideal, h * MAX_BAR)
+  return h > w ? 0 : Math.min(h * 0.11, Math.max(0, (h - w / aspect) / 2))
 }
 
 let grainCanvas = null

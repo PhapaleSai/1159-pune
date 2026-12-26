@@ -1,5 +1,6 @@
+import { readFileSync } from 'node:fs'
 import { test, expect } from 'vitest'
-import { drawFeatureInto } from '../src/layers/feature.js'
+import { drawFeatureInto, hoverAt } from '../src/layers/feature.js'
 import { fakeCtx } from './helpers/fakeCtx.js'
 
 const RECT = { x: 40, y: 60, w: 300, h: 170 }
@@ -30,14 +31,13 @@ test('it stays inside the television', () => {
   }
 })
 
-test('there is somebody standing in it', () => {
-  // The old version of this shot was eighteen white bars crawling up a
-  // green rectangle -- end credits, which read as a text document. What
-  // makes a frame look like a film is a figure in it.
-  const pts = draw().pathPoints
-  const lower = pts.filter(([, py]) => py > RECT.y + RECT.h * 0.35 && py < RECT.y + RECT.h * 0.95)
-  const mid = lower.filter(([px]) => Math.abs(px - (RECT.x + RECT.w * 0.56)) < RECT.w * 0.16)
-  expect(mid.length).toBeGreaterThan(8)
+test('the figure is in the air, and moves like it', () => {
+  // The feet are the test: the lowest stroke of the body stays clear of the
+  // skyline, and the whole figure rises and falls.
+  const src = readFileSync('src/layers/feature.js', 'utf8')
+  const [, cy, fh] = /y: y \+ h \* ([\d.]+), fh: h \* ([\d.]+)/.exec(src).map(Number)
+  for (let t = 0; t < 12; t += 0.1) expect(cy + fh * (0.565 + 0.04 + hoverAt(t))).toBeLessThan(0.82)
+  expect(hoverAt(1.4)).not.toBeCloseTo(hoverAt(4.2), 3)
 })
 
 test('the flash is a beat, not a strobe', () => {
@@ -54,7 +54,7 @@ test('the flash is a beat, not a strobe', () => {
       .map(st => /rgba\(176,214,142,([\d.]+)\)/.exec(String(st)))
       .filter(Boolean)
       .map(m => Number(m[1]))
-    if (rim.some(v => v > 0.45)) lit++
+    if (rim.some(v => v > 0.5)) lit++
   }
   expect(lit).toBeGreaterThan(0)
   expect(lit / N).toBeLessThan(0.3)

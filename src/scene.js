@@ -7,13 +7,17 @@ import { drawSky } from './layers/sky.js'
 import { drawHills } from './layers/hills.js'
 import { drawCrackers, drawCrackerGlow } from './layers/crackers.js'
 import { drawMoon } from './layers/moonLayer.js'
-import { filmCamera } from './film.js'
+import { filmCamera, shotAt } from './film.js'
+import { clamp01 } from './core/ease.js'
 import { drawFrame, barHeight } from './layers/frame.js'
 import { drawEndCard } from './layers/endcard.js'
-import { drawPrologue } from './layers/prologue.js'
+import { drawBedroom, bedroomFocus } from './layers/bedroom.js'
+import { drawWorkday, drawWorkCaption } from './layers/workday.js'
 import { drawVista } from './layers/vista.js'
-import { drawBalcony, drawFog } from './layers/balcony.js'
+import { drawHilltop, drawFog } from './layers/hilltop.js'
 import { drawRide } from './layers/ride.js'
+import { drawFinale } from './layers/finaleLayer.js'
+import { drawGreeting } from './layers/greeting.js'
 
 // The ride only exists between the flat and the hill, and when it does
 // it covers the whole frame: it is a different place, not an overlay.
@@ -21,8 +25,7 @@ function drawRideLayer (ctx, env) {
   if (!env.ride) return
   drawRide(ctx, env)
 }
-import { drawFinale } from './layers/finaleLayer.js'
-import { filmT, prologueAt, finaleAt, roomAt, tmkocAt, morningAt, morningProgress, walkAt, workAt, shutdownAt, rideAt, hillAt } from './timeline.js'
+import { filmT, prologueAt, finaleAt, roomAt, morningAt, morningProgress, walkAt, workAt, workdayAt, shutdownAt, rideAt, hillAt } from './timeline.js'
 
 // Back to front. The moon and the cracker sparks are sky; the hills are behind
 // the city, not on top of it; the crackers' glow lands on the rooftops, so it
@@ -32,13 +35,15 @@ import { filmT, prologueAt, finaleAt, roomAt, tmkocAt, morningAt, morningProgres
  *
  * `city` and `glass` are gone: he is not looking across a street at a block
  * of flats through a window, he is on a balcony at the top of the city with
- * nothing in front of him. `vista` is that city, `balcony` is the rail he
- * is standing behind, and `fog` passes between them.
+ * nothing in front of him. `vista` is that city, `hilltop` is the ground
+ * the three of them are on, and `fog` passes between them.
  */
 export const LAYER_ORDER = [
   'sky', 'moon', 'crackers', 'hills', 'vista', 'crackers-glow',
-  'ride', 'fog', 'balcony', 'finale', 'prologue'
+  'ride', 'fog', 'hilltop', 'finale', 'bedroom', 'workday'
 ]
+
+const OUTSIDE = new Set(['sky', 'moon', 'crackers', 'hills', 'vista', 'crackers-glow', 'fog', 'hilltop', 'finale'])
 
 const LAYERS = {
   sky: drawSky,
@@ -49,16 +54,21 @@ const LAYERS = {
   'crackers-glow': drawCrackerGlow,
   fog: drawFog,
   ride: drawRideLayer,
-  balcony: drawBalcony,
+  hilltop: drawHilltop,
   finale: drawFinale,
-  prologue: drawPrologue
+  bedroom: drawBedroom,
+  workday: drawWorkday
 }
 
 /** Register a layer under a name from LAYER_ORDER. */
 export function registerLayer (name, fn) { LAYERS[name] = fn }
 
 export function drawScene (ctx, env) {
+  // One place at a time. Indoors and on the road the outside is not merely
+  // covered, it is not drawn: anything drawn can be seen by accident.
+  const outside = !env.room && !env.ride
   for (const name of LAYER_ORDER) {
+    if (!outside && OUTSIDE.has(name)) continue
     const fn = LAYERS[name]
     if (fn) fn(ctx, env)
   }
@@ -74,10 +84,10 @@ export function makeEnv (s, w, h, reduced = false, extra = {}) {
     prologue: prologueAt(s),
     room: roomAt(s),
     outside: 1 - roomAt(s),
-    tmkoc: tmkocAt(s),
     morning: morningAt(s),
     morningQ: morningProgress(s),
-    walk: walkAt(s),
+    leave: walkAt(s),
+    workday: workdayAt(s),
     work: workAt(s),
     shutdown: shutdownAt(s),
     ride: rideAt(s),
@@ -88,6 +98,35 @@ export function makeEnv (s, w, h, reduced = false, extra = {}) {
     horizonY: h * 0.445,
     frame: { x: w * 0.06, y: h * 0.10, w: w * 0.88, h: h * 0.52 },
     ...extra
+  }
+}
+
+/**
+ * The camera for a position, on this screen. Three jobs: find the thing a
+ * shot is about, go easier on a tall narrow phone, and never look past the
+ * edge of the picture, because what is past the edge is black.
+ */
+export function cameraFor (s, w, h) {
+  const shot = shotAt(s)
+  let { scale, x, y } = filmCamera(s)
+  const box = shot.focus && bedroomFocus(w, h)[shot.focus]
+  if (box) {
+    const q = clamp01((s - shot.at) / (shot.until - shot.at))
+    const clear = h - barHeight(w, h) * 2
+    scale = Math.min(w / box.w, clear / box.h) * (0.94 + 0.05 * q)
+    x = (box.x + box.w / 2) / w
+    y = (box.y + box.h / 2) / h
+  } else if (h / w > 1.3) {
+    scale = 1 + (scale - 1) * 0.62
+    x = 0.5 + (x - 0.5) * 0.62
+    y = 0.5 + (y - 0.5) * 0.62
+  }
+  scale = Math.max(1, scale)
+  const half = 0.5 / scale
+  return {
+    scale,
+    x: Math.min(1 - half, Math.max(half, x)),
+    y: Math.min(1 - half, Math.max(half, y))
   }
 }
 
@@ -118,24 +157,12 @@ export function createRenderer (canvas, { win = window } = {}) {
     setExtra (v) { extra = v },
     draw (s) {
       ctx.clearRect(0, 0, w, h)
-      const cam = filmCamera(s)
-      // A phone is tall and narrow: the same push that frames a shot on a
-      // laptop crops the room away entirely. Damp it.
-      // A phone is tall and narrow: the same push that frames a shot on a
-      // laptop crops the room away. Damp the zoom AND pull the focus back
-      // toward centre, or an off-centre shot loses the edge of the frame.
-      const damp = h / w > 1.3 ? 0.62 : 1
-      const scale = 1 + (cam.scale - 1) * damp
-      const fx = 0.5 + (cam.x - 0.5) * damp
-      const fy = 0.5 + (cam.y - 0.5) * damp
+      const cam = cameraFor(s, w, h)
       ctx.save()
       // put the shot's focus point at the centre of the viewport
       ctx.translate(w / 2, h / 2)
-      ctx.scale(scale, scale)
-      ctx.translate(-w * fx, -h * fy)
-      // The picture is composed inside the matte, not the viewport: a shot
-      // framed for the full height is a different shot once the bars land.
-      const bar = barHeight(w, h)
+      ctx.scale(cam.scale, cam.scale)
+      ctx.translate(-w * cam.x, -h * cam.y)
       const env = makeEnv(s, w, h, reduced, extra)
       env.makeCanvas = (cw, ch) => {
         const c = (win.document || document).createElement('canvas')
@@ -147,8 +174,10 @@ export function createRenderer (canvas, { win = window } = {}) {
       drawScene(ctx, env)
       ctx.restore()
       drawFrame(ctx, env)
+      // Words go on last, outside the camera: never cropped, never dimmed.
+      drawWorkCaption(ctx, env)
+      drawGreeting(ctx, env)
       drawEndCard(ctx, env)
-      void bar
     },
     get size () { return { w, h } }
   }

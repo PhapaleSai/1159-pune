@@ -55,9 +55,6 @@ html, body {
   pointer-events: none;
 }
 
-/* the reason the text is DOM at all: it should be selectable */
-.final-wrap { pointer-events: auto; }
-
 .clock {
   position: fixed;
   left: max(1.1rem, env(safe-area-inset-left));
@@ -83,52 +80,6 @@ html, body {
   opacity: 0;
   color: rgba(233, 228, 218, 0.82);
   transition: opacity 0.25s linear;
-}
-
-.final-wrap {
-  position: absolute;
-  left: 50%;
-  bottom: 31vh;
-  width: min(92vw, 34rem);
-  /* Below the sparks but clear of the rail. At 14vh the year landed in the
-     balcony railing among the city lights and was unreadable. */
-  transform: translateX(-50%);
-  text-align: center;
-  opacity: 0;
-}
-
-.touch-hint {
-  position: absolute;
-  left: 50%;
-  top: 62%;
-  transform: translateX(-50%);
-  margin: 0;
-  font-size: 0.78rem;
-  letter-spacing: 0.4em;
-  text-indent: 0.4em;
-  opacity: 0;
-  transition: opacity 0.8s ease;
-  pointer-events: none;
-}
-/* the animation only once it is actually showing -- as a base rule it
-   overrides the inline opacity and the prompt appears in the prologue */
-.touch-hint--on { animation: breathe 2.6s ease-in-out infinite; }
-
-.year {
-  margin: 0;
-  font-size: clamp(1.05rem, 4.2vw, 1.45rem);
-  letter-spacing: 0.42em;
-  text-indent: 0.42em;
-  opacity: 0.92;
-  /* It sits over a lit city, and a glow alone was not enough to lift it
-     off a field of small bright windows: it needs a plate as well. The
-     plate has to hug the text -- as a block it stretched the full width
-     of the screen and became a bar across the city. */
-  display: inline-block;
-  padding: 0.34em 0.9em 0.30em;
-  border-radius: 999px;
-  background: rgba(8, 8, 14, 0.45);
-  text-shadow: 0 0 14px rgba(0, 0, 0, 0.9), 0 0 36px rgba(0, 0, 0, 0.7);
 }
 
 /* Present for a screen reader, never on screen. */
@@ -224,7 +175,7 @@ html, body {
   border: 1px solid rgba(233, 228, 218, 0.2);
   border-radius: 999px;
   padding: 0.35rem 0.9rem;
-  opacity: 0.28;
+  opacity: 0.6;
   cursor: pointer;
 }
 .mute:hover { opacity: 0.9; }
@@ -251,13 +202,12 @@ html, body {
 
 @media (prefers-reduced-motion: reduce) {
   .scroll-hint { animation: none; }
-  .countdown, .final-wrap, .clock, .title { transition: none; }
+  .countdown, .clock, .title { transition: none; }
 }
 
 /* The end page is the last thing anyone sees: the clock, the year and the
    sound control have no business on top of it. */
 body.ending .clock,
-body.ending .final-wrap,
 body.ending .mute {
   opacity: 0 !important;
   transition: opacity 1.4s ease;

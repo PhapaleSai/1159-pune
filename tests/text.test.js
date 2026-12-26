@@ -12,7 +12,6 @@ test('the final line is exact', () => {
   // the line is written in the sparks on the canvas; the DOM keeps it for
   // anyone who cannot see them
   expect(root.querySelector('.sr-film').textContent).toContain('Wishing you a very Happy New Year to you and your family.')
-  expect(root.textContent).toContain('2027')
   expect(FINAL_LINE).toBe('Wishing you a very Happy New Year to you and your family.')
   expect(FINAL_YEAR).toBe('2027')
 })
@@ -35,15 +34,6 @@ test('countdown runs 10 down to 1 then stops', () => {
   expect(countdownAt(0.95)).toBeNull()
 })
 
-test('the final block stays centred while it rises', () => {
-  const root = document.createElement('div')
-  const layer = createTextLayer(root)
-  layer.update(1, 0.9)
-  // setting only translateY would drop the CSS translateX(-50%) and push the
-  // year off the right edge
-  expect(root.querySelector('.final-wrap').style.transform).toContain('-50%')
-})
-
 test('the touch prompt is on the canvas, not floating in HTML over it', () => {
   // There were two of them at once: a faint HTML line saying "touch it"
   // and the label drawn on the ember itself. The canvas one knows where
@@ -62,8 +52,8 @@ test('beat descriptions exist for every beat', () => {
 test('the clock is on screen through the film and reads 00:00 at the end', () => {
   const root = document.createElement('div')
   const layer = createTextLayer(root)
-  layer.update(0.47)
-  expect(root.querySelector('.clock').textContent).toBe(formatClock(filmT(0.47)))
+  layer.update(0.70)
+  expect(root.querySelector('.clock').textContent).toBe(formatClock(filmT(0.70)))
   layer.update(1)
   expect(root.querySelector('.clock').textContent).toBe('00:00')
 })

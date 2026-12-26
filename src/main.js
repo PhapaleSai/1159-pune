@@ -6,11 +6,9 @@ import { createProjector } from './projector.js'
 import { cardAt, createTextLayer } from './text.js'
 import { createAudio } from './audio.js'
 import { prefersReducedMotion } from './a11y.js'
-import { createFinale, sampleTextPoints } from './finale.js'
+import { createFinale } from './finale.js'
 import { crackerBursts, poppedIndices } from './layers/crackers.js'
-import { filmT, finaleAt, prologueAt, roomAt } from './timeline.js'
-import { FINAL_LINE, GREETING } from './text.js'
-import { fogAt } from './layers/balcony.js'
+import { filmT, finaleAt, hillAt } from './timeline.js'
 
 const canvas = document.getElementById('film')
 const titleCard = document.getElementById('title')
@@ -38,43 +36,8 @@ try {
 const reduced = prefersReducedMotion()
 renderer.setReduced(reduced)
 
-// The message is sampled into particles once, from an offscreen canvas. Resize
-// re-samples so the sparks always spell it at the right size.
-let points = []
-let greetingImage = null     // the very canvas the points came from
-function resample () {
-  try {
-    // Sample at a fixed high resolution, independent of the viewport: the
-    // glyph strokes have to be several pixels wide or the sparks never
-    // resolve into words.
-    const off = document.createElement('canvas')
-    off.width = 1400
-    off.height = 700
-    points = sampleTextPoints(GREETING, off, {
-      step: 3,
-      fontPx: 134,
-      // Denser than it looks like it needs to be. Below roughly a thousand
-      // sparks the letters stop being letters and become a texture that you
-      // can tell IS writing without being able to read it.
-      max: window.innerWidth < 500 ? 1250 : 1750
-    })
-    // Kept, not thrown away: it is drawn back over the sparks at the end
-    // so the greeting is made of real letterforms in exact register, and
-    // not of dots you have to decode.
-    greetingImage = off
-  } catch {
-    points = []
-    greetingImage = null
-  }
-}
-resample()
-// re-sample once the handwriting face has loaded: sampled against the fallback
-// it spells the message in the wrong letterforms
-if (document.fonts?.ready) document.fonts.ready.then(resample).catch(() => {})
-window.addEventListener('resize', resample)
-
 renderer.draw(0)
-text.update(0, 0, false)
+text.update(0)
 
 let running = false
 
@@ -148,8 +111,6 @@ function tap () {
   if (!running) return
   if (projector.advance()) return
   if (finale.touch()) {
-    finale.points = points
-    finale.image = greetingImage
     try { audio.burst?.() } catch { /* silent film */ }
   }
 }
@@ -199,13 +160,16 @@ function frame (now) {
   // the film's own position, for tooling to wait on
   canvas.dataset.s = s.toFixed(4)
   canvas.dataset.waiting = projector.waiting ? '1' : '0'
-  text.update(s, finale.progress, finale.ember.waiting && !finale.burst)
+  text.update(s)
   audio.update(filmT(s), 0)
+  audio.score?.(running ? s : -1, finale.burst)
 
   // Every cracker you can see makes its own noise, because the sky and the
   // soundtrack now come from the same function.
+  // Outdoors only: indoors you cannot see them, so a crackle there is just
+  // an unexplained noise.
   const ft = filmT(s)
-  if (ft > 0) {
+  if (hillAt(s) && !finale.burst) {
     const bursts = crackerBursts(ft, reduced)
     for (const i of poppedIndices(prevBursts, bursts)) {
       if (popBudget <= 0) break
@@ -216,11 +180,7 @@ function frame (now) {
     prevBursts = bursts
   }
   popBudget = Math.min(POP_MAX, popBudget + dt * POP_RATE)
-  audio.room(1 - roomAt(s))
-  // the same number the fog is drawn with, so what you hear is the weather
-  // you can see
   requestAnimationFrame(frame)
 }
 requestAnimationFrame(frame)
 
-void FINAL_LINE

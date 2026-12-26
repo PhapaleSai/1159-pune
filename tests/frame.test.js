@@ -3,11 +3,9 @@ import { barHeight, FRAME_ASPECT, drawFrame, promptAlpha } from '../src/layers/f
 import { fakeCtx } from './helpers/fakeCtx.js'
 import { transitionAt, edgeFade } from '../src/film.js'
 
-test('a tall phone gets a matte, but keeps most of its picture', () => {
-  // a true 1.9:1 on a phone leaves a slot a quarter of the screen high
-  const bar = barHeight(420, 900)
-  expect(bar).toBeGreaterThan(40)             // clearly a film frame
-  expect(900 - bar * 2).toBeGreaterThan(900 * 0.72)  // still worth looking at
+test('a phone held upright gives the whole screen to the picture', () => {
+  // The bars were a fifth of a phone's screen, and black.
+  expect(barHeight(420, 900)).toBe(0)
 })
 
 test('a wide screen gets the real cinema aspect', () => {
@@ -21,7 +19,7 @@ test('a frame already wider than the matte gets no bars', () => {
 
 test('the matte is painted last, so nothing draws over the bars', () => {
   const ctx = fakeCtx()
-  drawFrame(ctx, { w: 420, h: 900, s: 0.5, reduced: true })
+  drawFrame(ctx, { w: 1600, h: 1000, s: 0.5, reduced: true })
   const bars = ctx.styles.slice(-2)
   expect(bars).toEqual(['1|#000', '1|#000'])
 })

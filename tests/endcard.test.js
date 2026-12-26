@@ -28,11 +28,10 @@ test('the thanks waits until the message has been read', () => {
   expect(draw(0.3).texts).not.toContain(END_THANKS)
 })
 
-test('the greeting does not ghost through the end page', () => {
-  // the sparks sat behind the closing words and made them hard to read
-  const blacks = draw(1).styles
-    .map(st => /rgba\(5,5,9,([0-9.]+)\)/.exec(st))
-    .filter(Boolean)
-    .map(m => Number(m[1]))
-  expect(Math.max(...blacks)).toBeGreaterThan(0.95)
+test('the end page is a colour, fully opaque, and not black', () => {
+  const stops = draw(1).gradients[0].stops.map(([, c]) => /rgba\((\d+),(\d+),(\d+),([\d.]+)\)/.exec(c).slice(1).map(Number))
+  for (const [r, g, b, a] of stops) {
+    expect(a).toBe(1)
+    expect(r + g + b).toBeGreaterThan(90)
+  }
 })

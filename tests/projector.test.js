@@ -41,8 +41,9 @@ test('a tap moves it on, and only while it is waiting', () => {
   const upTo = SHOTS.slice(0, firstBreak + 1).reduce((a, s) => a + s.secs, 0)
   run(p, upTo + 2)
   expect(p.advance()).toBe(true)
-  expect(p.shot).toBe(firstBreak + 1)
   expect(p.waiting).toBe(false)
+  run(p, 1.5)                   // the fog rolls in, then the next scene
+  expect(p.shot).toBe(firstBreak + 1)
 })
 
 test('the whole film plays through in about two minutes', () => {

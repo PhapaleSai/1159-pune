@@ -9,14 +9,18 @@
  * It still reports a single global position `s`, so every layer that was
  * written against the scroll keeps working untouched.
  */
-import { SHOTS } from './film.js'
+import { SHOTS, holdPointOf } from './film.js'
 import { clamp01 } from './core/ease.js'
+
+/** From the tap to the cut, in seconds. */
+const RELEASE_S = 1.1
 
 export function createProjector ({ shots = SHOTS } = {}) {
   let i = 0
   let q = 0            // 0..1 within the current shot
   let waiting = false  // held at a scene break, wanting a tap
   let started = false
+  let released = false // the tap has come; the end of the shot may run
   let held = 0         // seconds spent waiting, for the prompt to fade in
 
   const position = () => {
@@ -41,15 +45,25 @@ export function createProjector ({ shots = SHOTS } = {}) {
         return position()
       }
       const sh = shots[i]
-      q += Math.max(0, Math.min(0.25, dt)) / sh.secs
-      if (q >= 1) {
-        if (sh.endsScene || i === shots.length - 1) {
+      const step = Math.max(0, Math.min(0.25, dt))
+      const stop = sh.endsScene ? (holdPointOf(i, shots) - sh.at) / (sh.until - sh.at) : 1
+      // `secs` is the time to the stop; what is left after the tap is only
+      // the fog rolling in, and it takes about a second.
+      const left = Math.max(1 - stop, 1e-6)
+      q += released ? step * left / Math.min(RELEASE_S, left * sh.secs * 4) + 1e-9 : step * stop / sh.secs
+      if (sh.endsScene && !released && q >= stop) {
+        q = stop
+        waiting = true
+        held = 0
+      } else if (q >= 1) {
+        if (i === shots.length - 1) {
           q = 1
           waiting = true
           held = 0
         } else {
           i++
           q = 0
+          released = false
         }
       }
       return position()
@@ -61,8 +75,7 @@ export function createProjector ({ shots = SHOTS } = {}) {
       if (i >= shots.length - 1) return false
       waiting = false
       held = 0
-      i++
-      q = 0
+      released = true
       return true
     }
   }

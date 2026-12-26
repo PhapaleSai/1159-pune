@@ -62,9 +62,9 @@ test('early crackers are small and low over the rooftops', () => {
 
 test('every layer is now registered, back to front', () => {
   const ctx = fakeCtx()
-  drawScene(ctx, envAt(0.95))
+  drawScene(ctx, envAt(0.95, { hill: 1 }))
   expect(ctx.layerOrder).toEqual(
-    ['sky', 'moon', 'crackers', 'hills', 'vista', 'crackers-glow', 'fog', 'balcony'])
+    ['sky', 'moon', 'crackers', 'hills', 'vista', 'crackers-glow', 'fog', 'hilltop'])
 })
 
 test('crackers stay within the particle budget', () => {

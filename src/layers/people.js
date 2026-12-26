@@ -1,0 +1,281 @@
+/**
+ * The people in the film.
+ *
+ * One jointed figure, used everywhere, so the boy at the desk is the same
+ * boy on the scooter and on the hill. Everything is in units of `h`, his
+ * standing height, and measured from the HIP: that is the joint that stays
+ * put when somebody sits, rides or stands.
+ */
+const lerp = (a, b, k) => a + (b - a) * k
+
+export const CAST = {
+  boy: { skin: [214, 160, 120], hair: [38, 26, 24], top: [44, 104, 168], leg: [44, 50, 74], shoe: [236, 236, 240], helmet: [232, 84, 60] },
+  asha: { skin: [198, 142, 104], hair: [30, 20, 22], top: [226, 162, 52], leg: [70, 62, 84], shoe: [200, 70, 90], helmet: [250, 206, 84], long: true },
+  veer: { skin: [176, 122, 88], hair: [24, 20, 22], top: [168, 58, 66], leg: [54, 58, 66], shoe: [230, 230, 230], helmet: [70, 160, 150] }
+}
+
+/** Head height as a fraction of standing height. */
+export const HEAD = 0.15
+
+/** The light he is standing in: a tint to multiply by, and how strongly. */
+function shade (c, light, k = 1) {
+  const l = light || [1, 1, 1]
+  return `rgb(${c.map((v, i) => Math.round(Math.min(255, v * l[i] * k))).join(',')})`
+}
+
+/** A tapered limb with round ends. */
+function limb (ctx, ax, ay, bx, by, ra, rb) {
+  const a = Math.atan2(by - ay, bx - ax)
+  const px = Math.sin(a)
+  const py = -Math.cos(a)
+  ctx.beginPath()
+  ctx.arc(ax, ay, ra, a + Math.PI / 2, a - Math.PI / 2)
+  ctx.lineTo(bx + px * rb, by + py * rb)
+  ctx.arc(bx, by, rb, a - Math.PI / 2, a + Math.PI / 2)
+  ctx.closePath()
+  ctx.fill()
+}
+
+/** A smooth closed shape through points, each a corner cut by its neighbours. */
+function blob (ctx, pts) {
+  const n = pts.length
+  const mid = (i) => [(pts[i][0] + pts[(i + 1) % n][0]) / 2, (pts[i][1] + pts[(i + 1) % n][1]) / 2]
+  ctx.beginPath()
+  ctx.moveTo(...mid(n - 1))
+  for (let i = 0; i < n; i++) ctx.quadraticCurveTo(pts[i][0], pts[i][1], ...mid(i))
+  ctx.closePath()
+  ctx.fill()
+}
+
+/** Head in profile, facing right, centred on (x, y), radius r. */
+function profileHead (ctx, x, y, r, look, o) {
+  const at = (pts) => pts.map(([a, b]) => [x + a * r, y + b * r])
+  if (look.long) {
+    ctx.fillStyle = shade(look.hair, o.light)
+    blob(ctx, at([[-0.2, -1], [-1.15, -0.5], [-1.35, 0.6], [-1.15, 1.9], [-0.55, 1.75], [-0.35, 0.6]]))
+  }
+  ctx.fillStyle = shade(look.skin, o.light)
+  blob(ctx, at([[0.5, -0.95], [0.9, -0.5], [0.8, -0.08], [1.14, 0.32], [0.84, 0.36], [0.96, 0.52], [0.82, 0.62], [0.84, 0.98],
+    [0.25, 1.02], [-0.3, 0.62], [-0.95, 0.4], [-1, -0.6], [-0.3, -1.05]]))
+  // the side of the face away from the light
+  ctx.fillStyle = 'rgba(40,16,24,0.13)'
+  blob(ctx, at([[-0.15, 0.1], [0.3, 0.5], [0.72, 0.98], [0.2, 1.02], [-0.35, 0.62], [-0.5, 0.2]]))
+  if (o.helmet) {
+    ctx.fillStyle = shade(look.helmet, o.light)
+    blob(ctx, at([[0.98, -0.45], [0.9, -1.15], [0, -1.42], [-1.1, -1.1], [-1.35, 0], [-0.95, 0.72], [-0.2, 0.62], [0.1, 0.15], [0.35, -0.38]]))
+    ctx.fillStyle = 'rgba(255,255,255,0.24)'
+    blob(ctx, at([[0.45, -1.05], [-0.2, -1.2], [-0.85, -0.85], [-0.4, -0.95], [0.2, -0.92]]))
+    ctx.strokeStyle = 'rgba(20,18,24,0.7)'
+    ctx.lineWidth = r * 0.09
+    ctx.beginPath(); ctx.moveTo(x - r * 0.1, y + r * 0.5); ctx.lineTo(x + r * 0.45, y + r * 1.02); ctx.stroke()
+  } else {
+    ctx.fillStyle = shade(look.hair, o.light)
+    blob(ctx, at([[1.02, -0.62], [0.72, -1.22], [-0.2, -1.32], [-1.12, -0.95], [-1.16, 0.1], [-0.82, 0.55], [-0.45, 0.42],
+      [-0.2, -0.12], [0.06, 0.2], [0.16, -0.35], [0.62, -0.5]]))
+    ctx.fillStyle = shade(look.skin, o.light, 0.9)
+    ctx.beginPath(); ctx.ellipse(x - r * 0.13, y + r * 0.12, r * 0.15, r * 0.23, 0.15, 0, Math.PI * 2); ctx.fill()
+  }
+  // eye and brow
+  ctx.strokeStyle = 'rgba(28,16,18,0.92)'
+  ctx.lineCap = 'round'
+  ctx.lineWidth = r * 0.09
+  ctx.beginPath(); ctx.moveTo(x + r * 0.42, y - r * 0.28); ctx.quadraticCurveTo(x + r * 0.6, y - r * 0.38, x + r * 0.76, y - r * 0.27); ctx.stroke()
+  if (o.asleep) {
+    ctx.lineWidth = r * 0.06
+    ctx.beginPath(); ctx.moveTo(x + r * 0.46, y + r * 0.02); ctx.quadraticCurveTo(x + r * 0.6, y + r * 0.09, x + r * 0.72, y + r * 0.0); ctx.stroke()
+  } else {
+    ctx.fillStyle = 'rgba(250,248,244,0.95)'
+    ctx.beginPath(); ctx.ellipse(x + r * 0.6, y - r * 0.02, r * 0.13, r * 0.1, 0, 0, Math.PI * 2); ctx.fill()
+    ctx.fillStyle = 'rgb(34,20,18)'
+    ctx.beginPath(); ctx.arc(x + r * 0.65, y - r * 0.02, r * 0.075, 0, Math.PI * 2); ctx.fill()
+  }
+  // mouth
+  ctx.strokeStyle = 'rgba(120,48,44,0.85)'
+  ctx.lineWidth = r * 0.07
+  ctx.beginPath()
+  ctx.moveTo(x + r * 0.86, y + r * 0.55)
+  ctx.quadraticCurveTo(x + r * 0.68, y + r * (0.55 + 0.12 * (o.smile ?? 0.5)), x + r * 0.52, y + r * (0.55 - 0.08 * (o.smile ?? 0.5)))
+  ctx.stroke()
+}
+
+function arm (ctx, look, o, h, sx, sy, ex, ey, hx, hy, k) {
+  ctx.fillStyle = shade(look.top, o.light, k)
+  limb(ctx, sx, sy, ex, ey, h * 0.036, h * 0.029)
+  limb(ctx, ex, ey, lerp(ex, hx, 0.86), lerp(ey, hy, 0.86), h * 0.029, h * 0.022)
+  ctx.fillStyle = shade(look.skin, o.light, k)
+  ctx.beginPath(); ctx.arc(hx, hy, h * 0.024, 0, Math.PI * 2); ctx.fill()
+}
+
+function leg (ctx, look, o, h, x, y, kx, ky, fx, fy, k) {
+  ctx.fillStyle = shade(look.leg, o.light, k)
+  limb(ctx, x, y, kx, ky, h * 0.056, h * 0.042)
+  limb(ctx, kx, ky, fx, fy, h * 0.041, h * 0.027)
+  ctx.fillStyle = shade(look.shoe, o.light, k * 0.92)
+  limb(ctx, fx - h * 0.012, fy + h * 0.022, fx + h * 0.066, fy + h * 0.029, h * 0.026, h * 0.019)
+}
+
+/**
+ * Side on. (x, y) is the hip. `dir` 1 faces right, -1 left.
+ * poses: type, ride, pillion, sit, stand, walk; `wave`, `sip` and `stretch`
+ * (0..1) move the arms on top of any of them.
+ */
+export function drawPerson (ctx, o) {
+  const { x, y, h, pose, look, dir = 1 } = o
+  const ck = o.clock || 0
+  const breath = Math.sin(ck * 1.7) * h * 0.004
+  ctx.save()
+  ctx.translate(x, y)
+  if (dir < 0) ctx.scale(-1, 1)
+  const slump = o.slump || 0
+  const P = {
+    type: { sx: 0.035 + slump * 0.035, sy: -0.295 + slump * 0.02 },
+    ride: { sx: 0.045, sy: -0.295 },
+    pillion: { sx: 0.03, sy: -0.30 },
+    sit: { sx: 0.02, sy: -0.30 },
+    stand: { sx: 0.0, sy: -0.31 },
+    walk: { sx: 0.02, sy: -0.31 }
+  }[pose]
+  const sx = P.sx * h
+  const sy = P.sy * h + breath
+  const hx = sx + h * (0.03 + slump * 0.03)
+  const hy = sy - h * (0.118 - slump * 0.012)
+
+  // legs and arms as [near, far]
+  const swing = pose === 'walk' ? Math.sin((o.phase || 0) * Math.PI * 2) : 0
+  const legs = {
+    type: [[0.25, -0.005, 0.235, 0.235], [0.255, 0.0, 0.29, 0.235]],
+    ride: [[0.245, 0.02, 0.26, 0.255], [0.25, 0.02, 0.285, 0.255]],
+    pillion: [[0.225, 0.05, 0.16, 0.265], [0.23, 0.05, 0.18, 0.265]],
+    sit: [[0.235, 0.0, 0.225, 0.235], [0.235, 0.0, 0.27, 0.235]],
+    stand: [[0.008, 0.225, -0.012, 0.44], [0.03, 0.225, 0.035, 0.44]],
+    walk: [
+      [0.10 * swing + 0.03, 0.22, 0.17 * swing - (swing < 0 ? 0.03 : 0), 0.44 - Math.max(0, -swing) * 0.045],
+      [-0.10 * swing + 0.03, 0.22, -0.17 * swing - (swing > 0 ? 0.03 : 0), 0.44 - Math.max(0, swing) * 0.045]
+    ]
+  }[pose]
+  const tap = pose === 'type' && !o.rest
+  const t1 = tap ? Math.sin(ck * 13) * 0.007 : 0
+  const t2 = tap ? Math.sin(ck * 15 + 1.7) * 0.007 : 0
+  let arms = {
+    type: [[0.095, -0.13, 0.27, -0.125 + t1], [0.12, -0.13, 0.31, -0.13 + t2]],
+    ride: [[0.19, -0.185, 0.375, -0.185], [0.21, -0.19, 0.395, -0.19]],
+    pillion: [[0.10, -0.17, 0.20, -0.15], [0.11, -0.17, 0.21, -0.15]],
+    sit: [[-0.02, -0.15, 0.10, -0.03], [0.05, -0.15, 0.17, -0.02]],
+    stand: [[-0.03, -0.155, 0.02, -0.01], [0.02, -0.155, 0.05, -0.01]],
+    walk: [[-0.09 * swing - 0.02, -0.16, -0.13 * swing + 0.04, -0.03], [0.09 * swing - 0.02, -0.16, 0.13 * swing + 0.04, -0.03]]
+  }[pose].map(a => a.slice())
+  if (o.wave) {
+    const wv = Math.sin(ck * 7) * 0.045
+    arms[0] = lerpArm(arms[0], [0.13, -0.36, 0.17 + wv, -0.53], o.wave)
+  }
+  if (o.stretch) {
+    arms[0] = lerpArm(arms[0], [0.06, -0.43, 0.16, -0.56], o.stretch)
+    arms[1] = lerpArm(arms[1], [-0.05, -0.43, 0.00, -0.59], o.stretch)
+  }
+  if (o.sip) arms[0] = lerpArm(arms[0], [0.13, -0.2, 0.155, -0.345], o.sip)
+
+  leg(ctx, look, o, h, h * 0.012, 0, legs[1][0] * h, legs[1][1] * h, legs[1][2] * h, legs[1][3] * h, 0.72)
+  arm(ctx, look, o, h, sx + h * 0.01, sy + h * 0.035, sx * 0.6 + arms[1][0] * h, arms[1][1] * h, arms[1][2] * h, arms[1][3] * h, 0.72)
+  // neck
+  ctx.fillStyle = shade(look.skin, o.light, 0.84)
+  limb(ctx, sx, sy + h * 0.01, hx - h * 0.012, hy + h * 0.045, h * 0.031, h * 0.029)
+  leg(ctx, look, o, h, 0, 0, legs[0][0] * h, legs[0][1] * h, legs[0][2] * h, legs[0][3] * h, 1)
+  // torso
+  ctx.fillStyle = shade(look.top, o.light)
+  blob(ctx, [[-0.07 * h, 0.05 * h], [-0.085 * h, -0.08 * h], [sx - 0.1 * h, sy + 0.1 * h], [sx - 0.075 * h, sy - 0.018 * h],
+    [sx + 0.03 * h, sy - 0.028 * h], [sx + 0.085 * h, sy + 0.06 * h], [sx * 0.5 + 0.09 * h, -0.12 * h], [0.085 * h, 0.05 * h]])
+  ctx.fillStyle = 'rgba(8,6,22,0.17)'
+  blob(ctx, [[-0.07 * h, 0.05 * h], [-0.085 * h, -0.08 * h], [sx - 0.1 * h, sy + 0.1 * h], [sx - 0.075 * h, sy - 0.018 * h],
+    [sx - 0.035 * h, sy + 0.08 * h], [-0.02 * h, -0.05 * h]])
+  profileHead(ctx, hx, hy, h * HEAD * 0.44, look, o)
+  arm(ctx, look, o, h, sx - h * 0.008, sy + h * 0.035, sx * 0.6 + arms[0][0] * h, arms[0][1] * h, arms[0][2] * h, arms[0][3] * h, 1.1)
+  if (o.sip) {
+    ctx.fillStyle = 'rgba(236,228,214,0.98)'
+    ctx.fillRect(arms[0][2] * h - h * 0.004, arms[0][3] * h - h * 0.04, h * 0.036, h * 0.046)
+  }
+  ctx.restore()
+}
+
+function lerpArm (a, b, k) { return a.map((v, i) => lerp(v, b[i], k)) }
+
+/**
+ * From behind. (x, y) is the hip. `raise` 0..1 lifts both arms; `reach`
+ * 0..1 puts only the right hand out, for the spark.
+ */
+export function drawPersonBack (ctx, o) {
+  const { x, y, h, look } = o
+  const ck = o.clock || 0
+  const seated = !!o.seated
+  const raise = o.raise || 0
+  const reach = o.reach || 0
+  const jump = raise * Math.abs(Math.sin(ck * 5.2)) * h * 0.02
+  const sway = Math.sin(ck * 0.8) * h * 0.004
+  const S = h * 0.098
+  const sy = -h * 0.305 + Math.sin(ck * 1.7) * h * 0.003
+  ctx.save()
+  ctx.translate(x, y - jump)
+  ctx.fillStyle = shade(look.leg, o.light)
+  if (seated) {
+    limb(ctx, -h * 0.05, -h * 0.02, -h * 0.16, h * 0.02, h * 0.06, h * 0.045)
+    limb(ctx, h * 0.05, -h * 0.02, h * 0.16, h * 0.02, h * 0.06, h * 0.045)
+  } else {
+    limb(ctx, -h * 0.045, 0, -h * 0.052, h * 0.44, h * 0.054, h * 0.03)
+    limb(ctx, h * 0.045, 0, h * 0.052, h * 0.44, h * 0.054, h * 0.03)
+    ctx.fillStyle = shade(look.shoe, o.light, 0.9)
+    limb(ctx, -h * 0.066, h * 0.466, -h * 0.044, h * 0.466, h * 0.022, h * 0.022)
+    limb(ctx, h * 0.044, h * 0.466, h * 0.066, h * 0.466, h * 0.022, h * 0.022)
+  }
+  for (const side of [-1, 1]) {
+    const up = side > 0 ? Math.max(raise, reach * 0.62) : raise
+    const wob = raise * Math.sin(ck * 6 + side) * 0.02
+    arm(ctx, look, o, h, side * S * 0.92 + sway, sy + h * 0.03,
+      side * h * lerp(seated ? 0.16 : 0.128, 0.175, up), h * lerp(-0.155, -0.40, up),
+      side * h * (lerp(seated ? 0.13 : 0.125, 0.205, up) + wob), h * lerp(-0.012, -0.56, up), 0.92)
+  }
+  ctx.fillStyle = shade(look.skin, o.light, 0.85)
+  limb(ctx, sway, sy, sway, sy - h * 0.06, h * 0.034, h * 0.032)
+  ctx.fillStyle = shade(look.top, o.light)
+  blob(ctx, [[-0.085 * h, 0.05 * h], [-0.078 * h, -0.1 * h], [-S * 1.12 + sway, sy + h * 0.09], [-S * 1.06 + sway, sy - h * 0.004], [sway, sy - h * 0.034],
+    [S * 1.06 + sway, sy - h * 0.004], [S * 1.12 + sway, sy + h * 0.09], [0.078 * h, -0.1 * h], [0.085 * h, 0.05 * h]])
+  ctx.fillStyle = 'rgba(8,6,22,0.16)'
+  blob(ctx, [[sway + h * 0.03, sy], [S * 1.06 + sway, sy], [S * 1.1 + sway, sy + h * 0.09], [0.078 * h, -0.1 * h], [0.085 * h, 0.05 * h], [0.04 * h, 0.05 * h], [0.03 * h, -0.12 * h]])
+  // the head: hair, ears, nape
+  const r = h * HEAD * 0.44
+  const cy = sy - h * 0.118
+  ctx.fillStyle = shade(look.skin, o.light, 0.9)
+  ctx.beginPath(); ctx.ellipse(sway - r * 0.93, cy + r * 0.12, r * 0.17, r * 0.26, 0, 0, Math.PI * 2); ctx.fill()
+  ctx.beginPath(); ctx.ellipse(sway + r * 0.93, cy + r * 0.12, r * 0.17, r * 0.26, 0, 0, Math.PI * 2); ctx.fill()
+  ctx.fillStyle = shade(look.hair, o.light)
+  const p = look.long
+    ? [[-0.1, -1.3], [-1.1, -0.9], [-1.15, 0.4], [-0.95, 1.9], [0, 2.1], [0.95, 1.9], [1.15, 0.4], [1.1, -0.9]]
+    : [[-0.1, -1.32], [-1.08, -0.95], [-1.08, 0.2], [-0.62, 1.0], [0, 0.9], [0.62, 1.0], [1.08, 0.2], [1.08, -0.95]]
+  blob(ctx, p.map(([a, b]) => [sway + a * r, cy + b * r]))
+  // The city is in front of them, so its light lies along their outline.
+  if (o.rim) {
+    ctx.strokeStyle = o.rimColor || `rgba(255,206,140,${0.75 * o.rim})`
+    ctx.lineWidth = Math.max(1.2, h * 0.008)
+    ctx.lineCap = 'round'
+    ctx.beginPath(); ctx.arc(sway, cy, r * 1.06, Math.PI * 1.1, Math.PI * 1.9); ctx.stroke()
+    ctx.beginPath()
+    ctx.moveTo(sway - S * 1.12, sy + h * 0.05); ctx.quadraticCurveTo(sway - S * 1.05, sy - h * 0.012, sway - h * 0.036, sy - h * 0.026)
+    ctx.moveTo(sway + S * 1.12, sy + h * 0.05); ctx.quadraticCurveTo(sway + S * 1.05, sy - h * 0.012, sway + h * 0.036, sy - h * 0.026)
+    ctx.stroke()
+  }
+  ctx.restore()
+}
+
+/** Asleep on his back, head to the left. (x, y) is the back of his head. */
+export function drawSleeper (ctx, o) {
+  const { x, y, h, look } = o
+  const r = h * HEAD * 0.44
+  ctx.save()
+  ctx.translate(x, y - r * 0.95)
+  ctx.rotate(-Math.PI / 2 + 0.12)
+  profileHead(ctx, 0, 0, r, look, { ...o, asleep: true, smile: 0.2 })
+  ctx.restore()
+  // the blanket, breathing
+  const b = Math.sin((o.clock || 0) * 1.3) * h * 0.007
+  ctx.fillStyle = shade(o.blanket || [78, 92, 140], o.light)
+  blob(ctx, [[x + h * 0.07, y + h * 0.02], [x + h * 0.08, y - h * 0.10], [x + h * 0.26, y - h * 0.155 - b], [x + h * 0.5, y - h * 0.11],
+    [x + h * 0.72, y - h * 0.10], [x + h * 0.86, y - h * 0.14], [x + h * 0.95, y - h * 0.02], [x + h * 0.93, y + h * 0.05], [x + h * 0.4, y + h * 0.045]])
+}

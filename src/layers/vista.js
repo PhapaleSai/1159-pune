@@ -62,6 +62,20 @@ export function drawVista (ctx, env) {
   ctx.fillStyle = glow
   ctx.fillRect(0, h * 0.26, w, h * 0.28)
 
+  // New Year's Eve over a big city is not a black sky. Violet above, and the
+  // orange of a few million lights along the horizon.
+  if (env.hill) {
+    const dusk = ctx.createLinearGradient(0, 0, 0, h * 0.5)
+    dusk.addColorStop(0, 'rgba(58,50,140,0.42)')
+    dusk.addColorStop(0.6, 'rgba(138,72,140,0.42)')
+    dusk.addColorStop(1, 'rgba(255,146,96,0.62)')
+    ctx.save()
+    ctx.globalCompositeOperation = 'lighter'
+    ctx.fillStyle = dusk
+    ctx.fillRect(0, 0, w, h * 0.5)
+    ctx.restore()
+  }
+
   let seed = 0
   for (let b = 0; b < BANDS.length; b++) {
     const band = BANDS[b]
@@ -110,7 +124,20 @@ export function drawVista (ctx, env) {
     }
   }
 
-  drawMetro(ctx, env)
+  if (env.hill) {
+    const lift = ctx.createLinearGradient(0, h * 0.44, 0, h * 0.86)
+    lift.addColorStop(0, 'rgba(236,132,104,0.34)')
+    lift.addColorStop(0.35, 'rgba(120,76,150,0.24)')
+    lift.addColorStop(1, 'rgba(70,56,130,0.20)')
+    ctx.save()
+    ctx.globalCompositeOperation = 'lighter'
+    ctx.fillStyle = lift
+    ctx.fillRect(0, h * 0.44, w, h * 0.56)
+    ctx.restore()
+  }
+
+  // Only from the top of Taljai, which is where you would see it from.
+  if (env.hill) drawMetro(ctx, env)
 
   // a last breath of haze sitting in the valley
   const valley = ctx.createLinearGradient(0, h * 0.42, 0, h * 0.64)

@@ -6,3 +6,8 @@ dist/
 
 # screen recordings dropped in for review
 *.webm
+
+# reference pictures: other people's work, or just notes. Never published.
+/*.jpeg
+/*.jpg
+/*.png

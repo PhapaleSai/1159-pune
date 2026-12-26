@@ -6,7 +6,7 @@ import { range, clamp01, lerp } from './core/ease.js'
 export const ASSEMBLE_S = 2.6      // how long the sparks take to find their places
 /** How long the greeting is held before the closing page arrives. */
 // Three lines of handwriting made of sparks takes longer to read than one.
-export const HOLD_S = 8.0
+export const HOLD_S = 13.0
 export const FADE_S = 2.4
 
 /** Where the ember is, as a fraction of the window, for finale progress f. */
@@ -33,47 +33,6 @@ export function emberAt (f) {
     pulse: f >= 0.72,
     waiting: f >= 0.72
   }
-}
-
-/**
- * Samples a string into particle targets by drawing it once to an offscreen
- * canvas and reading back the lit pixels. The message is written in sparks,
- * not set in a typeface.
- */
-export function sampleTextPoints (text, canvas, { step = 3, fontPx = 0, max = 0 } = {}) {
-  const ctx = canvas.getContext('2d')
-  const w = canvas.width
-  const h = canvas.height
-  const size = fontPx || Math.floor(h * 0.42)
-  ctx.clearRect(0, 0, w, h)
-  ctx.fillStyle = '#fff'
-  ctx.textAlign = 'center'
-  ctx.textBaseline = 'middle'
-  // Upright, and with weight. Cursive broken into a field of separate
-  // dots is the least legible thing you can do to a sentence: the
-  // strokes that JOIN the letters become dots exactly like the strokes
-  // that form them, and the line turns into texture you cannot read.
-  ctx.font = `600 ${size}px 'EB Garamond', Georgia, 'Times New Roman', serif`
-  const lines = text.split('\n')
-  lines.forEach((line, i) => {
-    ctx.fillText(line, w / 2, h / 2 + (i - (lines.length - 1) / 2) * size * 1.08)
-  })
-  const data = ctx.getImageData(0, 0, w, h).data
-  const pts = []
-  for (let y = 0; y < h; y += step) {
-    for (let x = 0; x < w; x += step) {
-      if (data[(y * w + x) * 4 + 3] > 128) pts.push({ x: x / w, y: y / h })
-    }
-  }
-  // Thin the set evenly rather than sampling coarsely: a wide step puts two
-  // dots across a letter stroke and the words stop being words.
-  if (max && pts.length > max) {
-    const keep = []
-    const stride = pts.length / max
-    for (let i = 0; i < max; i++) keep.push(pts[Math.floor(i * stride)])
-    return keep
-  }
-  return pts
 }
 
 export function createFinale () {

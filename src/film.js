@@ -22,37 +22,37 @@ import { clamp01, lerp, smoothstep } from './core/ease.js'
 export const RUNTIME_S = 120
 
 export const SHOTS = [
-  // --- the room, 30 December ---
-  { at: 0.000, until: 0.045, trans: 'dip',      scale: 1.50, x: 0.22, y: 0.70, to: 1.44, tx: 0.24, ty: 0.69 , secs: 7, endsScene: false }, // asleep
-  { at: 0.045, until: 0.080, trans: 'cut',      scale: 1.90, x: 0.66, y: 0.46, to: 1.86, tx: 0.66, ty: 0.47 , secs: 5, endsScene: false }, // the television
-  { at: 0.080, until: 0.110, trans: 'cut',      scale: 1.72, x: 0.66, y: 0.60, to: 1.68, tx: 0.67, ty: 0.60 , secs: 5, endsScene: false }, // the ticket
-  { at: 0.110, until: 0.135, trans: 'cut',      scale: 1.64, x: 0.58, y: 0.27, to: 1.62, tx: 0.59, ty: 0.27 , secs: 4, endsScene: false }, // the clock
-  { at: 0.135, until: 0.175, trans: 'cut',      scale: 1.46, x: 0.24, y: 0.66, to: 1.30, tx: 0.30, ty: 0.60 , secs: 6, endsScene: false }, // he wakes
-  { at: 0.175, until: 0.205, trans: 'cut',      scale: 1.15, x: 0.34, y: 0.40, to: 1.06, tx: 0.33, ty: 0.34 , secs: 5, endsScene: true }, // the last of the night: TAP 1
+  // --- the night of the 30th ---
+  // `focus` names a thing in the bedroom; the camera finds it wherever the
+  // layout put it, so one shot list frames a phone and a laptop alike.
+  { at: 0.000, until: 0.045, trans: 'dip', scale: 1.00, x: 0.50, y: 0.50, to: 1.05, tx: 0.50, ty: 0.50, secs: 7, endsScene: false }, // asleep, the set still on
+  { at: 0.045, until: 0.080, trans: 'cut', focus: 'tv', scale: 1.90, x: 0.72, y: 0.40, to: 1.86, tx: 0.72, ty: 0.41, secs: 8, endsScene: false }, // the film he slept through
+  { at: 0.080, until: 0.110, trans: 'cut', focus: 'ticket', scale: 2.40, x: 0.50, y: 0.66, to: 2.35, tx: 0.50, ty: 0.66, secs: 4, endsScene: false }, // the ticket
+  { at: 0.110, until: 0.135, trans: 'cut', focus: 'sleeper', scale: 1.80, x: 0.20, y: 0.66, to: 1.76, tx: 0.21, ty: 0.66, secs: 5, endsScene: false }, // his face, out cold
+  { at: 0.135, until: 0.175, trans: 'cut', focus: 'window', scale: 2.00, x: 0.20, y: 0.30, to: 1.92, tx: 0.21, ty: 0.30, secs: 5, endsScene: false }, // the city, already practising
+  { at: 0.175, until: 0.205, trans: 'cut', scale: 1.08, x: 0.50, y: 0.50, to: 1.00, tx: 0.50, ty: 0.50, secs: 4, endsScene: true }, // the room again: TAP 1
 
-  // --- the morning of the 31st, indoors ---
-  //
-  // These three used to be the city at night and the three after them
-  // used to be this room. The story was running out of order: he was out
-  // on the balcony in the dark BEFORE the morning he wakes up on. The
-  // framings swapped; the shot lengths did not.
-  { at: 0.205, until: 0.250, trans: 'dip',      scale: 1.30, x: 0.34, y: 0.60, to: 1.22, tx: 0.36, ty: 0.58 , secs: 6, endsScene: false }, // nine o'clock, sun on the bed
-  { at: 0.250, until: 0.300, trans: 'cut',      scale: 1.45, x: 0.26, y: 0.56, to: 1.40, tx: 0.28, ty: 0.56 , secs: 6, endsScene: false }, // ten: he sits down to work
-  { at: 0.300, until: 0.350, trans: 'dissolve', scale: 1.80, x: 0.27, y: 0.54, to: 1.62, tx: 0.30, ty: 0.55 , secs: 7, endsScene: false }, // the day goes by at the desk
-  { at: 0.350, until: 0.385, trans: 'cut',      scale: 1.30, x: 0.45, y: 0.55, to: 1.22, tx: 0.48, ty: 0.55 , secs: 5, endsScene: false }, // eight: the laptop shuts, two at the door
-  { at: 0.385, until: 0.4405, trans: 'cut',      scale: 1.34, x: 0.50, y: 0.56, to: 1.26, tx: 0.52, ty: 0.55 , secs: 6, endsScene: true }, // the three of them leave: TAP 2
+  // --- the 31st ---
+  { at: 0.205, until: 0.250, trans: 'dip', scale: 1.00, x: 0.50, y: 0.50, to: 1.07, tx: 0.46, ty: 0.52, secs: 7, endsScene: false }, // nine o'clock, up
+  { at: 0.250, until: 0.285, trans: 'cut', scale: 1.00, x: 0.50, y: 0.50, to: 1.04, tx: 0.50, ty: 0.50, secs: 7, endsScene: false }, // ten: the laptop opens
+  { at: 0.285, until: 0.320, trans: 'cut', scale: 1.42, x: 0.46, y: 0.62, to: 1.34, tx: 0.47, ty: 0.61, secs: 7, endsScene: false }, // close on him; the afternoon goes
+  { at: 0.320, until: 0.350, trans: 'cut', scale: 1.06, x: 0.50, y: 0.52, to: 1.00, tx: 0.50, ty: 0.50, secs: 6, endsScene: false }, // sunset, and dark
+  { at: 0.350, until: 0.385, trans: 'cut', scale: 1.00, x: 0.50, y: 0.50, to: 1.05, tx: 0.53, ty: 0.52, secs: 7, endsScene: true }, // eight: it shuts, they arrive: TAP 2
+  { at: 0.385, until: 0.4405, trans: 'cut', scale: 1.05, x: 0.53, y: 0.52, to: 1.00, tx: 0.52, ty: 0.50, secs: 5, endsScene: false }, // and out they go
 
-  // --- the balcony, evening into night ---
-  { at: 0.4405, until: 0.500, trans: 'dip',      scale: 1.04, x: 0.50, y: 0.62, to: 1.10, tx: 0.50, ty: 0.60 , secs: 7, endsScene: false }, // out of the gate, onto the road
-  { at: 0.500, until: 0.560, trans: 'cut',      scale: 1.40, x: 0.58, y: 0.70, to: 1.30, tx: 0.54, ty: 0.66 , secs: 7, endsScene: false }, // alongside them, Taljai ahead
-  { at: 0.560, until: 0.640, trans: 'dip',      scale: 1.00, x: 0.50, y: 0.50, to: 1.06, tx: 0.50, ty: 0.48 , secs: 9, endsScene: false }, // the top: all of Pune underneath
-  { at: 0.640, until: 0.740, trans: 'dip',      scale: 1.02, x: 0.50, y: 0.52, to: 1.08, tx: 0.50, ty: 0.50 , secs: 9, endsScene: false }, // the quiet
-  { at: 0.740, until: 0.830, trans: 'dissolve', scale: 1.34, x: 0.50, y: 0.42, to: 1.40, tx: 0.50, ty: 0.40 , secs: 8, endsScene: false }, // held breath
-  { at: 0.830, until: 0.895, trans: 'cut',      scale: 1.22, x: 0.50, y: 0.46, to: 1.16, tx: 0.50, ty: 0.44 , secs: 8, endsScene: false }, // the countdown
-  { at: 0.895, until: 0.935, trans: 'dip',      scale: 1.00, x: 0.50, y: 0.34, to: 1.06, tx: 0.50, ty: 0.30 , secs: 6, endsScene: false }, // midnight, up
+  // --- the road ---
+  { at: 0.4405, until: 0.500, trans: 'dip', scale: 1.00, x: 0.50, y: 0.55, to: 1.06, tx: 0.50, ty: 0.58, secs: 7, endsScene: false },
+  { at: 0.500, until: 0.560, trans: 'cut', scale: 1.42, x: 0.58, y: 0.72, to: 1.30, tx: 0.55, ty: 0.68, secs: 7, endsScene: false }, // alongside them, Taljai ahead
+
+  // --- the top of Taljai ---
+  { at: 0.560, until: 0.640, trans: 'dip', scale: 1.00, x: 0.50, y: 0.50, to: 1.06, tx: 0.48, ty: 0.52, secs: 8, endsScene: false }, // all of Pune underneath
+  { at: 0.640, until: 0.740, trans: 'dissolve', scale: 1.45, x: 0.42, y: 0.66, to: 1.36, tx: 0.43, ty: 0.64, secs: 7, endsScene: false }, // the three of them
+  { at: 0.740, until: 0.830, trans: 'cut', scale: 1.18, x: 0.54, y: 0.56, to: 1.24, tx: 0.52, ty: 0.57, secs: 5, endsScene: false }, // held breath
+  { at: 0.830, until: 0.895, trans: 'cut', scale: 1.10, x: 0.50, y: 0.50, to: 1.04, tx: 0.50, ty: 0.50, secs: 8, endsScene: false }, // the countdown
+  { at: 0.895, until: 0.935, trans: 'cut', scale: 1.00, x: 0.50, y: 0.50, to: 1.04, tx: 0.50, ty: 0.46, secs: 6, endsScene: false }, // midnight
 
   // --- the ember ---
-  { at: 0.935, until: 1.000, trans: 'dissolve', scale: 1.30, x: 0.50, y: 0.52, to: 1.16, tx: 0.50, ty: 0.50 , secs: 9, endsScene: false },
+  { at: 0.935, until: 1.000, trans: 'cut', scale: 1.14, x: 0.46, y: 0.57, to: 1.00, tx: 0.50, ty: 0.50, secs: 8, endsScene: false }
 ]
 
 /** How long a cut takes, as a fraction of the whole film. */
@@ -61,6 +61,7 @@ export const SHOTS = [
 // weather rolling through.
 const DIP = 0.026
 const DISSOLVE = 0.030
+const RISE = 0.62      // how much of that is spent rolling in before the cut
 
 export function shotIndexAt (s) {
   for (let i = SHOTS.length - 1; i >= 0; i--) if (s >= SHOTS[i].at) return i
@@ -69,6 +70,21 @@ export function shotIndexAt (s) {
 
 export function shotAt (s) {
   return SHOTS[shotIndexAt(s)]
+}
+
+/**
+ * Where the film stops to wait for a tap at the end of shot `i`.
+ *
+ * Not on the cut. The cut is where the fog is thickest and where the story
+ * has already changed places, so parking there showed a blank screen, or a
+ * place nobody had arrived at yet. It stops just before the fog starts to
+ * rise, and the tap lets the rest of the shot run.
+ */
+export function holdPointOf (i, shots = SHOTS) {
+  const next = shots[i + 1]
+  if (!next) return shots[i].until
+  if (next.trans === 'cut') return shots[i].until - 1e-5
+  return shots[i].until - RISE * (next.trans === 'dip' ? DIP : DISSOLVE) - 1e-5
 }
 
 /** The camera for a held shot: its own frame, drifting slowly across it. */
@@ -100,7 +116,7 @@ export function transitionAt (s) {
     if (shot.trans === 'cut') continue
     const depth = shot.trans === 'dip' ? 1 : 0.68
     const span = shot.trans === 'dip' ? DIP : DISSOLVE
-    const rise = span * 0.62
+    const rise = span * RISE
     const d = s - shot.at
     let a = 0
     if (d < 0) a = smooth(1 + d / rise)

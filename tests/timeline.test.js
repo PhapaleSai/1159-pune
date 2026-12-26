@@ -1,5 +1,5 @@
 import { test, expect } from 'vitest'
-import { filmT, prologueAt, finaleAt, roomAt, tmkocAt, morningAt, clockLabel, walkAt, workAt, shutdownAt, rideAt, hillAt, WORK, SHUTDOWN, ROOM_TWO } from '../src/timeline.js'
+import { filmT, prologueAt, finaleAt, roomAt, morningAt, clockLabel, walkAt, workAt, shutdownAt, rideAt, hillAt, WORK, SHUTDOWN, ROOM_TWO } from '../src/timeline.js'
 import { transitionAt } from '../src/film.js'
 import { cardAt } from '../src/text.js'
 
@@ -81,12 +81,6 @@ test('the second time indoors is the MORNING of the 31st', () => {
 test('the clock reads morning while it is morning', () => {
   expect(clockLabel(ROOM_TWO[0] + 0.005)).toMatch(/^09:/)
   expect(clockLabel(0.80)).toMatch(/^23:/)
-})
-
-test('the television show is gone from the film', () => {
-  // Taken out at the director's request. Nothing should be gated on it
-  // any more, at any point in the film.
-  for (let i = 0; i <= 500; i++) expect(tmkocAt(i / 500)).toBe(0)
 })
 
 test('he gets up and walks out at the end of the morning', () => {
