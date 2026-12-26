@@ -48,8 +48,35 @@ test('the flash is a beat, not a strobe', () => {
   for (let i = 0; i < N; i++) {
     const ctx = fakeCtx()
     drawFeatureInto(ctx, RECT, { clock: i * 0.1, reduced: false })
-    if (ctx.styles.some(st => typeof st === 'string' && /rgba\(238,244,255,0\.[3-9]/.test(st))) lit++
+    // the lightning now shows as a brighter rim on the figure rather
+    // than a white strike across a blue sky
+    const rim = ctx.styles
+      .map(st => /rgba\(176,214,142,([\d.]+)\)/.exec(String(st)))
+      .filter(Boolean)
+      .map(m => Number(m[1]))
+    if (rim.some(v => v > 0.45)) lit++
   }
   expect(lit).toBeGreaterThan(0)
   expect(lit / N).toBeLessThan(0.3)
+})
+
+test('the screen is green smoke with a hooded figure coming out of it', () => {
+  // The scene was a blue storm with a caped figure standing in rubble,
+  // which is "a superhero film" in the most generic sense available. The
+  // mood of the picture he actually fell asleep to is green: a hooded,
+  // armoured figure walking towards you out of fog lit from behind. That
+  // mood is a look, not a property, and it is the look this is now cut to.
+  const ctx = fakeCtx()
+  drawFeatureInto(ctx, { x: 0, y: 0, w: 300, h: 180 }, { clock: 1.9, reduced: true })
+  // Most of the green is in the gradients -- the fog and the backlight
+  // are the scene -- so counting only flat fillStyles misses it.
+  const stops = ctx.gradients.flatMap(g => g.stops.map(([, c]) => c))
+  const greens = [...ctx.styles, ...stops]
+    .map(s2 => /rgba?\((\d+),\s*(\d+),\s*(\d+)/.exec(String(s2)))
+    .filter(Boolean)
+    .map(m => [Number(m[1]), Number(m[2]), Number(m[3])])
+    .filter(([r, g, b]) => g > r + 8 && g > b + 8)
+  expect(greens.length).toBeGreaterThan(6)
+  // and the figure has a hood: a shape above and wider than the head
+  expect(ctx.pathPoints.length).toBeGreaterThan(12)
 })

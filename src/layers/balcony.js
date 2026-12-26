@@ -89,17 +89,22 @@ export function drawBalcony (ctx, env) {
     // which is what people actually do when they get to the top. The
     // sizes differ a little so they read as three people rather than
     // one person stamped three times.
+    // The brow of the hill is drawn AFTER them, so it cuts across
+    // whatever is standing behind it. The two sitting down were placed
+    // at the same height as the one standing and the hill swallowed
+    // them: all you could see was two heads on the skyline. They sit ON
+    // the brow now, so it crosses their shins and not their necks.
     const who = [
-      { x: 0.235, h: 0.128, dim: 0.66, pose: 'sit', t: 2.4 },
-      { x: 0.345, h: 0.168, dim: 0.58, pose: 'stand-back', t: 0 },
-      { x: 0.455, h: 0.132, dim: 0.68, pose: 'sit', t: 5.1 }
+      { x: 0.218, h: 0.150, dim: 0.66, pose: 'sit-back', dy: -0.016, t: 2.4 },
+      { x: 0.345, h: 0.182, dim: 0.58, pose: 'stand-back', dy: 0.020, t: 0 },
+      { x: 0.474, h: 0.154, dim: 0.68, pose: 'sit-back', dy: -0.014, t: 5.1 }
     ]
     ctx.save()
     ctx.globalAlpha = out
     for (const p2 of who) {
       const bx2 = w * p2.x
       const bh2 = h * p2.h
-      const by2 = railY + h * (p2.pose === 'sit' ? 0.030 : 0.022)
+      const by2 = railY + h * p2.dy
       ctx.fillStyle = 'rgba(0,0,0,0.40)'
       ctx.beginPath()
       ctx.ellipse(bx2, by2 + h * 0.004, bh2 * 0.22, bh2 * 0.035, 0, 0, Math.PI * 2)

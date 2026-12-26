@@ -1,5 +1,5 @@
 import { test, expect } from 'vitest'
-import { drawBoy } from '../src/layers/boy.js'
+import { drawBoy, HEAD_R } from '../src/layers/boy.js'
 import { fakeCtx } from './helpers/fakeCtx.js'
 
 test('he can walk, and the walk is a walk', () => {
@@ -102,4 +102,45 @@ test('a seated rider has seated-length legs', () => {
   const below = Math.max(...ctx.pathPoints.map(([, y]) => y)) - 400
   expect(below / 140).toBeGreaterThan(0.24)
   expect(below / 140).toBeLessThan(0.42)
+})
+
+test('he is built on human proportions, not bobblehead ones', () => {
+  // The head was 0.29 of his total height -- a three-and-a-half-head
+  // figure, which is a toddler's proportion and reads as a toy. Real
+  // people run six to seven and a half heads tall; a stylised adult
+  // sits around six. This is most of what "looks real" means here.
+  expect(HEAD_R * 2).toBeGreaterThan(1 / 7.5)
+  expect(HEAD_R * 2).toBeLessThan(1 / 5)
+})
+
+test('he is shaded, not filled flat', () => {
+  // A flat fill has no form. One soft shadow side on the head and the
+  // body, consistently lit, is the difference between a sticker and a
+  // drawing of a person.
+  const ctx = fakeCtx()
+  drawBoy(ctx, { x: 200, y: 400, h: 160, pose: 'stand-back', clock: 1, reduced: true })
+  expect(ctx.gradients.length).toBeGreaterThan(0)
+})
+
+test('someone sitting on the hill faces the city, like everybody else', () => {
+  // The two friends were drawn in the side-on sitting pose, so on a
+  // hilltop whose whole subject is three people looking OUT they sat
+  // facing the camera with their faces showing. Nobody does that.
+  const ctx = fakeCtx()
+  drawBoy(ctx, { x: 200, y: 400, h: 150, pose: 'sit-back', clock: 1, reduced: true })
+  // no eye: an eye is a small white disc, and from behind there is none
+  const whites = ctx.styles.filter(s => /#f{3,6}|rgb\(25[0-5],\s*25[0-5]/.test(String(s)))
+  expect(whites.length).toBe(0)
+  // He is UPRIGHT and seated: his head sits between half and three
+  // quarters of his height above the seat. Unhandled poses fall through
+  // to the sleeping one, which is flat and has no eye either, and passed
+  // a looser version of this test by accident.
+  // the topmost circle of head size -- his knees are circles too, and
+  // at this scale they are close enough in radius to match the filter
+  const head = ctx.arcs
+    .filter(a => Math.abs(a.r - 150 * HEAD_R) < 150 * 0.02)
+    .sort((a, b) => a.y - b.y)[0]
+  expect(head).toBeDefined()
+  expect(head.y).toBeLessThan(400 - 150 * 0.45)
+  expect(head.y).toBeGreaterThan(400 - 150 * 0.78)
 })

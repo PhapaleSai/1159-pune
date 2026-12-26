@@ -7,6 +7,13 @@
 // skyline, a figure standing in the wreckage, lightning -- invented for
 // this film, the way a background painter invents a city.
 //
+// The MOOD is cut to the picture he fell asleep to: green, fogbound,
+// backlit, with a hooded armoured figure walking towards camera out of
+// the smoke. A mood is a look and not a property -- lighting, palette
+// and staging are nobody's to own -- but the thing standing in it is
+// invented here, and no mark, badge, crest, mask, costume detail or
+// piece of lettering is taken from that film or any other.
+//
 // What it replaced was eighteen white bars crawling up a green rectangle,
 // which read as a text document on a wall rather than as a film.
 import { seededAt } from '../core/rand.js'
@@ -31,191 +38,144 @@ export function flashAt (clock) {
 
 export function drawFeatureInto (ctx, rect, env) {
   const { x, y, w, h } = rect
-  const ck = Number.isFinite(env.clock) ? env.clock : 0
-  const flash = env.reduced ? 0.18 : flashAt(ck)
-  const drift = env.reduced ? 0 : ck
+  const ck = env.clock || 0
+  const flash = env.reduced ? 0.12 : flashAt(ck)
 
   ctx.save()
   ctx.beginPath()
   ctx.rect(x, y, w, h)
   ctx.clip()
 
-  // --- sky: a storm, lit from behind ---
-  const sky = ctx.createLinearGradient(x, y, x, y + h)
-  sky.addColorStop(0, 'rgb(9,12,24)')
-  sky.addColorStop(0.55, 'rgb(20,26,44)')
-  sky.addColorStop(1, 'rgb(34,30,40)')
-  ctx.fillStyle = sky
+  // --- the fog, lit from behind ---
+  //
+  // Everything in this shot is a value against that glow. A backlit fog
+  // is the cheapest way to make a flat drawing read as deep: the figure
+  // does not need modelling, it only needs to be darker than the air.
+  const bg = ctx.createLinearGradient(x, y, x, y + h)
+  bg.addColorStop(0, 'rgb(14,26,16)')
+  bg.addColorStop(0.45, 'rgb(28,52,30)')
+  bg.addColorStop(1, 'rgb(10,18,12)')
+  ctx.fillStyle = bg
   ctx.fillRect(x, y, w, h)
 
-  // a cold break in the cloud, behind where he stands
-  const breakX = x + w * 0.56
-  const breakY = y + h * 0.40
-  const br = ctx.createRadialGradient(breakX, breakY, 0, breakX, breakY, w * 0.42)
-  br.addColorStop(0, `rgba(126,186,214,${0.30 + flash * 0.45})`)
-  br.addColorStop(0.5, `rgba(72,110,150,${0.12 + flash * 0.22})`)
-  br.addColorStop(1, 'rgba(60,96,140,0)')
-  ctx.fillStyle = br
+  const gx = x + w * 0.50
+  const gy = y + h * 0.46
+  const glow = ctx.createRadialGradient(gx, gy, 0, gx, gy, w * 0.52)
+  glow.addColorStop(0, `rgba(150,196,112,${0.40 + flash * 0.45})`)
+  glow.addColorStop(0.45, `rgba(96,142,76,${0.20 + flash * 0.25})`)
+  glow.addColorStop(1, 'rgba(40,70,40,0)')
+  ctx.fillStyle = glow
   ctx.fillRect(x, y, w, h)
 
-  // --- the city, broken ---
-  // Far towers first, then near ones over them, so the depth reads.
-  for (const band of [{ d: 0.78, base: 0.74, hi: 0.26, n: 11 }, { d: 0.40, base: 0.84, hi: 0.40, n: 7 }]) {
-    ctx.fillStyle = `rgba(${10 + band.d * 14},${12 + band.d * 16},${22 + band.d * 20},1)`
-    ctx.beginPath()
-    ctx.moveTo(x, y + h)
-    for (let i = 0; i < band.n; i++) {
-      const u = i / (band.n - 1)
-      const tx = x + u * w
-      const tw = w / band.n
-      // some of them snapped off part way up
-      const broken = seededAt(i, band.d * 100 + 3) > 0.55
-      const th = h * band.hi * (0.35 + seededAt(i, band.d * 100 + 7) * 0.65) * (broken ? 0.55 : 1)
-      const top = y + h * band.base - th
-      ctx.lineTo(tx, top)
-      if (broken) {
-        // a jagged break instead of a roof
-        ctx.lineTo(tx + tw * 0.3, top + th * 0.22)
-        ctx.lineTo(tx + tw * 0.62, top - th * 0.14)
-        ctx.lineTo(tx + tw, top + th * 0.3)
-      } else {
-        ctx.lineTo(tx + tw, top)
-      }
-      ctx.lineTo(tx + tw, y + h)
-    }
-    ctx.lineTo(x + w, y + h)
-    ctx.closePath()
-    ctx.fill()
+  // banks of smoke rolling across it
+  for (let i = 0; i < 7; i++) {
+    const r = seededAt(i, 713)
+    const cx = x + w * (r * 1.2 - 0.1) + (env.reduced ? 0 : Math.sin(ck * 0.26 + i) * w * 0.05)
+    const cy = y + h * (0.22 + seededAt(i, 914) * 0.62)
+    const rr = w * (0.16 + seededAt(i, 115) * 0.22)
+    const g2 = ctx.createRadialGradient(cx, cy, 0, cx, cy, rr)
+    g2.addColorStop(0, `rgba(122,166,96,${0.11 + flash * 0.10})`)
+    g2.addColorStop(1, 'rgba(90,130,76,0)')
+    ctx.fillStyle = g2
+    ctx.fillRect(cx - rr, cy - rr, rr * 2, rr * 2)
   }
 
-  // --- the figure ---
-  // Invented. A tall silhouette on a rise of rubble, cape pulling in the
-  // wind, rim-lit from the break in the cloud behind.
-  const fx = x + w * 0.56
-  const fg = y + h * 0.86
-  const fh = h * 0.42
-  const sway = env.reduced ? 0 : Math.sin(drift * 0.9) * fh * 0.012
+  // --- the figure, walking out of it ---
+  //
+  // Hooded and armoured, and almost entirely a value: a dark mass with
+  // the fog's light caught along one edge. The hood is the silhouette
+  // that does the work -- a peak above the head, falling wider than the
+  // shoulders.
+  const fx = x + w * 0.50
+  const base = y + h * 0.96
+  const fh = h * 0.80
+  const sway = env.reduced ? 0 : Math.sin(ck * 1.15) * w * 0.004
+  const headR = fh * 0.095
+  const headY = base - fh * 0.845
 
-  // the rubble he is standing on
-  ctx.fillStyle = 'rgba(16,16,26,1)'
+  ctx.fillStyle = 'rgba(8,14,10,0.95)'
+  // the cloak: wide at the floor, narrowing to the shoulders
   ctx.beginPath()
-  ctx.moveTo(fx - w * 0.17, fg + h * 0.02)
-  ctx.lineTo(fx - w * 0.07, fg - h * 0.035)
-  ctx.lineTo(fx + w * 0.02, fg - h * 0.012)
-  ctx.lineTo(fx + w * 0.13, fg - h * 0.05)
-  ctx.lineTo(fx + w * 0.20, fg + h * 0.02)
+  // The hem stops short of the floor so the legs show under it. Taken
+  // all the way down it was a bell, and a bell with a hood on it is a
+  // monk, not somebody walking towards you in armour.
+  ctx.moveTo(fx - fh * 0.235 + sway, base - fh * 0.085)
+  ctx.quadraticCurveTo(fx - fh * 0.195 + sway, base - fh * 0.44, fx - fh * 0.150 + sway, base - fh * 0.70)
+  ctx.lineTo(fx + fh * 0.150 + sway, base - fh * 0.70)
+  ctx.quadraticCurveTo(fx + fh * 0.195 + sway, base - fh * 0.44, fx + fh * 0.235 + sway, base - fh * 0.085)
   ctx.closePath()
   ctx.fill()
 
-  const bodyW = fh * 0.21
-  const headR = fh * 0.105
-  const hy = fg - fh * 0.035 - fh + headR
+  // the legs, stepping -- he is WALKING towards you, not standing
+  const stride = env.reduced ? 0 : Math.sin(ck * 1.9) * fh * 0.040
+  ctx.fillStyle = 'rgba(5,10,7,0.98)'
+  ctx.fillRect(fx - fh * 0.125 + sway + stride, base - fh * 0.34, fh * 0.080, fh * 0.34)
+  ctx.fillRect(fx + fh * 0.045 + sway - stride, base - fh * 0.34, fh * 0.080, fh * 0.34)
+  // the boots
+  ctx.fillRect(fx - fh * 0.138 + sway + stride, base - fh * 0.048, fh * 0.106, fh * 0.048)
+  ctx.fillRect(fx + fh * 0.032 + sway - stride, base - fh * 0.048, fh * 0.106, fh * 0.048)
+  ctx.fillStyle = 'rgba(8,14,10,0.95)'
 
-  // the cape, streaming to the left
-  ctx.fillStyle = 'rgba(12,12,20,1)'
+  // the shoulders, squared off by armour
   ctx.beginPath()
-  ctx.moveTo(fx - bodyW * 0.1, hy + headR * 1.5)
-  ctx.quadraticCurveTo(
-    fx - bodyW * 2.4 + sway * 6, hy + fh * 0.42,
-    fx - bodyW * 1.5 + sway * 4, fg - fh * 0.045)
-  ctx.lineTo(fx + bodyW * 0.2, fg - fh * 0.045)
+  ctx.moveTo(fx - fh * 0.255 + sway, base - fh * 0.640)
+  ctx.quadraticCurveTo(fx - fh * 0.250 + sway, base - fh * 0.745, fx - fh * 0.150 + sway, base - fh * 0.755)
+  ctx.lineTo(fx + fh * 0.150 + sway, base - fh * 0.755)
+  ctx.quadraticCurveTo(fx + fh * 0.250 + sway, base - fh * 0.745, fx + fh * 0.255 + sway, base - fh * 0.640)
   ctx.closePath()
   ctx.fill()
 
-  // legs, planted apart
-  ctx.fillStyle = 'rgba(10,10,17,1)'
+  // the hood: a peak above the head, falling wider than the shoulders,
+  // and nothing inside it
   ctx.beginPath()
-  ctx.moveTo(fx - bodyW * 0.55, fg - fh * 0.04)
-  ctx.lineTo(fx - bodyW * 0.18, fg - fh * 0.45)
-  ctx.lineTo(fx + bodyW * 0.22, fg - fh * 0.45)
-  ctx.lineTo(fx + bodyW * 0.62, fg - fh * 0.04)
-  ctx.lineTo(fx + bodyW * 0.22, fg - fh * 0.04)
-  ctx.lineTo(fx + bodyW * 0.02, fg - fh * 0.26)
-  ctx.lineTo(fx - bodyW * 0.18, fg - fh * 0.04)
+  ctx.moveTo(fx - fh * 0.155 + sway, base - fh * 0.700)
+  ctx.quadraticCurveTo(fx - fh * 0.150 + sway, headY - headR * 1.5, fx + sway, headY - headR * 1.75)
+  ctx.quadraticCurveTo(fx + fh * 0.150 + sway, headY - headR * 1.5, fx + fh * 0.155 + sway, base - fh * 0.700)
   ctx.closePath()
   ctx.fill()
-
-  // torso and shoulders
+  // the dark under the hood, which is the only "face" there is
+  ctx.fillStyle = 'rgba(2,5,3,0.98)'
   ctx.beginPath()
-  ctx.moveTo(fx - bodyW * 0.62, hy + headR * 1.25)
-  ctx.quadraticCurveTo(fx, hy + headR * 0.75, fx + bodyW * 0.62, hy + headR * 1.25)
-  ctx.lineTo(fx + bodyW * 0.42, fg - fh * 0.42)
-  ctx.lineTo(fx - bodyW * 0.42, fg - fh * 0.42)
-  ctx.closePath()
+  ctx.ellipse(fx + sway, headY, headR * 0.78, headR * 1.05, 0, 0, Math.PI * 2)
   ctx.fill()
 
-  // arms, hanging, fists closed
-  for (const side of [-1, 1]) {
-    ctx.beginPath()
-    ctx.moveTo(fx + side * bodyW * 0.5, hy + headR * 1.35)
-    ctx.lineTo(fx + side * bodyW * 0.88, hy + fh * 0.30)
-    ctx.lineTo(fx + side * bodyW * 0.56, hy + fh * 0.32)
-    ctx.lineTo(fx + side * bodyW * 0.3, hy + headR * 1.6)
-    ctx.closePath()
-    ctx.fill()
-  }
-
-  // head
+  // the light the fog puts on his near edge
+  ctx.strokeStyle = `rgba(176,214,142,${0.30 + flash * 0.40})`
+  ctx.lineWidth = Math.max(1, fh * 0.012)
   ctx.beginPath()
-  ctx.arc(fx, hy, headR, 0, Math.PI * 2)
-  ctx.fill()
-
-  // rim light down his left edge, from the break behind him
-  ctx.save()
-  ctx.globalAlpha = 0.5 + flash * 0.5
-  ctx.strokeStyle = 'rgba(150,200,228,0.85)'
-  ctx.lineWidth = Math.max(0.8, fh * 0.018)
-  ctx.beginPath()
-  ctx.arc(fx, hy, headR, Math.PI * 0.15, Math.PI * 0.85)
+  ctx.moveTo(fx - fh * 0.150 + sway, base - fh * 0.690)
+  ctx.quadraticCurveTo(fx - fh * 0.146 + sway, headY - headR * 1.4, fx - fh * 0.01 + sway, headY - headR * 1.72)
   ctx.stroke()
   ctx.beginPath()
-  ctx.moveTo(fx + bodyW * 0.6, hy + headR * 1.3)
-  ctx.lineTo(fx + bodyW * 0.42, fg - fh * 0.42)
+  // down the near edge of the cloak. This followed the OLD wide hem and
+  // hung in the air beside him.
+  ctx.beginPath()
+  ctx.moveTo(fx - fh * 0.245 + sway, base - fh * 0.645)
+  ctx.quadraticCurveTo(fx - fh * 0.190 + sway, base - fh * 0.44, fx - fh * 0.230 + sway, base - fh * 0.095)
   ctx.stroke()
-  ctx.restore()
 
-  // --- dust and embers coming up through it ---
-  for (let i = 0; i < 16; i++) {
-    const sp = 0.35 + seededAt(i, 61) * 0.9
-    const u = ((drift * 0.06 * sp + seededAt(i, 62)) % 1)
-    const px = x + seededAt(i, 63) * w
-    const py = y + h * 0.95 - u * h * 0.8
-    const r = Math.max(0.6, h * 0.008 * (0.4 + seededAt(i, 64)))
-    ctx.fillStyle = `rgba(226,170,110,${(1 - u) * 0.5})`
-    ctx.beginPath()
-    ctx.arc(px, py, r, 0, Math.PI * 2)
-    ctx.fill()
+  // --- the title, as plain text and nothing else ---
+  const label = 'DOOMSDAY'
+  ctx.fillStyle = `rgba(214,236,196,${0.80 + flash * 0.20})`
+  ctx.font = `600 ${Math.round(h * 0.060)}px Georgia, 'Times New Roman', serif`
+  ctx.textAlign = 'start'
+  ctx.textBaseline = 'alphabetic'
+  // Measure it before placing it: at the old size it ran off the right
+  // of the set and read as "DOOM SI".
+  const track = h * 0.020
+  const widthOf = (str) => [...str].reduce(
+    (a, c2) => a + track + (ctx.measureText ? ctx.measureText(c2).width : h * 0.034), -track)
+  let tx = x + w * 0.5 - widthOf(label) * 0.5
+  for (const chmm of label) {
+    ctx.fillText(chmm, tx, y + h * 0.90)
+    tx += track + (ctx.measureText ? ctx.measureText(chmm).width : h * 0.034)
   }
+  ctx.textAlign = 'start'
 
-  // --- the strike ---
-  if (flash > 0.02) {
-    ctx.fillStyle = `rgba(238,244,255,${flash * 0.62})`
-    ctx.fillRect(x, y, w, h)
-  }
-
-  // --- the title, as plain text ---
-  // The name of the picture he fell asleep to, set in this film's own
-  // type. A title is a fact about what is playing; the artwork is not
-  // ours, and none of it is here.
-  ctx.save()
-  ctx.globalAlpha = 0.5 + flash * 0.3
-  ctx.fillStyle = 'rgba(226,232,244,0.92)'
-  ctx.textAlign = 'center'
-  ctx.textBaseline = 'middle'
-  const fs = Math.max(5, h * 0.085)
-  ctx.font = `${Math.round(fs)}px 'EB Garamond', Georgia, serif`
-  const title = 'DOOMSDAY'
-  let tx = x + w * 0.5 - (title.length - 1) * fs * 0.26
-  for (const chx of title) {
-    ctx.fillText(chx, tx, y + h * 0.90)
-    tx += fs * 0.52
-  }
-  ctx.restore()
-
-  // scanlines and the glass, so it is a television and not a window
-  ctx.fillStyle = 'rgba(0,0,0,0.16)'
-  for (let ly = y; ly < y + h; ly += Math.max(2, h * 0.022)) {
-    ctx.fillRect(x, ly, w, Math.max(0.7, h * 0.006))
+  // --- the scan lines, because it is a television ---
+  ctx.fillStyle = 'rgba(0,0,0,0.13)'
+  for (let yy = y; yy < y + h; yy += Math.max(2, h * 0.030)) {
+    ctx.fillRect(x, yy, w, Math.max(1, h * 0.011))
   }
 
   ctx.restore()

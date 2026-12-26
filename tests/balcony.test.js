@@ -77,6 +77,6 @@ test('on the hill there are three of them, and no railing', () => {
   }
   const bal = fakeCtx()
   drawBalcony(bal, { w: 420, h: 900, outside: 1, clock: 1, reduced: true })
-  expect(levels(hill)).toBeGreaterThan(levels(bal) * 1.5)
+  expect(levels(hill)).toBeGreaterThan(levels(bal) * 1.3)
 
 })

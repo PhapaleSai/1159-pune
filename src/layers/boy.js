@@ -21,6 +21,16 @@ export const SHOE = '#151b28'
 export const LINE = 'rgba(18,16,24,0.85)'
 
 /**
+ * Head radius as a fraction of his total height.
+ *
+ * It was 0.145 -- a head 0.29 of his height, which makes a figure three
+ * and a half heads tall. That is a toddler's proportion, and at any
+ * size it reads as a toy rather than a person. Six heads is a stylised
+ * adult, which is what the rest of this film is drawn at.
+ */
+export const HEAD_R = 0.088
+
+/**
  * The palette actually used for the current figure.
  *
  * Standing on a dark balcony in front of a lit city he has to be nearly
@@ -148,72 +158,161 @@ export function drawBoy (ctx, o) {
   P = paletteFor(o.dim || 0)
   const lw = Math.max(1, h * 0.012)
   const { breath, sway } = idleAt(o.clock || 0, o.reduced)
-  const r = h * 0.145                       // head radius: cartoon proportions
+  const r = h * HEAD_R
 
   ctx.save()
   if (pose === 'stand-back') {
     const lean = (o.reduced ? 0 : sway) * h * 0.012
-    const shoulderY = y - h * 0.60
-    const hipY = y - h * 0.40
+    const shoulderY = y - h * 0.755
+    const hipY = y - h * 0.475
     // legs
     ctx.fillStyle = P.TROUSER
     ctx.beginPath()
-    ctx.roundRect?.(x - h * 0.115, hipY, h * 0.10, h * 0.37, h * 0.03)
-    ctx.roundRect?.(x + h * 0.015, hipY, h * 0.10, h * 0.37, h * 0.03)
+    ctx.roundRect?.(x - h * 0.098, hipY, h * 0.085, h * 0.445, h * 0.028)
+    ctx.roundRect?.(x + h * 0.013, hipY, h * 0.085, h * 0.445, h * 0.028)
     ctx.fill()
     ctx.fillStyle = P.SHOE
     ctx.beginPath()
-    ctx.roundRect?.(x - h * 0.125, y - h * 0.035, h * 0.12, h * 0.038, h * 0.015)
-    ctx.roundRect?.(x + h * 0.010, y - h * 0.035, h * 0.12, h * 0.038, h * 0.015)
+    ctx.roundRect?.(x - h * 0.108, y - h * 0.032, h * 0.105, h * 0.034, h * 0.014)
+    ctx.roundRect?.(x + h * 0.008, y - h * 0.032, h * 0.105, h * 0.034, h * 0.014)
     ctx.fill()
     // the coat, widening at the shoulders, breathing
     ctx.fillStyle = P.COAT
     ctx.beginPath()
-    ctx.moveTo(x - h * 0.125 + lean, hipY + h * 0.02)
-    ctx.quadraticCurveTo(x - h * 0.168 + lean, shoulderY + h * 0.05,
-      x - h * 0.150 + lean, shoulderY - h * 0.004 * breath)
-    ctx.lineTo(x + h * 0.150 + lean, shoulderY - h * 0.004 * breath)
-    ctx.quadraticCurveTo(x + h * 0.168 + lean, shoulderY + h * 0.05,
-      x + h * 0.125 + lean, hipY + h * 0.02)
+    ctx.moveTo(x - h * 0.108 + lean, hipY + h * 0.03)
+    ctx.quadraticCurveTo(x - h * 0.132 + lean, shoulderY + h * 0.07,
+      x - h * 0.112 + lean, shoulderY - h * 0.004 * breath)
+    ctx.lineTo(x + h * 0.112 + lean, shoulderY - h * 0.004 * breath)
+    ctx.quadraticCurveTo(x + h * 0.132 + lean, shoulderY + h * 0.07,
+      x + h * 0.108 + lean, hipY + h * 0.03)
     ctx.closePath(); ctx.fill()
+    // SHADING. A flat fill has no form; one soft shadow side, lit from
+    // the same direction in every pose, is the difference between a
+    // sticker and a drawing of a person.
+    const bodyShade = ctx.createLinearGradient(
+      x - h * 0.112 + lean, 0, x + h * 0.112 + lean, 0)
+    bodyShade.addColorStop(0, 'rgba(0,0,0,0)')
+    bodyShade.addColorStop(0.55, 'rgba(0,0,0,0)')
+    bodyShade.addColorStop(1, 'rgba(0,0,0,0.26)')
+    ctx.fillStyle = bodyShade
+    ctx.fill()
+    // a neck, so the head is attached to something
+    ctx.fillStyle = P.SKIN_SHADE
+    ctx.fillRect(x - h * 0.024 + lean, shoulderY - h * 0.030, h * 0.048, h * 0.034)
     // arms resting on the rail
     ctx.strokeStyle = P.COAT_DARK
-    ctx.lineWidth = h * 0.062
+    ctx.lineWidth = h * 0.050
     ctx.lineCap = 'round'
     ctx.beginPath()
-    ctx.moveTo(x - h * 0.135 + lean, shoulderY + h * 0.03)
-    ctx.lineTo(x - h * 0.175 + lean, hipY + h * 0.03)
-    ctx.moveTo(x + h * 0.135 + lean, shoulderY + h * 0.03)
-    ctx.lineTo(x + h * 0.175 + lean, hipY + h * 0.03)
+    ctx.moveTo(x - h * 0.102 + lean, shoulderY + h * 0.04)
+    ctx.lineTo(x - h * 0.128 + lean, hipY + h * 0.055)
+    ctx.moveTo(x + h * 0.102 + lean, shoulderY + h * 0.04)
+    ctx.lineTo(x + h * 0.128 + lean, hipY + h * 0.055)
     ctx.stroke()
     outlined(ctx, lw)
     ctx.beginPath()
-    ctx.moveTo(x - h * 0.150 + lean, shoulderY)
-    ctx.lineTo(x + h * 0.150 + lean, shoulderY)
+    ctx.moveTo(x - h * 0.112 + lean, shoulderY)
+    ctx.lineTo(x + h * 0.112 + lean, shoulderY)
     ctx.stroke()
-    headBack(ctx, x + lean * 1.4, shoulderY - r * 0.92, r, lw)
+    headBack(ctx, x + lean * 1.4, shoulderY - r * 1.05, r, lw)
     // The city's light on his edge. He is between us and a million lit
     // windows, so the one thing you should be able to see is his outline.
     if (o.rim) {
       const k = Math.min(1, o.rim)
       ctx.save()
       ctx.globalCompositeOperation = 'lighter'
-      ctx.strokeStyle = `rgba(226,232,246,${0.62 * k})`
-      ctx.lineWidth = Math.max(1, h * 0.016)
+      // A rim is a CRESCENT on the side the light is on. Run evenly
+      // over the whole head and down both shoulders it stopped being
+      // light and became an object: a pale band that read as a helmet
+      // with headphones on.
+      ctx.strokeStyle = `rgba(226,232,246,${0.40 * k})`
+      ctx.lineWidth = Math.max(1, h * 0.0075)
       ctx.lineCap = 'round'
-      // over the top of the head
       ctx.beginPath()
-      ctx.arc(x, shoulderY - r * 0.92, r, Math.PI * 1.08, Math.PI * 1.92)
+      ctx.arc(x, shoulderY - r * 1.05, r, Math.PI * 1.16, Math.PI * 1.70)
       ctx.stroke()
-      // and down both shoulders
+      // and one shoulder, not both
       ctx.beginPath()
-      ctx.moveTo(x - h * 0.118, shoulderY + h * 0.02)
-      ctx.lineTo(x - h * 0.105, hipY)
-      ctx.moveTo(x + h * 0.118, shoulderY + h * 0.02)
-      ctx.lineTo(x + h * 0.105, hipY)
+      ctx.moveTo(x - h * 0.106, shoulderY + h * 0.03)
+      ctx.lineTo(x - h * 0.098, hipY - h * 0.04)
       ctx.stroke()
       ctx.restore()
     }
+  } else if (pose === 'sit-back') {
+    // Sitting on the brow of a hill, back to us, knees up.
+    //
+    // The two friends were drawn in the side-on sitting pose, so on a
+    // shot whose whole subject is three people looking OUT at a city
+    // they sat facing the camera with their faces showing. Nobody sits
+    // like that on a hilltop. From behind you get a back, a head, and
+    // two knees either side of it, and that is the whole figure.
+    const lean = (o.reduced ? 0 : sway) * h * 0.010
+    const shoulderY = y - h * 0.425
+    const kneeY = y - h * 0.165
+
+    // the knees, out to either side and slightly forward
+    ctx.fillStyle = P.TROUSER
+    ctx.beginPath()
+    ctx.ellipse(x - h * 0.128, kneeY, h * 0.058, h * 0.072, -0.12, 0, Math.PI * 2)
+    ctx.ellipse(x + h * 0.128, kneeY, h * 0.058, h * 0.072, 0.12, 0, Math.PI * 2)
+    ctx.fill()
+    // the shins dropping away under them
+    ctx.fillRect(x - h * 0.160, kneeY, h * 0.064, h * 0.170)
+    ctx.fillRect(x + h * 0.096, kneeY, h * 0.064, h * 0.170)
+
+    // the back
+    ctx.fillStyle = P.COAT
+    ctx.beginPath()
+    ctx.moveTo(x - h * 0.112 + lean, y)
+    ctx.quadraticCurveTo(x - h * 0.128 + lean, shoulderY + h * 0.08,
+      x - h * 0.104 + lean, shoulderY - h * 0.004 * breath)
+    ctx.lineTo(x + h * 0.104 + lean, shoulderY - h * 0.004 * breath)
+    ctx.quadraticCurveTo(x + h * 0.128 + lean, shoulderY + h * 0.08,
+      x + h * 0.112 + lean, y)
+    ctx.closePath()
+    ctx.fill()
+    const shade = ctx.createLinearGradient(x - h * 0.104 + lean, 0, x + h * 0.104 + lean, 0)
+    shade.addColorStop(0, 'rgba(0,0,0,0)')
+    shade.addColorStop(0.55, 'rgba(0,0,0,0)')
+    shade.addColorStop(1, 'rgba(0,0,0,0.26)')
+    ctx.fillStyle = shade
+    ctx.fill()
+    outlined(ctx, lw)
+    ctx.stroke()
+
+    // the arms, round the knees, which is what makes it sitting rather
+    // than kneeling
+    ctx.strokeStyle = P.COAT_DARK
+    ctx.lineWidth = h * 0.046
+    ctx.lineCap = 'round'
+    ctx.beginPath()
+    ctx.moveTo(x - h * 0.100 + lean, shoulderY + h * 0.070)
+    ctx.lineTo(x - h * 0.126, kneeY + h * 0.010)
+    ctx.moveTo(x + h * 0.100 + lean, shoulderY + h * 0.070)
+    ctx.lineTo(x + h * 0.126, kneeY + h * 0.010)
+    ctx.stroke()
+
+    ctx.fillStyle = P.SKIN_SHADE
+    ctx.fillRect(x - h * 0.022 + lean, shoulderY - h * 0.028, h * 0.044, h * 0.032)
+    headBack(ctx, x + lean * 1.4, shoulderY - r * 1.05, r, lw)
+
+    if (o.rim) {
+      const k = Math.min(1, o.rim)
+      ctx.save()
+      ctx.globalCompositeOperation = 'lighter'
+      ctx.strokeStyle = `rgba(226,232,246,${0.36 * k})`
+      ctx.lineWidth = Math.max(1, h * 0.0070)
+      ctx.lineCap = 'round'
+      ctx.beginPath()
+      ctx.arc(x, shoulderY - r * 1.05, r, Math.PI * 1.16, Math.PI * 1.70)
+      ctx.stroke()
+      ctx.beginPath()
+      ctx.moveTo(x - h * 0.102, shoulderY + h * 0.03)
+      ctx.lineTo(x - h * 0.108, y - h * 0.05)
+      ctx.stroke()
+      ctx.restore()
+    }
+
   } else if (pose === 'desk') {
     // At the desk, seen from behind over the back of the chair. Head and
     // shoulders is all you ever see of anybody working, and it is enough
@@ -241,7 +340,7 @@ export function drawBoy (ctx, o) {
     // about him is vertical except his back.
     const hipX = x
     const hipY = y
-    const shoulderY = y - h * 0.40
+    const shoulderY = y - h * 0.500
     const leanX = h * 0.085                 // the whole body tips forward
     const barX = x + h * 0.40
     const barY = y - h * 0.26
@@ -284,7 +383,7 @@ export function drawBoy (ctx, o) {
     ctx.lineTo(barX, barY)
     ctx.stroke()
 
-    headSide(ctx, hipX + leanX + h * 0.035, shoulderY - r * 0.82, r, lw, { smile: 0.3 })
+    headSide(ctx, hipX + leanX + h * 0.040, shoulderY - r * 1.30, r, lw, { smile: 0.3 })
 
   } else if (pose === 'walk') {
     // Side on, walking to his right. A figure that slides across the
