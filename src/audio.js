@@ -74,9 +74,6 @@ export const EVENTS = [
   { id: 'piano',          t: 0.93, kind: 'piano',   v: 0 }
 ]
 
-/** Ceiling on the wind, so it never competes with a cue. */
-export const WIND_MAX = 0.17
-
 /** The pad's root. Everything else in the film is tuned around it. */
 export const PAD_ROOT = 98.0            // G2
 
@@ -110,6 +107,31 @@ export const MOTIF = [
 
 /** How long one beat of the theme lasts, in milliseconds. */
 export const MOTIF_BEAT = 430
+
+/**
+ * The whole tune, for the end.
+ *
+ * Both lines of the first verse of Auld Lang Syne -- "Should auld
+ * acquaintance be forgot, and never brought to mind" -- in G, and it
+ * comes home to the tonic and is held there. Up to this point the film
+ * has only ever had a phrase of it at a time; the greeting is the moment
+ * it has been walking towards, so here it is sung through.
+ */
+const D4 = 293.66; const E4 = 329.63; const G4 = 392.00
+const A4 = 440.00; const B4 = 493.88; const D5 = 587.33; const E5 = 659.25
+
+export const FINALE_TUNE = [
+  [D4, 1.0],
+  [G4, 1.5], [G4, 0.5], [G4, 1.0], [B4, 1.0],
+  [A4, 1.5], [G4, 0.5], [A4, 1.0], [B4, 1.0],
+  [G4, 1.5], [G4, 0.5], [B4, 1.0], [D5, 1.0],
+  [E5, 3.0],
+  [D5, 1.0],
+  [E5, 1.5], [D5, 0.5], [B4, 1.0], [G4, 1.0],
+  [A4, 1.5], [G4, 0.5], [A4, 1.0], [B4, 1.0],
+  [G4, 1.5], [E4, 0.5], [E4, 1.0], [D4, 1.0],
+  [G4, 4.0]
+]
 
 const PIANO_PHRASE = [392.00, 440.00, 523.25, 587.33, 659.25]  // the only melody
 
@@ -172,22 +194,6 @@ export function createAudio ({ AudioCtor = (typeof window !== 'undefined' ? (win
       padVoices.push(o)
     }
 
-    // --- the wind ---
-    // Bandpassed noise, not lowpassed: wind on a balcony is the sound of air
-    // moving PAST something, which lives in the middle of the spectrum. A
-    // lowpass version is just more rumble, and the bed already has rumble.
-    const windSrc = ac.createBufferSource()
-    windSrc.buffer = buf
-    windSrc.loop = true
-    windSrc.playbackRate.value = 1.7
-    windFilter = ac.createBiquadFilter()
-    windFilter.type = 'bandpass'
-    windFilter.frequency.value = 520
-    windFilter.Q.value = 0.7
-    windNode = ac.createGain()
-    windNode.gain.value = 0
-    windSrc.connect(windFilter).connect(windNode).connect(master)
-    windSrc.start()
     bedFilter = ac.createBiquadFilter()
     bedFilter.type = 'lowpass'
     bedFilter.frequency.value = bedFilterHz(0)
@@ -474,18 +480,8 @@ export function createAudio ({ AudioCtor = (typeof window !== 'undefined' ? (win
   let lastRoom = -1
   let padGain = null
   const padVoices = []
-  let windNode = null
-  let windFilter = null
-  let windLevel = 0
   let indoors = 0
 
-  function applyWind () {
-    if (!windNode) return
-    const g = WIND_MAX * windLevel * (1 - indoors * 0.92)
-    windNode.gain.value = g
-    // a stiffer wind sits higher as well as louder
-    if (windFilter) windFilter.frequency.value = 430 + 340 * windLevel
-  }
 
   return {
     get muted () { return muted },
@@ -498,11 +494,10 @@ export function createAudio ({ AudioCtor = (typeof window !== 'undefined' ? (win
      * Safe to call every frame; it rations itself.
      */
     room (q) {
-      // Recorded before the rationing guard below: how muffled the wind is
+      // Recorded before the rationing guard below: how muffled the room is
       // must track him going indoors on every frame, not only on the frames
       // that happen to trigger a new room tone.
       indoors = 1 - Math.max(0, Math.min(1, q))
-      applyWind()
       if (!started || muted || !ac) return
       if (lastRoom >= 0 && q - lastRoom < 0.10) return
       lastRoom = q
@@ -512,19 +507,7 @@ export function createAudio ({ AudioCtor = (typeof window !== 'undefined' ? (win
       })
     },
 
-    /**
-     * The wind, driven by the same number the fog is drawn with.
-     * Weather you can see but not hear reads as a glitch.
-     */
-    wind (amount) {
-      windLevel = Math.max(0, Math.min(1, amount || 0))
-      applyWind()
-    },
 
-    get windGain () {
-      // what the wind is actually set to, muffling included
-      return WIND_MAX * windLevel * (1 - indoors * 0.92)
-    },
 
     start () {
       if (started || muted || !AudioCtor) return
@@ -583,6 +566,28 @@ export function createAudio ({ AudioCtor = (typeof window !== 'undefined' ? (win
     burst () {
       if (!started || muted || !ac) return
       const at = (ms, fn) => setTimeout(() => { if (ac && !muted) fn() }, ms)
+
+      // --- and under all of it, the tune, sung through ---
+      //
+      // Bell-like, with a low note under every phrase. It starts a beat
+      // after the shell so the bang has the moment to itself, and it
+      // runs for about half a minute, which is the length of the hold.
+      let when = MOTIF_BEAT
+      let bar = 0
+      for (const [f, beats] of FINALE_TUNE) {
+        const t0 = when
+        when += beats * MOTIF_BEAT
+        at(t0, () => {
+          const dur = Math.max(0.7, beats * (MOTIF_BEAT / 1000) * 1.7)
+          tone(f, dur, 0.070, 'sine')              // the voice
+          tone(f * 2, dur * 0.45, 0.020, 'triangle')  // its bell
+          tone(f * 0.5, dur * 1.2, 0.034, 'sine')     // and its weight
+        })
+        bar += beats
+        // a bass note at the top of each four-beat bar, so it is an
+        // arrangement rather than a line of single notes
+        if (bar % 4 < beats) at(t0, () => tone(f * 0.25, 1.9, 0.052, 'sine'))
+      }
 
       // the shell opening: felt before it is heard
       voice(() => {

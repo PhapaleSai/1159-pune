@@ -219,7 +219,6 @@ function frame (now) {
   audio.room(1 - roomAt(s))
   // the same number the fog is drawn with, so what you hear is the weather
   // you can see
-  audio.wind?.(fogAt(filmT(s), s))
   requestAnimationFrame(frame)
 }
 requestAnimationFrame(frame)

@@ -1,5 +1,5 @@
 import { test, expect } from 'vitest'
-import { filmT, prologueAt, finaleAt, roomAt, tmkocAt, morningAt, clockLabel, walkAt, ROOM_TWO } from '../src/timeline.js'
+import { filmT, prologueAt, finaleAt, roomAt, tmkocAt, morningAt, clockLabel, walkAt, workAt, shutdownAt, rideAt, hillAt, WORK, SHUTDOWN, ROOM_TWO } from '../src/timeline.js'
 import { transitionAt } from '../src/film.js'
 import { cardAt } from '../src/text.js'
 
@@ -101,4 +101,30 @@ test('he gets up and walks out at the end of the morning', () => {
     expect(v).toBeGreaterThanOrEqual(prev)
     prev = v
   }
+})
+
+test('the 31st runs nine to eight, and the clock says so', () => {
+  // He wakes at nine, works ten till eight, and shuts the laptop. The
+  // clock in the corner is the only thing that tells you how long he has
+  // been sitting there, so it has to be right.
+  expect(clockLabel(ROOM_TWO[0] + 0.002)).toMatch(/^09:0/)
+  expect(clockLabel(WORK[0] + 0.001)).toMatch(/^10:0/)
+  expect(clockLabel(WORK[1] - 0.001)).toMatch(/^19:5|^20:00/)
+  expect(clockLabel(SHUTDOWN[1] - 0.001)).toMatch(/^20:2/)
+  // and it never goes backwards across the whole day
+  let prev = -1
+  for (let s = ROOM_TWO[0]; s < SHUTDOWN[1]; s += 0.0005) {
+    const [h, m] = clockLabel(s).split(':').map(Number)
+    const v = h * 60 + m
+    expect(v).toBeGreaterThanOrEqual(prev)
+    prev = v
+  }
+})
+
+test('the ride happens between the flat and the hill', () => {
+  expect(rideAt(0.40)).toBe(0)            // still indoors
+  expect(rideAt(0.50)).toBeGreaterThan(0) // on the road
+  expect(hillAt(0.50)).toBe(0)
+  expect(hillAt(0.70)).toBe(1)            // up on Taljai
+  expect(rideAt(0.70)).toBe(0)            // and the riding is done
 })

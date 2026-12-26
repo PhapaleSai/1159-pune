@@ -1,5 +1,7 @@
+import { readFileSync } from 'node:fs'
+import * as audioModule from '../src/audio.js'
 import { test, expect } from 'vitest'
-import { createAudio, bedGain, bedFilterHz, EVENTS , padGainAt, MOTIF } from '../src/audio.js'
+import { createAudio, bedGain, bedFilterHz, EVENTS , padGainAt, MOTIF, FINALE_TUNE } from '../src/audio.js'
 
 /** Minimal Web Audio stand-in that counts the nodes it hands out. */
 function FakeCtx () {
@@ -216,30 +218,7 @@ test('the firework is built from more than one sound', () => {
   expect(a.nodeCount - before).toBeGreaterThanOrEqual(6)
 })
 
-test('the wind rises and falls with the fog', () => {
-  // The fog banks drift across the cuts and you can see the string lights
-  // move. Silent weather reads as a glitch, so the bed carries a wind layer
-  // driven by exactly the same number the picture uses.
-  const a = createAudio({ AudioCtor: FakeCtx })
-  a.start()
-  a.wind(0)
-  const calm = a.windGain
-  a.wind(1)
-  expect(a.windGain).toBeGreaterThan(calm)
-  expect(a.windGain).toBeLessThanOrEqual(0.3)
-})
 
-test('wind is silent while he is indoors', () => {
-  // Through a closed window you would not hear it, and it would fight the
-  // television.
-  const a = createAudio({ AudioCtor: FakeCtx })
-  a.start()
-  a.wind(0.8)
-  const outside = a.windGain
-  a.room(0)          // fully indoors
-  a.wind(0.8)
-  expect(a.windGain).toBeLessThan(outside)
-})
 
 test('nothing in the cue list is a sound synthesis cannot make', () => {
   // A dog, a scooter and a car horn are all extremely specific sounds, and
@@ -290,4 +269,24 @@ test('the theme is the tune people sing at New Year', () => {
   // and it is sung, not strummed: the notes are not all the same length
   const lens = new Set(MOTIF.map(n => n[1]))
   expect(lens.size).toBeGreaterThan(1)
+})
+
+test('there is no wind layer', () => {
+  // Synthesised wind is band-passed noise, and band-passed noise sounds
+  // like band-passed noise. It added hiss and told you nothing.
+  expect(typeof audioModule.WIND_MAX).toBe('undefined')
+  const src = readFileSync(new URL('../src/audio.js', import.meta.url), 'utf8')
+  expect(src).not.toMatch(/windNode|windFilter|applyWind/)
+})
+
+test('the ending gets the whole tune, not a fragment of it', () => {
+  // The greeting is the moment the film has been walking towards. The
+  // theme has been a phrase at a time up to here; at the end it is sung
+  // through, both lines of it.
+  expect(FINALE_TUNE.length).toBeGreaterThan(MOTIF.length * 2)
+  // it starts where the motif starts and comes home to the tonic
+  expect(FINALE_TUNE[0][0]).toBeCloseTo(MOTIF[0][0], 1)
+  expect(FINALE_TUNE[FINALE_TUNE.length - 1][0]).toBeCloseTo(392.00, 1)   // G
+  // and the last note is held
+  expect(FINALE_TUNE[FINALE_TUNE.length - 1][1]).toBeGreaterThan(2)
 })

@@ -35,6 +35,19 @@ export const finaleAt = (s) => range(s, FINALE_START, 1.0)
 export const ROOM_ONE_END = 0.209
 export const ROOM_TWO = [0.209, 0.4405]
 
+// --- the 31st, hour by hour ---
+//
+//   0.209 - 0.250   09:00, he wakes
+//   0.250 - 0.350   10:00 to 20:00, working from home; the sun crosses
+//                   the room and goes out while he sits there
+//   0.350 - 0.385   20:00, the laptop shuts; two friends at the door
+//   0.385 - 0.4405  down the stairs and onto the scooters
+//   0.4405 -        the ride, and then the hill
+export const WORK = [0.250, 0.350]
+export const SHUTDOWN = [0.350, 0.385]
+export const RIDE = [0.4405, 0.560]
+export const HILL_START = 0.560
+
 export function roomAt (s) {
   // A hard switch, never a fade. Fading between them drew the room
   // semi-transparent over the city -- two of him on screen at once, one
@@ -70,9 +83,18 @@ export function morningProgress (s) {
 /** What the clock in the corner reads. */
 export function clockLabel (s) {
   if (morningAt(s)) {
-    // half past nine, and creeping on while the programme runs
-    const mins = Math.round(30 + morningProgress(s) * 48)
-    const hh = 9 + Math.floor(mins / 60)
+    // Nine when he wakes, ten when he starts, eight when he stops. The
+    // long middle of it is the working day, and the clock is the only
+    // thing that tells you how long he has been sat there.
+    let mins
+    if (s < WORK[0]) {
+      mins = 9 * 60 + Math.round(clamp01((s - ROOM_TWO[0]) / (WORK[0] - ROOM_TWO[0])) * 58)
+    } else if (s < WORK[1]) {
+      mins = 10 * 60 + Math.round(workAt(s) * 10 * 60)
+    } else {
+      mins = 20 * 60 + Math.round(shutdownAt(s) * 24)
+    }
+    const hh = Math.floor(mins / 60)
     return `${String(hh).padStart(2, '0')}:${String(mins % 60).padStart(2, '0')}`
   }
   return formatClock(filmT(s))   // otherwise the countdown to midnight
@@ -89,8 +111,31 @@ export function tmkocAt () {
   return 0
 }
 
-/** When he gets off the bed and crosses the room to the balcony door. */
-export const WALK_START = 0.380
+/** How far through the working day, 0 at ten in the morning, 1 at eight. */
+export function workAt (s) {
+  if (s < WORK[0] || s >= SHUTDOWN[1]) return 0
+  return clamp01((s - WORK[0]) / (WORK[1] - WORK[0]))
+}
+
+/** The laptop closing, and the two of them arriving at the door. */
+export function shutdownAt (s) {
+  if (s < SHUTDOWN[0] || s >= SHUTDOWN[1]) return 0
+  return clamp01((s - SHUTDOWN[0]) / (SHUTDOWN[1] - SHUTDOWN[0]))
+}
+
+/** The ride out to the hill, 0..1. */
+export function rideAt (s) {
+  if (s < RIDE[0] || s >= RIDE[1]) return 0
+  return clamp01((s - RIDE[0]) / (RIDE[1] - RIDE[0]))
+}
+
+/** They are up on Taljai from here to the end. */
+export function hillAt (s) {
+  return s >= HILL_START ? 1 : 0
+}
+
+/** When he gets off the bed and crosses the room to the door. */
+export const WALK_START = 0.385
 
 export function walkAt (s) {
   if (s < WALK_START || s >= ROOM_TWO[1]) return 0

@@ -29,3 +29,77 @@ test('a walking boy is drawn with nothing non-finite in him', () => {
     }
   }
 })
+
+test('dim darkens him, and rim puts the city back on his edge', () => {
+  // Against a lit city he has to be nearly a silhouette, or he is the
+  // same tone as the windows behind him.
+  const tones = (o) => {
+    const ctx = fakeCtx()
+    drawBoy(ctx, { x: 200, y: 400, h: 160, pose: 'stand-back', clock: 1, reduced: true, ...o })
+    // Every colour he is painted with. It has to read hex as well as
+    // rgb(): his normal palette is written in hex and the dimmed one is
+    // computed into rgb(), so a parser that only knew one of the two was
+    // comparing two different sets of marks.
+    const tone = (st) => {
+      const s2 = String(st)
+      const hex = /#([0-9a-f]{2})([0-9a-f]{2})([0-9a-f]{2})/i.exec(s2)
+      if (hex) return [1, 2, 3].map(i => parseInt(hex[i], 16)).reduce((a, b) => a + b, 0) / 3
+      const rgb = /rgba?\((\d+),\s*(\d+),\s*(\d+)/.exec(s2)
+      if (rgb) return [1, 2, 3].map(i => Number(rgb[i])).reduce((a, b) => a + b, 0) / 3
+      return null
+    }
+    const vals = ctx.styles.map(tone).filter(v => v !== null)
+    return { mean: vals.reduce((a, b) => a + b, 0) / vals.length, max: Math.max(...vals) }
+  }
+  const plain = tones({})
+  const dark = tones({ dim: 0.72 })
+  expect(dark.mean).toBeLessThan(plain.mean * 0.6)
+  // the rim is the one bright thing left on him
+  const rimmed = tones({ dim: 0.72, rim: 1 })
+  expect(rimmed.max).toBeGreaterThan(dark.max * 1.3)
+})
+
+test('he can be at a desk, seen from behind', () => {
+  const ctx = fakeCtx()
+  drawBoy(ctx, { x: 200, y: 400, h: 160, pose: 'desk', clock: 1, reduced: true })
+  for (const [px, py] of ctx.pathPoints) {
+    expect(Number.isFinite(px)).toBe(true)
+    expect(Number.isFinite(py)).toBe(true)
+  }
+  // head and shoulders only: nothing is drawn below where the chair is
+  expect(ctx.pathPoints.every(([, py]) => py < 400 + 160 * 0.05)).toBe(true)
+})
+
+test('a rider sits, leans forward, and reaches the bars', () => {
+  // On the first pass the riders were drawn standing upright on top of
+  // the scooters, because the only side-on pose was a walk. A rider is
+  // a different shape: folded at the hip and the knee, hands out front.
+  const ctx = fakeCtx()
+  drawBoy(ctx, { x: 200, y: 400, h: 140, pose: 'ride', clock: 1, reduced: true })
+  const xs = ctx.pathPoints.map(([x]) => x)
+  const ys = ctx.pathPoints.map(([, y]) => y)
+  // he reaches well forward of his own hips, for the handlebars
+  expect(Math.max(...xs)).toBeGreaterThan(200 + 140 * 0.30)
+  // and he is UP: a rider is upright, not lying along the machine.
+  // Unhandled poses fall through to the sleeping one, which is long and
+  // flat and passed a looser version of this test by accident.
+  expect(Math.min(...ys)).toBeLessThan(400 - 140 * 0.60)
+  // and he is tipped INTO it: his shoulders are ahead of his hips.
+  // Measured on the torso, whose four corners are the only points that
+  // say which way the body leans.
+  const high = ctx.pathPoints.filter(([, y]) => y < 400 - 140 * 0.3 && y > 400 - 140 * 0.5)
+  const low = ctx.pathPoints.filter(([, y]) => Math.abs(y - 400) < 140 * 0.05)
+  const mean = (ps) => ps.reduce((a, [x]) => a + x, 0) / ps.length
+  expect(mean(high)).toBeGreaterThan(mean(low))
+})
+
+test('a seated rider has seated-length legs', () => {
+  // Hip to foot on a seated person is about a third of standing height.
+  // At the first proportion the legs reached a seventh of it, so every
+  // rider hovered above the saddle with their feet in the air.
+  const ctx = fakeCtx()
+  drawBoy(ctx, { x: 200, y: 400, h: 140, pose: 'ride', clock: 1, reduced: true })
+  const below = Math.max(...ctx.pathPoints.map(([, y]) => y)) - 400
+  expect(below / 140).toBeGreaterThan(0.24)
+  expect(below / 140).toBeLessThan(0.42)
+})

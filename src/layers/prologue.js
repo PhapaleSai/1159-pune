@@ -52,6 +52,7 @@ export function roomLayout (w, h) {
         bed: { x: w * 0.05, y: h * 0.64, w: w * 0.48, h: h * 0.095 },
         clock: { x: w * 0.76, y: h * 0.21, r: Math.min(w, h) * 0.036 },
         door: { x: w * 0.60, y: h * 0.455, w: w * 0.30, h: h * 0.345 },
+        desk: { x: w * 0.055, y: h * 0.545, w: w * 0.33, h: h * 0.016 },
         floorY: h * 0.80
       }
     : {
@@ -61,6 +62,7 @@ export function roomLayout (w, h) {
         bed: { x: w * 0.12, y: h * 0.59, w: w * 0.30, h: h * 0.13 },
         clock: { x: w * 0.49, y: h * 0.22, r: Math.min(w, h) * 0.034 },
         door: { x: w * 0.70, y: h * 0.40, w: w * 0.22, h: h * 0.36 },
+        desk: { x: w * 0.06, y: h * 0.50, w: w * 0.24, h: h * 0.018 },
         floorY: h * 0.76
       }
 }
@@ -146,6 +148,88 @@ function drawDressing (ctx, w, h, L, morning) {
   }
 }
 
+/**
+ * The desk, the laptop, and the lamp that takes over from the sun.
+ *
+ * The laptop is the only cool light in a warm room, which is what makes
+ * it read as a screen; when it shuts, that light goes out and the lamp
+ * is all that is left.
+ */
+function drawDesk (ctx, w, h, L, o) {
+  const d = L.desk
+  if (!d) return
+  const C = (night, day) => (o.morning ? o.css(o.dayMix(day, night)) : night)
+
+  // the lamp's pool on the wall behind, before anything stands in it
+  const lampOn = Math.max(0, Math.min(1, (o.dusk - 0.35) / 0.4))
+  if (lampOn > 0.01) {
+    const lx = d.x + d.w * 0.86
+    const ly = d.y - h * 0.085
+    const g = ctx.createRadialGradient(lx, ly, 0, lx, ly, w * 0.42)
+    g.addColorStop(0, `rgba(255,206,132,${0.34 * lampOn})`)
+    g.addColorStop(0.55, `rgba(255,186,108,${0.10 * lampOn})`)
+    g.addColorStop(1, 'rgba(255,170,90,0)')
+    ctx.fillStyle = g
+    ctx.fillRect(0, 0, w, h)
+  }
+
+  // the top, and the two legs under it
+  ctx.fillStyle = C('rgb(28,24,30)', [126, 98, 74])
+  ctx.fillRect(d.x, d.y, d.w, d.h)
+  ctx.fillStyle = C('rgb(20,17,22)', [96, 74, 56])
+  ctx.fillRect(d.x + d.w * 0.04, d.y + d.h, d.w * 0.035, L.floorY - d.y - d.h)
+  ctx.fillRect(d.x + d.w * 0.92, d.y + d.h, d.w * 0.035, L.floorY - d.y - d.h)
+
+  // the chair, seen from behind, pushed in
+  ctx.fillStyle = C('rgb(22,19,25)', [86, 66, 52])
+  ctx.fillRect(d.x + d.w * 0.44, d.y + d.h, d.w * 0.24, h * 0.055)
+
+  // --- the laptop ---
+  const shut = o.shut
+  const lw2 = d.w * 0.34
+  const lx2 = d.x + d.w * 0.39
+  const lidH = h * 0.052 * (1 - shut * 0.94)       // it folds down
+  ctx.fillStyle = C('rgb(44,46,56)', [128, 126, 130])
+  ctx.fillRect(lx2, d.y - h * 0.006, lw2, h * 0.006)       // the base
+  ctx.fillStyle = C('rgb(34,36,46)', [108, 106, 112])
+  ctx.fillRect(lx2 + lw2 * 0.04, d.y - h * 0.006 - lidH, lw2 * 0.92, lidH)
+  if (shut < 0.5) {
+    // The screen. It is the one COOL light in a warm room, which is the
+    // whole reason it reads as a screen and not as a pale rectangle.
+    const lit = 1 - shut * 2
+    ctx.fillStyle = `rgba(182,220,248,${0.92 * lit})`
+    ctx.fillRect(lx2 + lw2 * 0.07, d.y - h * 0.0075 - lidH * 0.93, lw2 * 0.86, lidH * 0.84)
+    // rows of something on it, moving as the day goes
+    ctx.fillStyle = `rgba(52,74,104,${0.5 * lit})`
+    for (let i = 0; i < 5; i++) {
+      const rowW = lw2 * (0.26 + ((i * 37 + Math.floor((o.work || 0) * 9)) % 10) / 10 * 0.52)
+      ctx.fillRect(lx2 + lw2 * 0.12, d.y - h * 0.011 - lidH * (0.80 - i * 0.145), rowW, lidH * 0.075)
+    }
+    // and its light on his face and the desk
+    const sx = lx2 + lw2 * 0.5
+    const sy = d.y - h * 0.008 - lidH * 0.5
+    const sg = ctx.createRadialGradient(sx, sy, 0, sx, sy, w * 0.26)
+    sg.addColorStop(0, `rgba(168,210,248,${0.22 * lit})`)
+    sg.addColorStop(1, 'rgba(150,196,240,0)')
+    ctx.fillStyle = sg
+    ctx.fillRect(0, 0, w, h)
+  }
+
+  // a mug, and the lamp itself
+  ctx.fillStyle = C('rgb(50,44,56)', [168, 128, 108])
+  ctx.fillRect(d.x + d.w * 0.70, d.y - h * 0.016, d.w * 0.075, h * 0.016)
+  ctx.fillStyle = C('rgb(38,34,44)', [92, 78, 70])
+  ctx.fillRect(d.x + d.w * 0.86, d.y - h * 0.090, d.w * 0.020, h * 0.090)
+  ctx.fillStyle = lampOn > 0.01 ? `rgba(255,214,146,${0.55 + 0.45 * lampOn})` : C('rgb(44,40,50)', [110, 92, 82])
+  ctx.beginPath()
+  ctx.moveTo(d.x + d.w * 0.80, d.y - h * 0.090)
+  ctx.lineTo(d.x + d.w * 0.94, d.y - h * 0.090)
+  ctx.lineTo(d.x + d.w * 0.90, d.y - h * 0.112)
+  ctx.lineTo(d.x + d.w * 0.84, d.y - h * 0.112)
+  ctx.closePath()
+  ctx.fill()
+}
+
 export function drawPrologue (ctx, env) {
   const amount = env.room ?? env.prologue
   if (!amount) return
@@ -168,11 +252,19 @@ export function drawPrologue (ctx, env) {
   // two minutes of it felt like one long shot.
   const morning = env.morning || 0
   const mq = env.morningQ || 0
+  const work = env.work || 0
+  const shut = env.shutdown || 0
+  // Ten in the morning until eight at night is the longest stretch of
+  // the film. If the light does not move through it, nothing has
+  // happened: the day has to visibly go.
+  const dusk = Math.min(1, Math.pow(work, 1.5) * 1.05 + shut * 0.1)
+  const dayMix = (a, b) => a.map((v, i) => Math.round(v + (b[i] - v) * dusk))
+  const css = (c) => `rgb(${c[0]},${c[1]},${c[2]})`
   const wall = ctx.createLinearGradient(0, 0, 0, h)
   if (morning) {
-    wall.addColorStop(0, 'rgb(196,186,172)')
-    wall.addColorStop(0.55, 'rgb(174,163,150)')
-    wall.addColorStop(1, 'rgb(132,122,112)')
+    wall.addColorStop(0, css(dayMix([196, 186, 172], [44, 38, 44])))
+    wall.addColorStop(0.55, css(dayMix([174, 163, 150], [34, 29, 36])))
+    wall.addColorStop(1, css(dayMix([132, 122, 112], [22, 19, 26])))
   } else {
     wall.addColorStop(0, 'rgb(13,13,20)')
     wall.addColorStop(1, 'rgb(8,8,13)')
@@ -202,11 +294,11 @@ export function drawPrologue (ctx, env) {
   // The single thing that says "morning" harder than any colour: a hard-
   // edged slab of light leaning across the room, moving as the hour goes
   // on. It leans further the later it gets.
-  if (morning) {
+  if (morning && dusk < 0.96) {
     const lean = w * (0.26 + mq * 0.30)
     ctx.save()
     ctx.globalCompositeOperation = 'lighter'
-    ctx.fillStyle = 'rgba(255,230,172,0.17)'
+    ctx.fillStyle = `rgba(255,230,172,${0.17 * (1 - dusk)})`
     ctx.beginPath()
     ctx.moveTo(L.win.x, L.win.y + L.win.h)
     ctx.lineTo(L.win.x + L.win.w, L.win.y + L.win.h)
@@ -215,7 +307,7 @@ export function drawPrologue (ctx, env) {
     ctx.closePath()
     ctx.fill()
     // the patch it makes on the floor, brighter than the beam itself
-    ctx.fillStyle = 'rgba(255,236,186,0.26)'
+    ctx.fillStyle = `rgba(255,236,186,${0.26 * (1 - dusk)})`
     ctx.beginPath()
     ctx.moveTo(L.win.x + lean, L.floorY)
     ctx.lineTo(L.win.x + L.win.w + lean, L.floorY)
@@ -242,7 +334,7 @@ export function drawPrologue (ctx, env) {
   ctx.fillRect(0, 0, w, h * 0.055)
   ctx.fillStyle = 'rgba(96,104,128,0.10)'
   ctx.fillRect(0, h * 0.055, w, Math.max(1, h * 0.0022))
-  ctx.fillStyle = morning ? 'rgb(118,96,76)' : 'rgb(16,15,21)'
+  ctx.fillStyle = morning ? css(dayMix([118, 96, 76], [26, 21, 24])) : 'rgb(16,15,21)'
   ctx.fillRect(0, L.floorY, w, h - L.floorY)
 
   // --- what else is in the room ---
@@ -251,6 +343,12 @@ export function drawPrologue (ctx, env) {
   // in the corner, which from the sofa reads as a blank screen with a
   // prop on it. A room anybody lives in has things against its walls.
   drawDressing(ctx, w, h, L, morning)
+
+  // --- the desk he works at ---
+  //
+  // Ten in the morning until eight at night, which is most of the 31st
+  // and the longest single stretch of the film.
+  drawDesk(ctx, w, h, L, { morning, work, shut, dusk, css, dayMix, clock: env.clock, reduced: env.reduced })
 
   // --- the balcony door ---
   //
@@ -524,7 +622,57 @@ export function drawPrologue (ctx, env) {
   ctx.lineCap = 'round'
   ctx.lineJoin = 'round'
 
-  if (walk > 0.001) {
+  if (work > 0.001 && shut < 0.4) {
+    // --- the working day ---
+    //
+    // Ten in the morning until eight at night. He does not do anything,
+    // and that is the point: the light goes round the room, the clock
+    // climbs, and he is still there. His shoulders come down as it goes.
+    const d = L.desk
+    const tired = Math.min(1, Math.max(0, (work - 0.25) / 0.75)) * 0.9
+    drawBoy(ctx, {
+      x: d.x + d.w * 0.56,
+      y: d.y - h * 0.030,
+      h: h * 0.200,
+      pose: 'desk',
+      tired,
+      clock: tick,
+      reduced: env.reduced
+    })
+  } else if (shut >= 0.4) {
+    // --- the laptop is shut, and there are two of them at the door ---
+    const d = L.desk
+    const dr = L.door
+    const q2 = Math.min(1, (shut - 0.4) / 0.6)
+    // he stands and turns
+    drawBoy(ctx, {
+      x: d.x + d.w * 0.70 + w * 0.06 * q2,
+      y: L.floorY + h * 0.010,
+      h: h * 0.215,
+      pose: 'walk',
+      phase: q2 * 1.1,
+      clock: tick,
+      reduced: env.reduced
+    })
+    // and the two of them, shapes against the light of the doorway
+    for (let i = 0; i < 2; i++) {
+      const a = Math.min(1, Math.max(0, (q2 - 0.18 - i * 0.16) / 0.45))
+      if (a <= 0.01) continue
+      ctx.save()
+      ctx.globalAlpha = a
+      drawBoy(ctx, {
+        x: dr.x + dr.w * (0.30 + i * 0.38),
+        y: L.floorY + h * 0.006,
+        h: h * (0.205 + i * 0.012),
+        pose: 'stand-back',
+        dim: 0.70,
+        rim: 0.8,
+        clock: tick + i * 1.7,
+        reduced: env.reduced
+      })
+      ctx.restore()
+    }
+  } else if (walk > 0.001) {
     // --- he gets up and crosses to the balcony door ---
     //
     // The one thing the room never let him do. He starts at the foot of

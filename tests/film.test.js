@@ -56,8 +56,9 @@ test('the film never goes to black, at either end', () => {
 test('the film frames what each beat is about', () => {
   // ported from the continuous camera these shots replaced
   expect(filmCamera(0.02).scale).toBeGreaterThan(1.2)      // close, in the room
-  expect(filmCamera(0.33).scale).toBeGreaterThan(1.8)      // tight on the television
-  expect(filmCamera(0.46).scale).toBeCloseTo(1, 1)         // out, the city revealed
+  expect(filmCamera(0.31).scale).toBeGreaterThan(1.7)      // in on him at the desk
+  expect(filmCamera(0.46).scale).toBeLessThan(1.15)        // out, onto the road
+  expect(filmCamera(0.60).scale).toBeLessThan(1.1)         // out again at the top of the hill
   expect(filmCamera(0.70).scale).toBeLessThan(1.3)         // back out for the quiet
   expect(filmCamera(0.92).y).toBeLessThan(filmCamera(0.30).y)  // tilt up at midnight
 })
@@ -81,4 +82,14 @@ test('there are exactly three taps in the whole film', () => {
   const breaks = SHOTS.filter(s => s.endsScene).length
   expect(breaks).toBe(2)
   expect(breaks + 1).toBe(3)   // + the ember
+})
+
+test('no shot pushes in on the switched-off television', () => {
+  // When the programme came out of the film the set went dark, but the
+  // shot that had been framed on it stayed. Eight seconds of the film
+  // became a close-up of a black rectangle.
+  const tvish = SHOTS.filter(s =>
+    s.at >= 0.205 && s.at < 0.4405 &&        // the morning, when it is off
+    s.scale > 1.6 && s.x > 0.55 && s.y > 0.30 && s.y < 0.60)
+  expect(tvish).toEqual([])
 })

@@ -13,8 +13,16 @@ import { drawEndCard } from './layers/endcard.js'
 import { drawPrologue } from './layers/prologue.js'
 import { drawVista } from './layers/vista.js'
 import { drawBalcony, drawFog } from './layers/balcony.js'
+import { drawRide } from './layers/ride.js'
+
+// The ride only exists between the flat and the hill, and when it does
+// it covers the whole frame: it is a different place, not an overlay.
+function drawRideLayer (ctx, env) {
+  if (!env.ride) return
+  drawRide(ctx, env)
+}
 import { drawFinale } from './layers/finaleLayer.js'
-import { filmT, prologueAt, finaleAt, roomAt, tmkocAt, morningAt, morningProgress, walkAt } from './timeline.js'
+import { filmT, prologueAt, finaleAt, roomAt, tmkocAt, morningAt, morningProgress, walkAt, workAt, shutdownAt, rideAt, hillAt } from './timeline.js'
 
 // Back to front. The moon and the cracker sparks are sky; the hills are behind
 // the city, not on top of it; the crackers' glow lands on the rooftops, so it
@@ -29,7 +37,7 @@ import { filmT, prologueAt, finaleAt, roomAt, tmkocAt, morningAt, morningProgres
  */
 export const LAYER_ORDER = [
   'sky', 'moon', 'crackers', 'hills', 'vista', 'crackers-glow',
-  'fog', 'balcony', 'finale', 'prologue'
+  'ride', 'fog', 'balcony', 'finale', 'prologue'
 ]
 
 const LAYERS = {
@@ -40,6 +48,7 @@ const LAYERS = {
   vista: drawVista,
   'crackers-glow': drawCrackerGlow,
   fog: drawFog,
+  ride: drawRideLayer,
   balcony: drawBalcony,
   finale: drawFinale,
   prologue: drawPrologue
@@ -69,6 +78,10 @@ export function makeEnv (s, w, h, reduced = false, extra = {}) {
     morning: morningAt(s),
     morningQ: morningProgress(s),
     walk: walkAt(s),
+    work: workAt(s),
+    shutdown: shutdownAt(s),
+    ride: rideAt(s),
+    hill: hillAt(s),
     finale: finaleAt(s),
     clock: 0,
     reduced,

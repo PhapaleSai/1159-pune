@@ -36,14 +36,16 @@ export const SHOTS = [
   // used to be this room. The story was running out of order: he was out
   // on the balcony in the dark BEFORE the morning he wakes up on. The
   // framings swapped; the shot lengths did not.
-  { at: 0.205, until: 0.300, trans: 'dip',      scale: 1.30, x: 0.34, y: 0.60, to: 1.22, tx: 0.36, ty: 0.58 , secs: 10, endsScene: false }, // sun on the bed, he wakes
-  { at: 0.300, until: 0.380, trans: 'dissolve', scale: 1.86, x: 0.72, y: 0.46, to: 1.90, tx: 0.72, ty: 0.46 , secs: 8, endsScene: false }, // in on the television
-  { at: 0.380, until: 0.440, trans: 'cut',      scale: 1.34, x: 0.40, y: 0.58, to: 1.28, tx: 0.41, ty: 0.57 , secs: 7, endsScene: true }, // he reaches the door: TAP 2
+  { at: 0.205, until: 0.250, trans: 'dip',      scale: 1.30, x: 0.34, y: 0.60, to: 1.22, tx: 0.36, ty: 0.58 , secs: 6, endsScene: false }, // nine o'clock, sun on the bed
+  { at: 0.250, until: 0.300, trans: 'cut',      scale: 1.45, x: 0.26, y: 0.56, to: 1.40, tx: 0.28, ty: 0.56 , secs: 6, endsScene: false }, // ten: he sits down to work
+  { at: 0.300, until: 0.350, trans: 'dissolve', scale: 1.80, x: 0.27, y: 0.54, to: 1.62, tx: 0.30, ty: 0.55 , secs: 7, endsScene: false }, // the day goes by at the desk
+  { at: 0.350, until: 0.385, trans: 'cut',      scale: 1.30, x: 0.45, y: 0.55, to: 1.22, tx: 0.48, ty: 0.55 , secs: 5, endsScene: false }, // eight: the laptop shuts, two at the door
+  { at: 0.385, until: 0.4405, trans: 'cut',      scale: 1.34, x: 0.50, y: 0.56, to: 1.26, tx: 0.52, ty: 0.55 , secs: 6, endsScene: true }, // the three of them leave: TAP 2
 
   // --- the balcony, evening into night ---
-  { at: 0.440, until: 0.530, trans: 'dip',      scale: 1.00, x: 0.50, y: 0.50, to: 1.04, tx: 0.50, ty: 0.49 , secs: 10, endsScene: false }, // the city, revealed
-  { at: 0.530, until: 0.580, trans: 'cut',      scale: 1.55, x: 0.30, y: 0.62, to: 1.60, tx: 0.32, ty: 0.62 , secs: 6, endsScene: false }, // down into the streets
-  { at: 0.580, until: 0.640, trans: 'cut',      scale: 1.70, x: 0.72, y: 0.40, to: 1.74, tx: 0.70, ty: 0.41 , secs: 7, endsScene: false }, // the hills
+  { at: 0.4405, until: 0.500, trans: 'dip',      scale: 1.04, x: 0.50, y: 0.62, to: 1.10, tx: 0.50, ty: 0.60 , secs: 7, endsScene: false }, // out of the gate, onto the road
+  { at: 0.500, until: 0.560, trans: 'cut',      scale: 1.40, x: 0.58, y: 0.70, to: 1.30, tx: 0.54, ty: 0.66 , secs: 7, endsScene: false }, // alongside them, Taljai ahead
+  { at: 0.560, until: 0.640, trans: 'dip',      scale: 1.00, x: 0.50, y: 0.50, to: 1.06, tx: 0.50, ty: 0.48 , secs: 9, endsScene: false }, // the top: all of Pune underneath
   { at: 0.640, until: 0.740, trans: 'dip',      scale: 1.02, x: 0.50, y: 0.52, to: 1.08, tx: 0.50, ty: 0.50 , secs: 9, endsScene: false }, // the quiet
   { at: 0.740, until: 0.830, trans: 'dissolve', scale: 1.34, x: 0.50, y: 0.42, to: 1.40, tx: 0.50, ty: 0.40 , secs: 8, endsScene: false }, // held breath
   { at: 0.830, until: 0.895, trans: 'cut',      scale: 1.22, x: 0.50, y: 0.46, to: 1.16, tx: 0.50, ty: 0.44 , secs: 8, endsScene: false }, // the countdown

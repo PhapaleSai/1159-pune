@@ -47,6 +47,8 @@ export function drawFog (ctx, env) {
 }
 
 export function drawBalcony (ctx, env) {
+  // While they are on the road, this place does not exist yet.
+  if (env.ride) return
   ctx._layer?.('balcony')
   const { w, h, reduced } = env
   const ck = reduced ? 0 : (env.clock || 0)
@@ -78,7 +80,34 @@ export function drawBalcony (ctx, env) {
   // the boy was missing from it. He stands a little left of centre with
   // his back to us, so we are looking at what he is looking at.
   const out = env.outside == null ? 1 : env.outside
-  if (out > 0.01) {
+  const onHill = !!env.hill
+  if (out > 0.01 && onHill) {
+    // --- the three of them, on Taljai ---
+    //
+    // They came up here together, so all three are in the shot. He is
+    // standing; the other two are sat on the rock either side of him,
+    // which is what people actually do when they get to the top. The
+    // sizes differ a little so they read as three people rather than
+    // one person stamped three times.
+    const who = [
+      { x: 0.235, h: 0.128, dim: 0.66, pose: 'sit', t: 2.4 },
+      { x: 0.345, h: 0.168, dim: 0.58, pose: 'stand-back', t: 0 },
+      { x: 0.455, h: 0.132, dim: 0.68, pose: 'sit', t: 5.1 }
+    ]
+    ctx.save()
+    ctx.globalAlpha = out
+    for (const p2 of who) {
+      const bx2 = w * p2.x
+      const bh2 = h * p2.h
+      const by2 = railY + h * (p2.pose === 'sit' ? 0.030 : 0.022)
+      ctx.fillStyle = 'rgba(0,0,0,0.40)'
+      ctx.beginPath()
+      ctx.ellipse(bx2, by2 + h * 0.004, bh2 * 0.22, bh2 * 0.035, 0, 0, Math.PI * 2)
+      ctx.fill()
+      drawBoy(ctx, { x: bx2, y: by2, h: bh2, pose: p2.pose, dim: p2.dim, rim: 1, clock: ck + p2.t, reduced })
+    }
+    ctx.restore()
+  } else if (out > 0.01) {
     const bh = h * 0.165
     const bx = w * 0.33
     const by = railY + h * 0.022
@@ -89,10 +118,45 @@ export function drawBalcony (ctx, env) {
     ctx.beginPath()
     ctx.ellipse(bx, by + h * 0.004, bh * 0.20, bh * 0.035, 0, 0, Math.PI * 2)
     ctx.fill()
-    drawBoy(ctx, { x: bx, y: by, h: bh, pose: 'stand-back', clock: ck, reduced })
+    // Dark, with the city on his edge. He is standing in an unlit
+    // balcony in front of a million lit windows, so physically he is
+    // nearly a silhouette -- drawn in his daylight colours he came out
+    // the same tone as the windows behind him and you could not tell
+    // where the boy ended and the city began.
+    drawBoy(ctx, { x: bx, y: by, h: bh, pose: 'stand-back', dim: 0.62, rim: 1, clock: ck, reduced })
     // An additive rectangle over him read as a pane of glass. The light the
     // city throws on him belongs ON him, and boy.js already shades him.
     ctx.restore()
+  }
+
+  if (onHill) {
+    // The brow of the hill, in place of the rail. Rough, uneven, and
+    // lit along its top edge by the city underneath it -- the same
+    // upward light, because the light source has not moved.
+    ctx.fillStyle = 'rgb(11,11,16)'
+    ctx.beginPath()
+    ctx.moveTo(-w * 0.05, h)
+    ctx.lineTo(-w * 0.05, railY + h * 0.012)
+    for (let i = 0; i <= 16; i++) {
+      const fx = -w * 0.05 + (w * 1.1) * (i / 16)
+      const n = Math.sin(i * 2.17) * 0.5 + Math.sin(i * 5.3) * 0.3
+      ctx.lineTo(fx, railY + h * (0.012 - 0.010 * n))
+    }
+    ctx.lineTo(w * 1.05, h)
+    ctx.closePath()
+    ctx.fill()
+    // scrub along the top of it, catching the glow from below
+    ctx.strokeStyle = 'rgba(190,150,104,0.26)'
+    ctx.lineWidth = Math.max(1, h * 0.0022)
+    for (let i = 0; i < 40; i++) {
+      const gx = w * (i / 40) + Math.sin(i * 3.9) * w * 0.008
+      const gy = railY + h * 0.010
+      ctx.beginPath()
+      ctx.moveTo(gx, gy)
+      ctx.lineTo(gx + Math.sin(i * 1.7) * w * 0.006, gy - h * (0.006 + (i % 4) * 0.002))
+      ctx.stroke()
+    }
+    return
   }
 
   // the rail: a top bar, a lower bar, and the uprights between them

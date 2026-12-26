@@ -117,3 +117,39 @@ test('he crosses the room, and ends up at the door', () => {
   }
   expect(where(0.95)).toBeGreaterThan(where(0.05))
 })
+
+test('there is a desk with a laptop on it, and the laptop shuts', () => {
+  const open = fakeCtx()
+  drawPrologue(open, { w: 420, h: 900, s: 0.30, room: 1, morning: 1, morningQ: 0.4, work: 0.5, shutdown: 0, clock: 5, reduced: true })
+  const closed = fakeCtx()
+  drawPrologue(closed, { w: 420, h: 900, s: 0.37, room: 1, morning: 1, morningQ: 1, work: 1, shutdown: 1, clock: 5, reduced: true })
+  // the lit screen is the brightest cool thing in the room while he works
+  const screens = (c) => c.styles.map(String).filter(st => /rgba?\(1[6-9]\d,\s*2[0-4]\d,\s*2[4-5]\d/.test(st)).length
+  expect(screens(open)).toBeGreaterThan(0)
+  expect(screens(closed)).toBe(0)
+})
+
+test('the room goes from daylight to lamplight as the day passes', () => {
+  // Ten in the morning until eight at night is the longest stretch of the
+  // film. If the light does not move, nothing has happened in it.
+  const wallTone = (work) => {
+    const ctx = fakeCtx()
+    drawPrologue(ctx, { w: 420, h: 900, s: 0.3, room: 1, morning: 1, morningQ: work, work, shutdown: 0, clock: 5, reduced: true })
+    const stops = ctx.gradients[0].stops
+      .map(([, c]) => /rgba?\((\d+),\s*(\d+),\s*(\d+)/.exec(String(c)))
+      .filter(Boolean)
+      .map(m => (Number(m[1]) + Number(m[2]) + Number(m[3])) / 3)
+    return stops.reduce((a, b) => a + b, 0) / stops.length
+  }
+  expect(wallTone(0.1)).toBeGreaterThan(wallTone(0.95) * 1.5)
+})
+
+test('two friends turn up at the door when the laptop shuts', () => {
+  const alone = fakeCtx()
+  drawPrologue(alone, { w: 420, h: 900, s: 0.30, room: 1, morning: 1, work: 0.5, shutdown: 0, clock: 5, reduced: true })
+  const three = fakeCtx()
+  drawPrologue(three, { w: 420, h: 900, s: 0.37, room: 1, morning: 1, work: 1, shutdown: 1, clock: 5, reduced: true })
+  // heads: round, roughly the same size, standing on the floor
+  const heads = (c) => c.arcs.filter(a => a.r > 900 * 0.012 && a.r < 900 * 0.05 && a.y < 900 * 0.78).length
+  expect(heads(three)).toBeGreaterThan(heads(alone))
+})

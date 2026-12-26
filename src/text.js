@@ -40,8 +40,7 @@ export const BEAT_DESCRIPTIONS = {
 export const CARDS = [
   [0.000, 0.026, '30 December'],
   [0.205, 0.224, '31 December. Morning.'],
-  [0.440, 0.459, 'Pune. The last night of the year.'],
-  [0.935, 0.950, 'Midnight']
+  [0.440, 0.459, 'Out of the city, up to Taljai.']
 ]
 
 export function cardAt (s) {
