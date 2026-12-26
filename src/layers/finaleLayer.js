@@ -18,6 +18,19 @@ import { seededAt } from '../core/rand.js'
  * Zero until the ember has finished its journey to the rail. Pointing at
  * something that is still moving tells the viewer to chase it.
  */
+/**
+ * Where the ember actually is on the canvas.
+ *
+ * It used to be placed inside the inner TITLE frame, while the figures
+ * on the hill are placed against the whole canvas. Two different
+ * coordinate boxes, so the ember could never reach him however its path
+ * was tuned: it settled in open sky well above their heads and read as
+ * a floating dot. It is in the same space as the people now.
+ */
+export function emberPoint (e, env) {
+  return { ex: env.w * e.x, ey: env.h * e.y }
+}
+
 export function emberLabelAt (ember, drift) {
   if (!ember || !ember.pulse) return 0
   const settled = Math.max(0, Math.min(1, ((drift ?? 1) - 0.82) / 0.14))
@@ -57,12 +70,31 @@ export function sweepAt (clock, x) {
  * sampled from -- so if the box matches, the registration is perfect and
  * there is no double image.
  */
+/**
+ * Where the greeting sits inside the title frame, as fractions of it.
+ *
+ * ONE source of truth. The sparks are laid out by this and the solid
+ * letterforms are composited back by this, and if the two ever disagree
+ * the words and the fire they are made of drift apart. It sits high,
+ * clear of the moon: lower down the last line ran straight through it
+ * and "family" came out with a moon behind the final letters.
+ */
+export const GREET = { x: 0.08, y: 0.10, w: 0.84, h: 0.40 }
+
+/** A sampled point, placed on the canvas. Same mapping, by construction. */
+export function greetPoint (frame, pt) {
+  return {
+    x: frame.x + frame.w * (GREET.x + pt.x * GREET.w),
+    y: frame.y + frame.h * (GREET.y + pt.y * GREET.h)
+  }
+}
+
 export function greetingBox (frame) {
   return {
-    x: frame.x + frame.w * 0.08,
-    y: frame.y + frame.h * 0.19,
-    w: frame.w * 0.84,
-    h: frame.h * 0.42
+    x: frame.x + frame.w * GREET.x,
+    y: frame.y + frame.h * GREET.y,
+    w: frame.w * GREET.w,
+    h: frame.h * GREET.h
   }
 }
 
@@ -85,7 +117,7 @@ export function sparkRadius (frameW, frameH, count, viewMin) {
   // letter STROKES, which are about a fifth of it. Measured against the
   // whole block the gaps come out nearly three times too generous, which
   // is how the words still merged after the first attempt at this.
-  const spacing = Math.sqrt((frameW * 0.84 * frameH * 0.42 * 0.18) / count)
+  const spacing = Math.sqrt((frameW * GREET.w * frameH * GREET.h * 0.18) / count)
   return Math.max(1, Math.min(spacing * 0.32, viewMin * 0.0035))
 }
 
@@ -97,8 +129,10 @@ export function drawFinale (ctx, env) {
 
   const { w, h, frame } = env
   const e = fin.ember
-  const ex = frame.x + frame.w * e.x
-  const ey = frame.y + frame.h * e.y
+  // The EMBER is in whole-canvas space, because it has to reach the
+  // people on the hill. Everything else here -- the greeting, the
+  // sparks, the shells -- is laid out inside the title frame.
+  const { ex, ey } = emberPoint(e, env)
   const base = Math.max(3, Math.min(w, h) * 0.012)
 
   ctx.save()
@@ -121,8 +155,12 @@ export function drawFinale (ctx, env) {
     // a trail of smaller sparks behind it
     for (let i = 0; i < 7; i++) {
       const u = (i + 1) / 8
-      const tx = ex + (0.78 - e.x) * frame.w * u * 0.5
-      const ty = ey + (1.02 - e.y) * frame.h * u * 0.5
+      // back along the way it came: up out of the valley, low and to
+      // the right. These offsets were in frame units while the ember
+      // moved to whole-canvas units, so the trail pointed off at an
+      // angle of its own.
+      const tx = ex + (0.94 - e.x) * w * u * 0.55
+      const ty = ey + (0.925 - e.y) * h * u * 0.55
       ctx.fillStyle = `rgba(255,210,140,${0.30 * (1 - u)})`
       ctx.beginPath()
       ctx.arc(tx, ty, r * 0.30 * (1 - u), 0, Math.PI * 2)
@@ -145,7 +183,11 @@ export function drawFinale (ctx, env) {
       const label = 'tap the spark'
       const tw = ctx.measureText ? ctx.measureText(label).width : fs * 6
       const padX = fs * 0.85
-      const ly = ey + base * e.r * 7.5 + fs * 1.1
+      // Above and to the right, in clear sky. Directly under the ember
+      // it landed on top of the friend sitting there -- the ember comes
+      // to his shoulder now, and his shoulder has people around it.
+      const lx = ex + Math.min(w * 0.17, tw * 0.5 + fs * 2.2)
+      const ly = ey - fs * 2.0
       ctx.globalAlpha = lab
       // a plate, because this sits over a city made of lights
       ctx.fillStyle = 'rgba(8,8,14,0.58)'
@@ -153,15 +195,15 @@ export function drawFinale (ctx, env) {
       const ph = fs * 1.9
       const rad = ph / 2
       ctx.beginPath()
-      ctx.moveTo(ex - pw / 2 + rad, ly - ph / 2)
-      ctx.lineTo(ex + pw / 2 - rad, ly - ph / 2)
-      ctx.arc(ex + pw / 2 - rad, ly, rad, -Math.PI / 2, Math.PI / 2)
-      ctx.lineTo(ex - pw / 2 + rad, ly + ph / 2)
-      ctx.arc(ex - pw / 2 + rad, ly, rad, Math.PI / 2, -Math.PI / 2)
+      ctx.moveTo(lx - pw / 2 + rad, ly - ph / 2)
+      ctx.lineTo(lx + pw / 2 - rad, ly - ph / 2)
+      ctx.arc(lx + pw / 2 - rad, ly, rad, -Math.PI / 2, Math.PI / 2)
+      ctx.lineTo(lx - pw / 2 + rad, ly + ph / 2)
+      ctx.arc(lx - pw / 2 + rad, ly, rad, Math.PI / 2, -Math.PI / 2)
       ctx.closePath()
       ctx.fill()
       ctx.fillStyle = 'rgba(252,246,232,0.95)'
-      ctx.fillText(label, ex, ly)
+      ctx.fillText(label, lx, ly)
       ctx.globalAlpha = 1
     }
 
@@ -229,8 +271,7 @@ export function drawFinale (ctx, env) {
     const ang = seededAt(i, 152) * Math.PI * 2
     const throwR = Math.min(w, h) * 0.22 * (0.4 + seededAt(i, 153) * 0.6)
     // the message sits across the middle of the glass, not the whole pane
-    const tx = frame.x + frame.w * (0.08 + pt.x * 0.84)
-    const ty = frame.y + frame.h * (0.19 + pt.y * 0.42)
+    const { x: tx, y: ty } = greetPoint(frame, pt)
     const fx = lerp(bx + Math.cos(ang) * throwR * (1 - ease), tx, ease)
     const fy = lerp(by + Math.sin(ang) * throwR * (1 - ease), ty, ease)
     const settled = u > 0.98

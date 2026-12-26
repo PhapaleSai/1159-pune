@@ -19,10 +19,15 @@ export function emberAt (f) {
   //
   // It rises out over the city first and swings in late, so it looks
   // carried rather than aimed.
-  const swing = Math.sin(drift * Math.PI) * 0.085
+  // These are whole-canvas fractions, the same space the figures on the
+  // hill are placed in. It comes UP out of the valley, from low and far
+  // to the right, and swings in to just off his shoulder at the height
+  // a hand would go out to meet it. He stands at x 0.345 with his head
+  // around y 0.71.
+  const swing = Math.sin(drift * Math.PI) * 0.070
   return {
-    x: lerp(0.88, 0.415, drift) + swing,
-    y: lerp(1.06, 0.775, drift) - Math.sin(drift * Math.PI) * 0.16,
+    x: lerp(0.94, 0.435, drift) + swing,
+    y: lerp(0.925, 0.735, drift) - Math.sin(drift * Math.PI) * 0.075,
     r: lerp(0.4, 1.0, drift),
     drift,                 // how far it has come, so the label can wait for it
     pulse: f >= 0.72,

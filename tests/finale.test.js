@@ -1,4 +1,6 @@
-import { skyBursts, sparkRadius, emberLabelAt, lineDelayAt, sweepAt, greetingBox, wordsAlphaAt } from '../src/layers/finaleLayer.js'
+import { greetPoint, skyBursts, sparkRadius, emberLabelAt, lineDelayAt, sweepAt, greetingBox, wordsAlphaAt } from '../src/layers/finaleLayer.js'
+import { RAIL_Y } from '../src/layers/balcony.js'
+import { emberPoint } from '../src/layers/finaleLayer.js'
 import { readFileSync } from 'node:fs'
 import { test, expect } from 'vitest'
 import { createFinale, emberAt, sampleTextPoints, ASSEMBLE_S, HOLD_S, FADE_S } from '../src/finale.js'
@@ -179,12 +181,19 @@ test('the words are also drawn as words, registered on the sparks', () => {
   // is a sentence you have to decode. The offscreen canvas the points
   // were sampled from is composited back over them -- so the letterforms
   // are real, and they line up exactly, because they are the same source.
-  const box = greetingBox({ x: 10, y: 20, w: 800, h: 400 })
-  // the same mapping the sparks use for pt.x = 0..1 and pt.y = 0..1
-  expect(box.x).toBeCloseTo(10 + 800 * 0.08, 5)
-  expect(box.y).toBeCloseTo(20 + 400 * 0.19, 5)
-  expect(box.w).toBeCloseTo(800 * 0.84, 5)
-  expect(box.h).toBeCloseTo(400 * 0.42, 5)
+  // What matters is not the numbers but that the two AGREE: the sparks
+  // and the letterforms must come from one mapping, or the words drift
+  // away from the fire they are made of. Pinning literals here meant
+  // the test had to be edited every time the block moved, which is the
+  // opposite of a guard.
+  const frame = { x: 10, y: 20, w: 800, h: 400 }
+  const box = greetingBox(frame)
+  const topLeft = greetPoint(frame, { x: 0, y: 0 })
+  const botRight = greetPoint(frame, { x: 1, y: 1 })
+  expect(topLeft.x).toBeCloseTo(box.x, 6)
+  expect(topLeft.y).toBeCloseTo(box.y, 6)
+  expect(botRight.x).toBeCloseTo(box.x + box.w, 6)
+  expect(botRight.y).toBeCloseTo(box.y + box.h, 6)
 })
 
 test('the solid words wait for the sparks to arrive', () => {
@@ -226,4 +235,21 @@ test('fireworks go up before they go off', () => {
   }
   expect(seen.has(true)).toBe(true)
   expect(seen.has(false)).toBe(true)
+})
+
+test('the ember comes to where he actually is', () => {
+  // The ember was placed inside the inner title frame while the figures
+  // on the hill are placed against the whole canvas. Two coordinate
+  // boxes, so it could never arrive: it settled in open sky well above
+  // their heads and read as a floating dot.
+  const e = emberAt(1)
+  const W = 420
+  const H = 900
+  const { ex, ey } = emberPoint(e, { w: W, h: H, frame: { x: W * 0.06, y: H * 0.10, w: W * 0.88, h: H * 0.52 } })
+  // the standing boy on the brow: balcony.js puts him here
+  const boyX = W * 0.345
+  const headY = H * (RAIL_Y + 0.020) - H * 0.182 * 0.86
+  // within arm's reach, not half a screen up
+  expect(Math.abs(ex - boyX) / W).toBeLessThan(0.16)
+  expect(Math.abs(ey - headY) / H).toBeLessThan(0.10)
 })
