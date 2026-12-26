@@ -10,17 +10,18 @@ import { clamp01, lerp } from '../core/ease.js'
 import { seededAt } from '../core/rand.js'
 import { barHeight } from './frame.js'
 import { hillLayout } from './hilltop.js'
+import { drawSkyBursts } from './finaleLayer.js'
 import { FINAL_YEAR } from '../text.js'
 
+const HAND = "'Caveat', 'Segoe Script', cursive"
 const FONT = "'EB Garamond', Georgia, 'Times New Roman', serif"
 
 /** On a phone the big line breaks in two, so it can be twice the size. */
 export function greetingLines (w, h, name = '') {
-  const tall = h > w
-  const open = !name ? ['Wishing you a very'] : tall ? [`${name},`, 'wishing you a very'] : [`${name}, wishing you a very`]
   const big = h > w ? ['Happy', 'New Year'] : ['Happy New Year']
   return [
-    ...open.map(text => ({ text, role: 'small' })),
+    ...(name ? [{ text: `${name},`, role: 'name' }] : []),
+    { text: name ? 'wishing you a very' : 'Wishing you a very', role: 'small' },
     ...big.map(text => ({ text, role: 'big' })),
     { text: 'to you and your family', role: 'small' },
     ...(h > w ? [{ text: FINAL_YEAR, role: 'year' }] : [])
@@ -33,21 +34,24 @@ export function greetingLayout (ctx, w, h, name) {
   const top = barHeight(w, h) + h * 0.035
   const { boy, H } = hillLayout(w, h)
   const room = boy.y - H * 0.62 - top      // clear of his raised hands
+  const named = lines[0].role === 'name'
   const widest = (role) => {
-    ctx.font = `100px ${FONT}`
+    ctx.font = `100px ${role === 'name' ? HAND : FONT}`
     return Math.max(...lines.filter(l => l.role === role).map(l => ctx.measureText(l.text).width)) / 100
   }
   let big = w * 0.90 / widest('big')
-  let small = Math.min(w * 0.84 / widest('small'), big * 0.46)
-  const heights = { big: () => big * 1.0, small: () => small * 1.45, year: () => small * 1.1 }
+  let small = Math.min(w * 0.84 / widest('small'), big * (named && w > h ? 0.36 : 0.46))
+  let nameSize = named ? Math.min(small * 1.45, w * 0.80 / widest('name')) : 0
+  const heights = { big: () => big * 1.0, small: () => small * 1.45, year: () => small * 1.1, name: () => nameSize * 1.35 }
   const total = () => lines.reduce((a, l) => a + heights[l.role](), 0)
   const k = Math.min(1, room / total())
   big *= k
   small *= k
+  nameSize *= k
   let y = top + Math.max(0, (room - total()) * 0.5)
   return lines.map(l => {
     const lh = heights[l.role]()
-    const size = l.role === 'big' ? big : l.role === 'small' ? small : small * 0.72
+    const size = l.role === 'big' ? big : l.role === 'small' ? small : l.role === 'name' ? nameSize : small * 0.72
     y += lh
     return { ...l, size, x: w / 2, y: y - lh * 0.28 }
   })
@@ -62,7 +66,8 @@ function paint (c, l) {
   c.textAlign = 'center'
   c.textBaseline = 'alphabetic'
   c.lineJoin = 'round'
-  c.font = `${l.size}px ${FONT}`
+  c.font = `${l.size}px ${l.role === 'name' ? HAND : FONT}`
+  if (l.role === 'name') return paintName(c, l)
   let fill = 'rgb(255,250,238)'
   if (l.role === 'big') {
     fill = c.createLinearGradient(0, l.y - l.size * 0.75, 0, l.y + l.size * 0.1)
@@ -78,6 +83,30 @@ function paint (c, l) {
   c.strokeStyle = fill
   c.lineWidth = l.size * (l.role === 'big' ? 0.028 : 0.018)   // a little weight
   c.strokeText(l.text, l.x, l.y)
+  c.fillText(l.text, l.x, l.y)
+}
+
+/** Whoever it is for: their name, on a bright brushed ribbon. */
+function paintName (c, l) {
+  const half = c.measureText(l.text).width / 2 + l.size * 0.34
+  const top = l.y - l.size * 0.80
+  const tall = l.size * 1.12
+  const r = tall * 0.32
+  const g = c.createLinearGradient(l.x - half, 0, l.x + half, 0)
+  g.addColorStop(0, 'rgb(255,70,120)'); g.addColorStop(1, 'rgb(255,150,56)')
+  c.save()
+  c.shadowColor = 'rgba(255,120,90,0.85)'
+  c.shadowBlur = l.size * 0.45
+  c.fillStyle = g
+  c.beginPath()
+  c.moveTo(l.x - half + r, top)
+  c.lineTo(l.x + half - r, top); c.quadraticCurveTo(l.x + half, top, l.x + half, top + r)
+  c.lineTo(l.x + half, top + tall - r); c.quadraticCurveTo(l.x + half, top + tall, l.x + half - r, top + tall)
+  c.lineTo(l.x - half + r, top + tall); c.quadraticCurveTo(l.x - half, top + tall, l.x - half, top + tall - r)
+  c.lineTo(l.x - half, top + r); c.quadraticCurveTo(l.x - half, top, l.x - half + r, top)
+  c.closePath(); c.fill()
+  c.restore()
+  c.fillStyle = 'rgb(255,252,240)'
   c.fillText(l.text, l.x, l.y)
 }
 
@@ -108,17 +137,17 @@ function targets (env, lay) {
 
 export function drawGreeting (ctx, env) {
   const fin = env.finaleState
-  if (!fin?.burst || fin.epilogue >= 1) return
+  if (!fin?.burst || fin.coda || fin.epilogue >= 1) return
   ctx._layer?.('greeting')
   const { w, h } = env
   const p = fin.progress
   const ck = env.reduced ? 0 : (env.clock || 0)
   const lay = greetingLayout(ctx, w, h, env.name)
-  const out = clamp01(1 - fin.epilogue * 3)       // gone before the last page speaks
+  const out = 1 - (fin.farewell || 0)            // gone before anybody says it is late
 
   ctx.save()
   // --- the sky steps back ---
-  const dim = clamp01((p - 0.1) / 0.4)
+  const dim = clamp01((p - 0.1) / 0.4) * out
   const hill = hillLayout(w, h)
   const low = hill.boy.y - hill.H * 0.30       // it stops above their faces
   const g = ctx.createLinearGradient(0, 0, 0, low)
@@ -127,6 +156,8 @@ export function drawGreeting (ctx, env) {
   g.addColorStop(1, 'rgba(24,16,50,0)')
   ctx.fillStyle = g
   ctx.fillRect(0, 0, w, low)
+
+  if (dim > 0) drawSkyBursts(ctx, env, clamp01((p - 0.1) / 0.4))
 
   // --- one clean glow behind the big line ---
   const bigs = lay.filter(l => l.role === 'big')

@@ -46,7 +46,7 @@ test('a tap moves it on, and only while it is waiting', () => {
   expect(p.shot).toBe(firstBreak + 1)
 })
 
-test('the whole film plays through in about two minutes', () => {
+test('the whole film plays through in under three and a half minutes', () => {
   const p = createProjector()
   p.start()
   let t = 0
@@ -56,7 +56,7 @@ test('the whole film plays through in about two minutes', () => {
     t += 1 / 60
   }
   expect(t).toBeGreaterThan(90)
-  expect(t).toBeLessThan(150)
+  expect(t).toBeLessThan(205)
 })
 
 test('a dropped frame does not skip the film forward', () => {

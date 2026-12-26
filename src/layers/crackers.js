@@ -9,13 +9,16 @@ const FIRST_POP = 0.20
 const MIDNIGHT = 0.92
 const MAX_BURSTS = 24
 
-/** Particle budget, halved below 420px wide. */
-export const particleBudget = (w) => (w < 420 ? 60 : 120)
+/** Red, blue, green, yellow, purple, pink, orange, sea green. */
+export const FIREWORK_HUES = [355, 215, 125, 50, 280, 325, 26, 178]
+
+/** Sparks in the whole sky; fewer on a small screen. Each burst is one fill. */
+export const particleBudget = (w) => (w < 480 ? 380 : 760)
 
 function burstCount (t) {
   if (t < FIRST_POP) return 0
-  if (t < MIDNIGHT) return 1 + Math.floor(3 * range(t, FIRST_POP, MIDNIGHT))
-  return Math.min(MAX_BURSTS, 4 + Math.floor(20 * range(t, MIDNIGHT, 1)))
+  if (t < MIDNIGHT) return 2 + Math.floor(5 * range(t, FIRST_POP, MIDNIGHT))
+  return Math.min(MAX_BURSTS, 8 + Math.floor(16 * range(t, MIDNIGHT, 1)))
 }
 
 export function crackerBursts (t, frozen = false) {
@@ -29,11 +32,12 @@ export function crackerBursts (t, frozen = false) {
     out.push({
       x: seededAt(i, 92),
       // early ones sit low over the rooftops; midnight fills the sky above them
-      y: midnight ? 0.10 + seededAt(i, 93) * 0.62 : 0.62 + seededAt(i, 93) * 0.26,
+      y: midnight ? 0.10 + seededAt(i, 93) * 0.62 : 0.34 + seededAt(i, 93) * 0.46,
       age,
+      hue: FIREWORK_HUES[i % FIREWORK_HUES.length],
       scale: midnight
-        ? 0.60 + seededAt(i, 94) * 0.80
-        : 0.25 + seededAt(i, 94) * 0.30,
+        ? 0.75 + seededAt(i, 94) * 0.95
+        : 0.45 + seededAt(i, 94) * 0.40,
       deep: midnight && seededAt(i, 88) > 0.60
     })
   }
@@ -44,11 +48,12 @@ export function crackerBursts (t, frozen = false) {
 export function drawCrackers (ctx, env) {
   const { w, h, t, horizonY } = env
   ctx._layer?.('crackers')
+  if (env.finaleState?.burst) return       // the film has stopped, and these with it; skyBursts has the sky
   const bursts = crackerBursts(t, env.reduced)
   if (!bursts.length) return
 
   const budget = particleBudget(w)
-  const perBurst = Math.max(4, Math.floor(budget / Math.max(1, bursts.length)))
+  const perBurst = Math.max(12, Math.min(64, Math.floor(budget / bursts.length)))
   const skyH = horizonY
 
   for (let bi = 0; bi < bursts.length; bi++) {
@@ -56,27 +61,39 @@ export function drawCrackers (ctx, env) {
     const cx = b.x * w
     const cy = b.y * skyH
     // a cracker is bright for an instant, then gone -- a hard attack, fast decay
-    const life = Math.pow(1 - b.age, 2.4)
+    const life = Math.pow(1 - b.age, 1.7)
     if (life < 0.02) continue
-    const r = skyH * 0.09 * b.scale * (0.35 + 0.65 * b.age)
-    const alpha = clamp01(life * (b.deep ? 0.85 : 0.7))
+    const r = skyH * 0.165 * b.scale * (0.35 + 0.65 * b.age)
+    const alpha = clamp01(life * (b.deep ? 1 : 0.9))
 
     // Sparks, not spokes. Straight lines radiating from a centre read as a
     // spider or a snowflake -- the shape the eye finds in symmetry -- and
     // they were doing exactly that against the sky. A firework is a cloud of
     // separate embers at uneven angles and speeds, dimming as they fall.
     ctx.globalAlpha = alpha
-    ctx.fillStyle = b.deep ? 'rgb(255,206,128)' : 'rgb(255,238,206)'
-    const er = Math.max(0.7, w * (b.deep ? 0.0030 : 0.0019))
-    for (let k = 0; k < perBurst; k++) {
-      const a = (k / perBurst) * Math.PI * 2 + (seededAt(bi * 97 + k, 95) - 0.5) * 0.9
-      const rr = r * (0.48 + seededAt(bi * 97 + k, 96) * 0.70)
-      const sag = r * 0.30 * b.age * b.age            // gravity, late in the life
+    const er = Math.max(1.1, Math.min(w, h) * (b.deep ? 0.0036 : 0.0028)) * (1 - 0.35 * b.age)
+    const sag = r * 0.34 * b.age * b.age              // gravity, late in the life
+    // an outer shell in its own colour, a heart in the next one along, and
+    // a few white-hot sparks: three fills a burst, however many embers
+    const sparks = (from, to, near, far, style) => {
+      ctx.fillStyle = style
       ctx.beginPath()
-      ctx.arc(cx + Math.cos(a) * rr, cy + Math.sin(a) * rr + sag,
-        er * (1 - 0.35 * b.age), 0, Math.PI * 2)
+      for (let k = from; k < to; k++) {
+        const a = (k - from) / (to - from) * Math.PI * 2 + (seededAt(bi * 97 + k, 95) - 0.5) * 0.7
+        const rr = r * (near + seededAt(bi * 97 + k, 96) * (far - near))
+        const px = cx + Math.cos(a) * rr
+        const py = cy + Math.sin(a) * rr + sag * (rr / r)
+        ctx.moveTo(px + er, py)
+        ctx.arc(px, py, er, 0, Math.PI * 2)
+      }
       ctx.fill()
     }
+    const heart = FIREWORK_HUES[(bi + 3) % FIREWORK_HUES.length]
+    const n1 = Math.round(perBurst * 0.62)
+    const n2 = Math.round(perBurst * 0.90)
+    sparks(0, n1, 0.70, 1.15, `hsl(${b.hue},100%,64%)`)
+    sparks(n1, n2, 0.25, 0.60, `hsl(${heart},100%,74%)`)
+    sparks(n2, perBurst, 0.05, 1.0, 'rgb(255,250,236)')
   }
   ctx.globalAlpha = 1
   void h
@@ -87,22 +104,23 @@ export function drawCrackers (ctx, env) {
 export function drawCrackerGlow (ctx, env) {
   const { w, t, horizonY } = env
   ctx._layer?.('crackers-glow')
+  if (env.finaleState?.burst) return       // the film has stopped, and these with it; skyBursts has the sky
   const bursts = crackerBursts(t, env.reduced)
   if (!bursts.length) return
   const skyH = horizonY
   ctx.save()
   ctx.globalCompositeOperation = 'lighter'
   for (const b of bursts) {
-    const life = Math.pow(1 - b.age, 2.4)
+    const life = Math.pow(1 - b.age, 1.7)
     if (life < 0.02) continue
     const cx = b.x * w
     const cy = b.y * skyH
-    const r = skyH * 0.09 * b.scale * (0.35 + 0.65 * b.age)
-    const alpha = clamp01(life * (b.deep ? 0.85 : 0.7))
+    const r = skyH * 0.165 * b.scale * (0.35 + 0.65 * b.age)
+    const alpha = clamp01(life * (b.deep ? 1 : 0.9))
     const glowR = r * 3.2
     const g = ctx.createRadialGradient(cx, cy, 0, cx, cy, glowR)
-    g.addColorStop(0, `rgba(255,228,170,${0.26 * alpha})`)
-    g.addColorStop(1, 'rgba(255,210,140,0)')
+    g.addColorStop(0, `hsla(${b.hue},95%,68%,${0.30 * alpha})`)
+    g.addColorStop(1, `hsla(${b.hue},95%,60%,0)`)
     ctx.fillStyle = g
     ctx.fillRect(cx - glowR, cy - glowR, glowR * 2, glowR * 2)
   }

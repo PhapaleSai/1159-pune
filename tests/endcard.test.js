@@ -1,5 +1,6 @@
 import { test, expect } from 'vitest'
-import { drawEndCard, wrapText, balance, END_LINES, END_THANKS } from '../src/layers/endcard.js'
+import { THOUGHTS, JOKES } from '../src/thoughts.js'
+import { drawEndCard, endLayout, wrapText, balance, END_LINES, END_THANKS } from '../src/layers/endcard.js'
 import { fakeCtx } from './helpers/fakeCtx.js'
 
 const draw = (epilogue) => {
@@ -20,7 +21,7 @@ test('the lines arrive one after another, not all at once', () => {
 
 test('the wish, the thought, the thanks and the joke are all there at the end', () => {
   const said = draw(1).texts.join(' ')
-  for (const bit of [END_LINES[0], 'people you love', END_THANKS, 'P.S.']) expect(said).toContain(bit)
+  for (const bit of [END_LINES[0], 'people you love', END_THANKS, 'Joke of the day']) expect(said).toContain(bit)
 })
 
 test('long lines are broken to fit and lose no words', () => {
@@ -51,5 +52,14 @@ test('the end page is a colour, fully opaque, and not black', () => {
   for (const [r, g, b, a] of stops) {
     expect(a).toBe(1)
     expect(r + g + b).toBeGreaterThan(90)
+  }
+})
+
+test('the positive thought is the biggest thing on the last page, and everything fits above the button', () => {
+  for (const [w, h] of [[1366, 768], [420, 900], [360, 640], [1850, 960]]) for (const thought of THOUGHTS) {
+    const page = endLayout(fakeCtx(), { w, h, thought, joke: JOKES[0], name: 'Sai' })
+    const size = (kind) => page.rows.find(r => r.kind === kind).size
+    for (const k of ['wish', 'thanks', 'joke']) expect(size('thought')).toBeGreaterThan(size(k))
+    expect(page.bottom).toBeLessThan(h * 0.90)
   }
 })

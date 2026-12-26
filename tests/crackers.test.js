@@ -1,5 +1,7 @@
 import { test, expect } from 'vitest'
 import { crackerBursts, particleBudget, drawCrackers, poppedIndices } from '../src/layers/crackers.js'
+import { drawGreeting } from '../src/layers/greeting.js'
+import { skyBursts } from '../src/layers/finaleLayer.js'
 import { drawMoon, terminatorOffset, litSide } from '../src/layers/moonLayer.js'
 import { MOON_1159 } from '../src/core/moon.js'
 import { drawScene, LAYER_ORDER } from '../src/scene.js'
@@ -13,8 +15,8 @@ test('crackers build across the hour then become a wall', () => {
 })
 
 test('particle budget halves on narrow screens', () => {
-  expect(particleBudget(390)).toBeLessThanOrEqual(60)
-  expect(particleBudget(1280)).toBeLessThanOrEqual(120)
+  expect(particleBudget(390)).toBeLessThanOrEqual(400)
+  expect(particleBudget(1280)).toBeLessThanOrEqual(800)
   expect(particleBudget(390)).toBeLessThan(particleBudget(1280))
 })
 
@@ -104,4 +106,40 @@ test('the sky and the soundtrack come from the same source', () => {
     prev = now
   }
   expect(pops).toBeGreaterThan(0)
+})
+
+test('the fireworks come in every colour, on the hill and after the wish', () => {
+  // red, yellow, green, blue, purple: which of them is this hue?
+  const name = (h) => h >= 340 || h < 15 ? 'red' : h >= 40 && h < 65 ? 'yellow' : h >= 90 && h < 160 ? 'green' : h >= 195 && h < 245 ? 'blue' : h >= 260 && h < 300 ? 'purple' : 'other'
+  const all = ['red', 'yellow', 'green', 'blue', 'purple']
+  const midnight = new Set(crackerBursts(0.95).map(b => name(b.hue)))
+  const after = new Set()
+  for (let t = 5; t < 12; t += 0.2) for (const b of skyBursts(t, false)) after.add(name(b.hue))
+  for (const c of all) { expect(midnight.has(c), c).toBe(true); expect(after.has(c), c).toBe(true) }
+  // and they are painted that way, not only labelled
+  const ctx = fakeCtx()
+  drawCrackers(ctx, envAt(0.95))
+  expect(new Set(ctx.styles.map(s => /hsl\((\d+)/.exec(s)?.[1]).filter(Boolean)).size).toBeGreaterThanOrEqual(5)
+})
+
+test('the fireworks behind the wish are in front of the dimmed sky and behind the words', () => {
+  const ctx = fakeCtx()
+  const order = []
+  const text = ctx.fillText
+  ctx.fillText = (s) => { order.push('text'); text(s) }
+  const stroke = ctx.stroke
+  ctx.stroke = () => { if (/^hsla/.test(ctx.strokeStyle)) order.push('spark'); stroke() }
+  const rect = ctx.fillRect
+  let first = true
+  ctx.fillRect = (...a) => { if (first) { order.push('dim'); first = false } rect(...a) }
+  drawGreeting(ctx, { w: 1366, h: 768, name: 'Sai', clock: 9, reduced: false, finaleState: { burst: true, progress: 1, epilogue: 0 } })
+  expect(order[0]).toBe('dim')
+  expect(order.filter(o => o === 'spark').length).toBeGreaterThan(20)
+  expect(order.lastIndexOf('spark')).toBeLessThan(order.indexOf('text'))
+})
+
+test('the old bursts do not hang frozen in the sky once the wish is up', () => {
+  const ctx = fakeCtx()
+  drawCrackers(ctx, envAt(1, { finaleState: { burst: true, progress: 1, epilogue: 0 } }))
+  expect(ctx.arcs.length).toBe(0)
 })

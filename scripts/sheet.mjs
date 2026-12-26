@@ -44,7 +44,9 @@ async function worker () {
     await page.waitForTimeout(end ? 900 : 350)
     if (end) {
       await page.mouse.click(W / 2, H / 2)
-      await page.waitForTimeout(Number(m.slice(4)) * 1000)
+      const secs = Number(m.slice(4))
+      if (secs > 4) await page.evaluate(v => window.__skip(v), secs - 1.2)   // do not sit through it
+      await page.waitForTimeout(Math.min(secs, 4) === secs ? secs * 1000 : 1200)
     }
     const lum = await page.evaluate(() => {
       const c = document.createElement('canvas'); c.width = 64; c.height = 36

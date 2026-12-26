@@ -2,6 +2,7 @@
  * The top of Taljai, and the three of them on it, with all of Pune below.
  * Also the evening fog that drifts between them and the city.
  */
+import { bubble } from './words.js'
 import { range, clamp01 } from '../core/ease.js'
 import { seededAt } from '../core/rand.js'
 import { drawPersonBack, CAST } from './people.js'
@@ -62,8 +63,8 @@ export function drawHilltop (ctx, env) {
   const fin = env.finaleState
   const drift = fin && env.finale > 0 ? fin.ember.drift : 0
   // The spark is touched, or it has just struck twelve: arms in the air.
-  const cheer = fin?.burst ? clamp01(fin.progress * 4) : Math.min(clamp01((env.s - 0.915) / 0.006), clamp01((0.940 - env.s) / 0.006))
-  const reach = clamp01((drift - 0.55) / 0.4) * (1 - cheer)
+  const cheer = fin?.burst ? clamp01(fin.progress * 4) * (1 - clamp01((env.coda?.q || 0) * 7)) : Math.min(clamp01((env.s - 0.915) / 0.006), clamp01((0.940 - env.s) / 0.006))
+  const reach = env.coda ? 0 : clamp01((drift - 0.55) / 0.4) * (1 - cheer)
 
   // A glow off the city behind them, so three dark figures have something
   // bright to be dark against.
@@ -83,6 +84,12 @@ export function drawHilltop (ctx, env) {
   drawPersonBack(ctx, { ...common, ...L.asha, h: H * 0.95, look: CAST.asha, seated: true, raise: cheer, clock: ck + 2.4 })
   drawPersonBack(ctx, { ...common, ...L.veer, h: H * 0.98, look: CAST.veer, seated: true, raise: cheer, clock: ck + 5.1 })
   drawPersonBack(ctx, { ...common, ...L.boy, h: H, look: CAST.boy, raise: cheer, reach, clock: ck })
+  if (env.coda) {                        // five past twelve
+    const q = env.coda.q
+    const say = (a, b, p, up, line) => { const on = Math.min(clamp01((q - a) / 0.05), clamp01((b - q) / 0.05)); if (on > 0) bubble(ctx, env.w, env.h, p.x, p.y - H * up, H, line, on) }
+    say(0.10, 0.48, L.boy, 0.56, 'Arre, 12:05 ho gaye! 😳')
+    say(0.52, 0.92, L.veer, 0.50, 'Chalo, ek Pune round maarte hain! 🛵')
+  }
 
   // --- the brow, in front of their feet ---
   const ground = ctx.createLinearGradient(0, brow, 0, h)

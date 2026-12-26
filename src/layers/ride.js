@@ -1,11 +1,13 @@
 /**
- * The ride out to Taljai: half past eight on the 31st, three of them on two
- * scooters. He is on the back of the round electric one with his arm in the
- * air; she is alongside on the step-through. Shapes only: no badges.
+ * The ride out to Taljai: the evening of the 31st, all three of them on the
+ * one round electric scooter. Veer drives, he is squashed in the middle with
+ * an arm in the air, Asha is on the back. Shapes only: no badges.
  *
  * They ride left to right, so EVERYTHING else goes right to left, nearer
  * things faster. That is the whole illusion.
  */
+import { drawFcRoad } from './fcroad.js'
+import { bubble } from './words.js'
 import { seededAt } from '../core/rand.js'
 import { drawPerson, CAST } from './people.js'
 
@@ -34,36 +36,34 @@ export function rideLayout (w, h) {
     H,
     horizon: h * 0.52,
     roadTop: h * 0.62,
-    far: { x: w * (tall ? 0.29 : 0.30), ground: h * (tall ? 0.745 : 0.79), H: H * 0.80 },
-    near: { x: w * (tall ? 0.58 : 0.61), ground: h * (tall ? 0.865 : 0.945), H }
+    near: { x: w * (tall ? 0.56 : 0.57), ground: h * (tall ? 0.845 : 0.915), H }
   }
 }
 
 export const HIP_ABOVE_GROUND = 0.49
 
-export function drawRide (ctx, env) {
-  ctx._layer?.('ride')
-  const { w, h } = env
-  const ride = env.ride || 0
-  const ck = env.reduced ? 0 : (env.clock || 0)
-  const L = rideLayout(w, h)
-  const { horizon, roadTop } = L
-  const u = Math.min(w, h)
+/** Theirs. Longer in the saddle than any showroom would sell you. */
+export const CHETAK = { round: true, body: [112, 196, 188], trim: [248, 242, 226] }
+const STRETCH = 0.19
 
-  // --- the last of the light ---
-  const sky = ctx.createLinearGradient(0, 0, 0, horizon)
-  sky.addColorStop(0, 'rgb(30,34,82)')
-  sky.addColorStop(0.6, 'rgb(94,66,122)')
-  sky.addColorStop(1, 'rgb(236,136,104)')
-  ctx.fillStyle = sky
-  ctx.fillRect(0, 0, w, horizon + 1)
-  for (let i = 0; i < 40; i++) {
-    ctx.fillStyle = `rgba(255,255,255,${0.35 + 0.3 * Math.sin(ck * 1.4 + i)})`
-    ctx.fillRect(seededAt(i, 21) * w, seededAt(i, 22) * horizon * 0.55, u * 0.003, u * 0.003)
-  }
-  ctx.fillStyle = 'rgb(250,240,214)'
-  ctx.beginPath(); ctx.arc(w * 0.17, h * 0.21, u * 0.038, 0, Math.PI * 2); ctx.fill()
+/** Who says what on the road: [from, to, who, line], each leg on its own 0..1. */
+const TALK = {
+  out: [[0.34, 0.62, 'asha', 'Bhai thoda aage khisak! 😩'], [0.65, 0.93, 'veer', 'Aage toh handle hai! 😂']],
+  up: [[0.36, 0.63, 'boy', 'Itna khaya, scooter ro raha hai 😂'], [0.66, 0.93, 'veer', 'Battery bhi 2% hai bhai! 😱']],
+  home: [
+    [0.06, 0.22, 'veer', 'Kal se gym, pakka! 💪'], [0.24, 0.41, 'asha', 'Pichhle saal bhi yahi bola tha 😂'],
+    [0.43, 0.59, 'boy', 'Main 2028 se shuru karunga 😴'], [0.62, 0.76, 'asha', 'Thand lag rahi hai yaar 🥶'], [0.78, 0.95, 'veer', 'Chalo, Diamond Cafe ki chai! ☕']
+  ]
+}
+const SEAT = { veer: 0, boy: -0.210, asha: -0.415 }
 
+export function rideTalk (leg, q) {
+  return TALK[leg].filter(([a, b]) => q > a && q < b)
+    .map(([a, b, who, line], i) => ({ who, line, a: Math.min(1, (q - a) / 0.03, (b - q) / 0.03), reply: i > 0 || a > TALK[leg][0][0] }))
+}
+
+/** Out through the edge of town, with the hill coming up ahead. */
+function backdrop (ctx, { w, h, ck, ride, horizon, roadTop, u }) {
   // --- Taljai, getting bigger ---
   const ha = hillAhead(ride)
   const hx = w * (0.86 - 0.10 * ha)
@@ -119,6 +119,36 @@ export function drawRide (ctx, env) {
       ctx.beginPath(); ctx.arc(x + dx * r, roadTop - h * 0.10 + dy * r, r * k, 0, Math.PI * 2); ctx.fill()
     }
   }
+}
+
+export function drawRide (ctx, env) {
+  ctx._layer?.('ride')
+  const { w, h } = env
+  const ride = env.ride || 0
+  const ck = env.reduced ? 0 : (env.clock || 0)
+  const L = rideLayout(w, h)
+  const { horizon, roadTop } = L
+  const u = Math.min(w, h)
+
+  // --- the last of the light ---
+  const sky = ctx.createLinearGradient(0, 0, 0, horizon)
+  sky.addColorStop(0, 'rgb(30,34,82)')
+  sky.addColorStop(0.6, 'rgb(94,66,122)')
+  sky.addColorStop(1, 'rgb(236,136,104)')
+  ctx.fillStyle = sky
+  ctx.fillRect(0, 0, w, horizon + 1)
+  for (let i = 0; i < 40; i++) {
+    ctx.fillStyle = `rgba(255,255,255,${0.35 + 0.3 * Math.sin(ck * 1.4 + i)})`
+    ctx.fillRect(seededAt(i, 21) * w, seededAt(i, 22) * horizon * 0.55, u * 0.003, u * 0.003)
+  }
+  ctx.fillStyle = 'rgb(250,240,214)'
+  ctx.beginPath(); ctx.arc(w * 0.17, h * 0.21, u * 0.038, 0, Math.PI * 2); ctx.fill()
+
+  if (env.leg === 'home') {
+    ctx.fillStyle = 'rgb(62,50,88)'
+    ctx.fillRect(0, horizon, w, roadTop - horizon + 1)
+    drawFcRoad(ctx, { w, h, ck, went: (env.coda?.q || 0) * 18, roadTop, u })
+  } else backdrop(ctx, { w, h, ck, ride, horizon, roadTop, u })
 
   // --- the road ---
   const road = ctx.createLinearGradient(0, roadTop, 0, h)
@@ -128,7 +158,7 @@ export function drawRide (ctx, env) {
   ctx.fillRect(0, roadTop, w, h - roadTop)
   ctx.fillStyle = 'rgba(246,232,196,0.75)'
   ctx.fillRect(0, roadTop + h * 0.006, w, h * 0.004)
-  const lineY = (L.far.ground + L.near.ground) / 2 - h * 0.015
+  const lineY = roadTop + (L.near.ground - roadTop) * 0.45
   for (let i = 0; i < 8; i++) {
     ctx.fillRect(beltX(i, 8, w * 0.24, ck * w * 0.75), lineY, w * 0.12, h * 0.008)
   }
@@ -160,22 +190,25 @@ export function drawRide (ctx, env) {
 
   // --- them ---
   const light = [0.92, 0.82, 0.86].map((v, i) => v + Math.max(0, overhead) * [0.16, 0.12, 0.02][i])
-  machine(ctx, { ...L.far, ck: ck + 1.7, light, round: false, body: [214, 76, 70], trim: [246, 236, 224], riders: ['asha'] })
-  machine(ctx, { ...L.near, ck, light, round: true, body: [112, 196, 188], trim: [248, 242, 226], riders: ['veer', 'boy'] })
+  const leg = env.leg || (ride < 0.4 ? 'out' : 'up')
+  const [talk] = rideTalk(leg, leg === 'home' ? ride / 0.1 : leg === 'out' ? ride / 0.35 : (ride - 0.45) / 0.55)
+  machine(ctx, { ...L.near, ...CHETAK, ck, light, riders: ['veer', 'boy', 'asha'], laugh: !!talk?.reply, speaker: talk?.who })
+  if (talk) bubble(ctx, w, h, L.near.x + SEAT[talk.who] * L.near.H + L.near.H * 0.04, L.near.ground - L.near.H * 1.12, L.near.H * 1.1, talk.line, talk.a)
 }
 
 /** One scooter and whoever is on it. Offsets are in units of H, from the hip. */
-export function machine (ctx, { x, ground, H, ck, light, round, body, trim, riders, parked = false }) {
+export function machine (ctx, { x, ground, H, ck, light, round, body, trim, riders, parked = false, laugh = false, speaker }) {
   const col = (c, k = 1) => `rgb(${c.map((v, i) => Math.round(Math.min(255, v * light[i] * k))).join(',')})`
   const bob = parked ? 0 : Math.sin(ck * 9) * H * 0.004
   const hip = ground - H * HIP_ABOVE_GROUND + bob
-  const X = (a) => x + a * H
+  // everything behind the driver moves back to make room for two more
+  const X = (a) => x + (a < -0.05 ? a - STRETCH : a) * H
   const Y = (b) => hip + b * H
   const R = 0.115
   const wheelY = ground - R * H
 
   ctx.fillStyle = 'rgba(16,10,30,0.42)'
-  ctx.beginPath(); ctx.ellipse(X(0.12), ground, H * 0.62, H * 0.035, 0, 0, Math.PI * 2); ctx.fill()
+  ctx.beginPath(); ctx.ellipse(X(0.03), ground, H * 0.68, H * 0.035, 0, 0, Math.PI * 2); ctx.fill()
 
   // the beam, thrown ahead down the road
   if (!parked) {
@@ -243,8 +276,9 @@ export function machine (ctx, { x, ground, H, ck, light, round, body, trim, ride
   ctx.fillStyle = 'rgb(255,84,70)'
   ctx.beginPath(); ctx.arc(X(-0.42), Y(0.13), H * 0.020, 0, Math.PI * 2); ctx.fill()
 
-  const at = (id, dx, pose, extra) => drawPerson(ctx, { x: X(dx), y: Y(0), h: H, look: CAST[id], light, clock: ck, helmet: true, smile: 1, pose, ...extra })
-  if (riders[1]) at(riders[1], -0.215, 'pillion', { wave: 0.5 + 0.5 * Math.sin(ck * 0.9) })
+  const at = (id, dx, pose, extra) => drawPerson(ctx, { x: x + dx * H, y: Y(0), h: H, look: CAST[id], light, clock: ck, helmet: true, smile: 1, pose, joy: laugh && id !== speaker ? 1 : 0, gape: id === speaker ? 0.3 + 0.3 * Math.sin(ck * 11) : 0, ...extra })
+  if (riders[2]) at(riders[2], -0.415, 'pillion')
+  if (riders[1]) at(riders[1], -0.210, 'pillion', { wave: 0.5 + 0.5 * Math.sin(ck * 0.9) })
   if (riders[0]) at(riders[0], 0, 'ride')
 
   ctx.strokeStyle = 'rgb(48,46,58)'

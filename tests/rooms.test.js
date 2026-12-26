@@ -58,9 +58,9 @@ test('the caption runs from ten to eight', () => {
 
 test('he is asked out before they go, and nothing is drawn at NaN', () => {
   const ctx = fakeCtx()
-  drawWorkday(ctx, { ...makeEnv(0.3849, 1850, 960), clock: 2 })
+  drawWorkday(ctx, { ...makeEnv(0.412, 1850, 960), clock: 2 })
   expect(ctx.texts).toContain('Taljai chalein? 🛵')
-  for (const s of [0.05, 0.22, 0.26, 0.30, 0.34, 0.37, 0.384, 0.40, 0.43]) {
+  for (const s of [0.05, 0.22, 0.26, 0.30, 0.34, 0.37, 0.395, 0.412, 0.43]) {
     for (const [w, h] of SIZES) {
       const c = fakeCtx()
       const env = { ...makeEnv(s, w, h), clock: 3.3 }

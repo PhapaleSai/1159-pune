@@ -7,6 +7,8 @@
  */
 import { seededAt } from '../core/rand.js'
 import { drawPerson, drawSleeper, CAST } from './people.js'
+import { drawStandupInto } from './standup.js'
+import { bubble, mood } from './words.js'
 import { nightAt } from '../timeline.js'
 import { drawFeatureInto, flashAt } from './feature.js'
 
@@ -14,6 +16,7 @@ export const TICKET_TEXT = 'AVENGERS: DOOMSDAY'
 export const TICKET_DATE = '30 DEC  9:40 PM'
 
 const clamp01 = (x) => Math.max(0, Math.min(1, x))
+const between = (q, a, b, e = 0.025) => Math.min(clamp01((q - a) / e), clamp01((b - q) / e))
 
 export function bedroomLayout (w, h) {
   const tall = h > w
@@ -54,9 +57,9 @@ export function drawBedroom (ctx, env) {
   const L = bedroomLayout(w, h)
   const { H, floor, bed, table, tv, win } = L
   const day = !!env.morning
-  const night = nightAt(env.s ?? 0.18)
+  const night = env.night || nightAt(env.s ?? 0.18)
   const off = !day && night.off
-  const flash = day || off || env.reduced ? 0 : flashAt(ck)
+  const flash = day || off || env.reduced || env.comedy ? 0 : flashAt(ck)
   const light = day ? [1.02, 0.99, 0.93] : [0.54, 0.62, 0.80].map(v => v + flash * 0.16)
   // skin under a blue light alone goes grey; the bedside lamp is on him too
   const onHim = day ? light : light.map((v, i) => v + [0.34, 0.16, 0.0][i])
@@ -142,7 +145,8 @@ export function drawBedroom (ctx, env) {
     ctx.fillStyle = g
     ctx.fillRect(tv.x, tv.y, tv.w, tv.h)
   } else {
-    drawFeatureInto(ctx, tv, { clock: env.clock, reduced: env.reduced })
+    if (env.comedy) drawStandupInto(ctx, tv, { clock: env.clock, reduced: env.reduced })
+    else drawFeatureInto(ctx, tv, { clock: env.clock, reduced: env.reduced })
   }
 
   // --- the bed ---
@@ -168,14 +172,30 @@ export function drawBedroom (ctx, env) {
     const q = clamp01((env.morningQ || 0) * 5.6)
     const stretch = Math.min(1, clamp01((q - 0.28) / 0.16), clamp01((0.86 - q) / 0.16))
     drawPerson(ctx, { x: bed.x + H * 0.50, y: bed.y - H * 0.035, h: H, pose: 'sit', look: CAST.boy, light, clock: ck, stretch, asleep: q < 0.24 || stretch > 0.6, smile: 0.6 })
+  } else if (env.musing) {
+    // on the edge of the bed, thanking whoever is on duty up there
+    const q = env.musing
+    const me = { x: bed.x + H * 0.50, y: bed.y - H * 0.035 }
+    const pray = between(q, 0.05, 0.38, 0.04)
+    drawPerson(ctx, { ...me, h: H, pose: 'sit', look: CAST.boy, light: onHim, clock: ck, pray, asleep: pray > 0.5, smile: 1, joy: q > 0.70 ? 1 : 0 })
+    for (const [a, b, line] of [
+      [0.06, 0.36, 'Thanks Bhagwan! 🙏 Aaj toh bach gaya 😅'],
+      [0.40, 0.62, 'Abhi toh neend nahi aa rahi hai... 🥱'],
+      [0.66, 0.93, 'Standup comedy dekh leta hoon! 😂']
+    ]) if (between(q, a, b) > 0) bubble(ctx, w, h, me.x + H * 0.05, me.y - H * 0.60, H, line, between(q, a, b))
+  } else if (env.dozing) {
+    drawDozing(ctx, env, { w, h, ck, H, bed, onHim, lit })
   } else if (!night.asleep) {
     // propped up on the pillow with a bowl of popcorn, not blinking
     ctx.fillStyle = lit([250, 246, 240])
     ctx.beginPath(); ctx.ellipse(bed.x + H * 0.085, bed.y - H * 0.16, H * 0.055, H * 0.15, -0.12, 0, Math.PI * 2); ctx.fill()
-    const me = { x: bed.x + H * 0.24, y: bed.y - H * 0.045 }
-    const wow = off ? 0 : Math.max(0, Math.sin(ck * 0.9 + 0.6) - 0.55) * 1.6
-    const eat = off || night.yawn > 0 ? 0 : Math.max(0, Math.sin(ck * 1.5)) * (wow > 0 ? 0 : 1)
-    drawPerson(ctx, { ...me, h: H, pose: 'lounge', look: CAST.boy, light: onHim, clock: ck, snack: true, sip: eat, stretch: night.yawn, asleep: night.yawn > 0.4 || off, gape: Math.max(wow, night.yawn), smile: 0.7 })
+    // laughing in waves, and the whole of him shakes with it
+    const haha = env.comedy && !off && !night.yawn ? clamp01((Math.sin(ck * 1.5) + 0.35) * 4) : 0
+    const me = { x: bed.x + H * 0.24, y: bed.y - H * (0.045 + 0.007 * haha * Math.abs(Math.sin(ck * 13))) }
+    const wow = off || env.comedy ? 0 : Math.max(0, Math.sin(ck * 0.9 + 0.6) - 0.55) * 1.6
+    const eat = off || night.yawn > 0 ? 0 : Math.max(0, Math.sin(ck * 1.5)) * (wow > 0 || env.comedy ? 0 : 1)
+    drawPerson(ctx, { ...me, h: H, pose: 'lounge', look: CAST.boy, light: onHim, clock: ck, snack: true, sip: eat, stretch: night.yawn, asleep: night.yawn > 0.4 || off, gape: Math.max(wow, night.yawn), smile: 0.7, joy: haha })
+    if (haha > 0.05) bubble(ctx, w, h, me.x + H * 0.10, me.y - H * 0.56, H, 'Hahaha! 😂', haha)
     // the blanket over his legs, the bowl on top of it
     ctx.fillStyle = lit([92, 112, 168])
     ctx.beginPath()
@@ -222,10 +242,72 @@ export function drawBedroom (ctx, env) {
     ctx.closePath(); ctx.fill()
     glow(win.x + win.w / 2, win.y + win.h / 2, H * 1.1, '255,214,150', 0.10)
   } else {
-    if (!off) glow(tv.x + tv.w / 2, tv.y + tv.h / 2, Math.max(tv.w * 1.35, H), '120,200,130', 0.20 + flash * 0.20)
+    if (!off) glow(tv.x + tv.w / 2, tv.y + tv.h / 2, Math.max(tv.w * 1.35, H), env.comedy ? '255,176,120' : '120,200,130', 0.20 + flash * 0.20)
     glow(table.x + table.w * 0.80, table.y - H * 0.18, H * 0.75, '255,176,92', 0.34)
   }
   ctx.restore()
+}
+
+/**
+ * How he actually goes to sleep: nods, insists he is awake, and goes over like
+ * a tree, popcorn and all. The bowl ends up on his head and stays there.
+ */
+function drawDozing (ctx, env, { w, h, ck, H, bed, onHim, lit }) {
+  const q = env.dozing
+  const FALL = 0.42
+  const bowlAt = (x, y, turn) => {
+    ctx.save()
+    ctx.translate(x, y); ctx.rotate(turn)
+    ctx.fillStyle = lit([222, 78, 70], 1.1)
+    ctx.beginPath(); ctx.moveTo(-H * 0.080, -H * 0.045); ctx.lineTo(H * 0.080, -H * 0.045)
+    ctx.quadraticCurveTo(H * 0.066, H * 0.030, 0, H * 0.030); ctx.quadraticCurveTo(-H * 0.066, H * 0.030, -H * 0.080, -H * 0.045)
+    ctx.closePath(); ctx.fill()
+    ctx.fillStyle = lit([255, 236, 214], 1.1)
+    ctx.fillRect(-H * 0.080, -H * 0.050, H * 0.160, H * 0.012)
+    ctx.restore()
+  }
+  if (q < FALL + 0.05) {
+    const awake = between(q, 0.20, 0.37, 0.012)
+    const nod = Math.abs(Math.sin(q * 45)) * 0.20 * clamp01(q / 0.05) * (1 - awake)
+    const over = clamp01((q - FALL + 0.02) / 0.07)
+    const me = { x: bed.x + H * 0.24, y: bed.y - H * 0.045 }
+    ctx.save()
+    ctx.translate(me.x, me.y); ctx.rotate(nod - over * over * 1.1); ctx.translate(-me.x, -me.y)
+    drawPerson(ctx, { ...me, h: H, pose: 'lounge', look: CAST.boy, light: onHim, clock: ck, snack: true, asleep: awake < 0.5, gape: awake < 0.5 ? 0.4 : 0.8, smile: 0.2 })
+    ctx.restore()
+    ctx.fillStyle = lit([92, 112, 168])
+    ctx.beginPath()
+    ctx.moveTo(me.x + H * 0.06, bed.y + H * 0.06)
+    ctx.quadraticCurveTo(me.x + H * 0.08, bed.y - H * 0.13, me.x + H * 0.22, bed.y - H * 0.205)
+    ctx.quadraticCurveTo(me.x + H * 0.34, bed.y - H * 0.13, me.x + H * 0.54, bed.y - H * 0.105)
+    ctx.quadraticCurveTo(me.x + H * 0.70, bed.y - H * 0.08, me.x + H * 0.76, bed.y + H * 0.06)
+    ctx.closePath(); ctx.fill()
+    if (!over) bowlAt(me.x + H * 0.175, bed.y - H * 0.185, 0)
+    if (awake > 0) bubble(ctx, w, h, me.x + H * 0.10, me.y - H * 0.56, H, 'Main jaag raha hoon! 😳', awake)
+  } else {
+    // the snore lifts the blanket, and the bubble at his nose with it
+    const breath = 0.5 + 0.5 * Math.sin(ck * 2.2)
+    drawSleeper(ctx, { x: bed.x + H * 0.16, y: bed.y - H * 0.028, h: H, look: CAST.boy, light: onHim, clock: ck * 1.7, blanket: [66, 98, 178] })
+    bowlAt(bed.x + H * 0.075, bed.y - H * (0.105 + 0.006 * breath), -1.35)
+    ctx.fillStyle = 'rgba(190,226,255,0.55)'
+    ctx.strokeStyle = 'rgba(240,250,255,0.9)'
+    ctx.lineWidth = Math.max(1, H * 0.004)
+    const br = H * (0.010 + 0.030 * breath)
+    ctx.beginPath(); ctx.arc(bed.x + H * 0.185, bed.y - H * 0.150 - br, br, 0, Math.PI * 2); ctx.fill(); ctx.stroke()
+    const talk = between(q, 0.72, 0.98)
+    const snore = between(q, FALL + 0.08, 0.70)
+    if (snore > 0) bubble(ctx, w, h, bed.x + H * 0.30, bed.y - H * 0.30, H, 'Khrrrr... khrrrr... 😴', snore)
+    if (talk > 0) bubble(ctx, w, h, bed.x + H * 0.30, bed.y - H * 0.30, H, 'Mummy... ek aur Cornetto... 🍦😴', talk)
+    if (!talk && !snore) mood(ctx, bed.x + H * 0.34, bed.y - H * 0.30, H * 0.12, '💤', 1, ck * 0.5)
+  }
+  // popcorn: up when he lands, then wherever it likes
+  const u = clamp01((q - FALL - 0.02) / 0.10)
+  if (u > 0) for (let i = 0; i < 22; i++) {
+    const x = bed.x + H * (0.30 + seededAt(i, 481) * 0.60 * u)
+    const y = bed.y - H * (0.12 + Math.sin(u * Math.PI) * (0.12 + 0.30 * seededAt(i, 482)))
+    ctx.fillStyle = lit([255, 246, 214], 1.15)
+    ctx.beginPath(); ctx.arc(x, y + H * 0.02 * seededAt(i, 483), H * 0.013, 0, Math.PI * 2); ctx.fill()
+  }
 }
 
 function drawTable (ctx, L, lit) {

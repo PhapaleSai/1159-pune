@@ -6,7 +6,7 @@
  */
 import { seededAt } from '../core/rand.js'
 import { drawPerson, coldCoffee, CAST } from './people.js'
-import { machine } from './ride.js'
+import { machine, CHETAK } from './ride.js'
 import { bubble } from './words.js'
 
 const clamp01 = (x) => Math.max(0, Math.min(1, x))
@@ -253,11 +253,10 @@ export function drawCafe (ctx, env) {
   ctx.beginPath(); ctx.moveTo(sx, floor); ctx.lineTo(sx + sw, floor); ctx.lineTo(sx + sw + H * 0.35, floor + H * 0.4); ctx.lineTo(sx - H * 0.35, floor + H * 0.4); ctx.closePath(); ctx.fill()
   ctx.restore()
 
-  // --- both scooters, resting ---
+  // --- the scooter, resting ---
   const light = [1.0, 0.92, 0.86]
   if (!tall) {
-    machine(ctx, { x: w * 0.045, ground: floor + H * 0.05, H: H * 0.92, ck: 0.8, light, round: true, body: [112, 196, 188], trim: [248, 242, 226], riders: [], parked: true })
-    machine(ctx, { x: w * 0.93, ground: floor + H * 0.05, H: H * 0.88, ck: 0.3, light, round: false, body: [214, 76, 70], trim: [246, 236, 224], riders: [], parked: true })
+    machine(ctx, { ...CHETAK, x: w * 0.93, ground: floor + H * 0.05, H: H * 0.90, ck: 0.8, light, riders: [], parked: true })
   }
 
   // --- the three of them ---

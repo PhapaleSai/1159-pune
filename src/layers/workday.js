@@ -52,6 +52,7 @@ export function deskLayout (w, h) {
 
 export function drawWorkday (ctx, env) {
   if (!env.workday) return
+  if (env.door) return              // everybody is at the front door
   ctx._layer?.('workday')
   const { w, h } = env
   const ck = env.reduced ? 0 : (env.clock || 0)
@@ -206,8 +207,9 @@ export function drawWorkday (ctx, env) {
   }
 
   // --- him ---
-  const up = clamp01((shut - 0.62) / 0.2)
-  const standing = up > 0.5
+  // he sees who it is, and is out of the chair before they have crossed the room
+  const joy = joyAt(shut) * (1 - clamp01(leave * 5))
+  const standing = shut > 0.43
   if (!standing) chair(ctx, hip, H, floor, wallAt)
   const sip = bump(hour, 11.4, 0.55) + bump(hour, 16.2, 0.55)
   if (!standing) {
@@ -215,16 +217,19 @@ export function drawWorkday (ctx, env) {
     drawPerson(ctx, {
       ...hip, h: H, pose: 'type', look: CAST.boy, light: lampLight, clock: ck,
       slump: clamp01((work - 0.35) / 0.65) * (1 - shut * 2 > 0 ? 1 - shut * 2 : 0), rest: shut > 0.05 || work < 0.03,
-      sip: Math.min(1, sip), smile: shut > 0.35 ? 1 : 0.15
+      sip: Math.min(1, sip), smile: shut > 0.30 ? 1 : 0.15, joy
     })
   }
   drawDesk(ctx, { L, wallAt, hour, work, shut, night, ck, sip })
   if (standing) {
     chair(ctx, { x: hip.x - H * 0.10, y: hip.y }, H, floor, wallAt)
     const x = hip.x + H * 0.02 + going
+    // two proper jumps with both arms up, then he only bounces on his toes
+    const jump = clamp01((shut - 0.43) / 0.05) * (1 - clamp01((shut - 0.70) / 0.06))
+    const hop = H * (0.075 * jump * Math.abs(Math.sin((shut - 0.43) / 0.135 * Math.PI)) + 0.010 * joy * (1 - jump) * Math.abs(Math.sin(ck * 5)))
     shadow(ctx, x, floor, H)
     drawPerson(ctx, {
-      x, y: floor - H * 0.462, h: H, pose: pace ? 'walk' : 'stand', phase: leave * 4.2, look: CAST.boy, light: lampLight, clock: ck, smile: 1
+      x, y: floor - H * 0.462 - hop, h: H, pose: pace ? 'walk' : 'stand', phase: leave * 4.2, look: CAST.boy, light: lampLight, clock: ck, smile: 1, joy, hooray: jump, wave: joy * (1 - jump) * 0.9
     })
   }
 
@@ -244,8 +249,15 @@ export function drawWorkday (ctx, env) {
   }
 
   // --- what they said ---
+  const hey = clamp01((shut - 0.38) / 0.05) * (1 - clamp01((shut - 0.70) / 0.05))
+  if (hey > 0) bubble(ctx, w, h, hip.x + H * 0.06, floor - H * 1.12, H, 'Arre, tum log! 🤩', hey)
   const say = clamp01((shut - 0.76) / 0.12) * (1 - clamp01(leave * 6))
   if (say > 0) bubble(ctx, w, h, spots[0], friendY - H * 0.56, H, 'Taljai chalein? 🛵', say)
+}
+
+/** How happy he is to see them, 0..1: nothing until they are in the room. */
+export function joyAt (shut) {
+  return clamp01((shut - 0.34) / 0.05)
 }
 
 /** 1 around `at`, easing to 0 at `half` hours either side. */

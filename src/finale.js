@@ -1,6 +1,7 @@
 // The ending. One ember drifts off the rooftops, crosses the yard, and comes to
 // rest against the glass, close enough to touch. Nothing happens until you do.
 // Then it bursts, and the message is written in its sparks.
+import { codaAt, CODA_S } from './coda.js'
 import { range, clamp01, lerp } from './core/ease.js'
 
 export const ASSEMBLE_S = 2.6      // how long the sparks take to find their places
@@ -54,8 +55,14 @@ export function createFinale () {
     get epilogue () {
       if (!burst) return 0
       const held = now - burstAt - ASSEMBLE_S
-      return clamp01((held - HOLD_S) / FADE_S)
+      return clamp01((held - HOLD_S - CODA_S) / FADE_S)
     },
+
+    /** The greeting leaving, 0..1, over its last second. */
+    get farewell () { return burst ? clamp01(now - burstAt - ASSEMBLE_S - HOLD_S + 1.1) : 0 },
+
+    /** The way home, once the greeting has been read. See coda.js. */
+    get coda () { return burst ? codaAt(now - burstAt - ASSEMBLE_S - HOLD_S) : null },
 
     update (finale, timeSeconds) {
       f = finale

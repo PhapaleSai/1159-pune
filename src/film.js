@@ -37,14 +37,18 @@ export const SHOTS = [
   { at: 0.250, until: 0.285, trans: 'cut', scale: 1.00, x: 0.50, y: 0.50, to: 1.04, tx: 0.50, ty: 0.50, secs: 7, endsScene: false }, // ten: the laptop opens
   { at: 0.285, until: 0.320, trans: 'cut', scale: 1.42, x: 0.46, y: 0.62, to: 1.34, tx: 0.47, ty: 0.61, secs: 7, endsScene: false }, // close on him; the afternoon goes
   { at: 0.320, until: 0.350, trans: 'cut', scale: 1.06, x: 0.50, y: 0.52, to: 1.00, tx: 0.50, ty: 0.50, secs: 6, endsScene: false }, // sunset, and dark
-  { at: 0.350, until: 0.385, trans: 'cut', scale: 1.00, x: 0.50, y: 0.50, to: 1.05, tx: 0.53, ty: 0.52, secs: 7, endsScene: true }, // eight: it shuts, they arrive: TAP 2
-  { at: 0.385, until: 0.4405, trans: 'cut', scale: 1.05, x: 0.53, y: 0.52, to: 1.00, tx: 0.52, ty: 0.50, secs: 5, endsScene: false }, // and out they go
+  { at: 0.350, until: 0.3705, trans: 'cut', scale: 1.12, x: 0.50, y: 0.55, to: 1.06, tx: 0.50, ty: 0.54, secs: 5, endsScene: false }, // eight: it shuts, and the bell goes
+  { at: 0.3705, until: 0.392, trans: 'cut', scale: 1.00, x: 0.50, y: 0.50, to: 1.06, tx: 0.53, ty: 0.52, secs: 9, endsScene: false }, // Mom gets the door
+  { at: 0.392, until: 0.414, trans: 'cut', scale: 1.00, x: 0.50, y: 0.50, to: 1.05, tx: 0.53, ty: 0.52, secs: 7, endsScene: true }, // and they come over to him: TAP 2
+  { at: 0.414, until: 0.4405, trans: 'cut', scale: 1.05, x: 0.53, y: 0.52, to: 1.00, tx: 0.52, ty: 0.50, secs: 5, endsScene: false }, // and out they go
 
-  // --- the road, and one stop on it ---
-  { at: 0.4405, until: 0.485, trans: 'dip', scale: 1.00, x: 0.50, y: 0.55, to: 1.06, tx: 0.50, ty: 0.58, secs: 8, endsScene: false }, // through the city
-  { at: 0.485, until: 0.510, trans: 'dip', scale: 1.00, x: 0.50, y: 0.50, to: 1.05, tx: 0.52, ty: 0.53, secs: 7, endsScene: false }, // Neha Cafe
-  { at: 0.510, until: 0.530, trans: 'cut', scale: 1.34, x: 0.54, y: 0.575, to: 1.28, tx: 0.54, ty: 0.57, secs: 6, endsScene: false }, // three cold coffees
-  { at: 0.530, until: 0.560, trans: 'dip', scale: 1.34, x: 0.57, y: 0.70, to: 1.24, tx: 0.54, ty: 0.66, secs: 6, endsScene: false }, // and up, Taljai ahead
+  // --- the road, all three on one scooter, and two stops on it ---
+  { at: 0.4405, until: 0.461, trans: 'dip', scale: 1.00, x: 0.50, y: 0.55, to: 1.06, tx: 0.50, ty: 0.58, secs: 10, endsScene: false }, // through the city
+  { at: 0.461, until: 0.480, trans: 'dip', scale: 1.00, x: 0.50, y: 0.50, to: 1.05, tx: 0.50, ty: 0.53, secs: 8, endsScene: false }, // panipuri, first
+  { at: 0.480, until: 0.497, trans: 'cut', scale: 1.30, x: 0.46, y: 0.575, to: 1.24, tx: 0.47, ty: 0.57, secs: 7, endsScene: false }, // too hot
+  { at: 0.497, until: 0.516, trans: 'dip', scale: 1.00, x: 0.50, y: 0.50, to: 1.05, tx: 0.52, ty: 0.53, secs: 8, endsScene: false }, // Neha Cafe
+  { at: 0.516, until: 0.533, trans: 'cut', scale: 1.34, x: 0.54, y: 0.575, to: 1.28, tx: 0.54, ty: 0.57, secs: 8, endsScene: false }, // three cold coffees
+  { at: 0.533, until: 0.560, trans: 'dip', scale: 1.20, x: 0.52, y: 0.66, to: 1.12, tx: 0.52, ty: 0.63, secs: 10, endsScene: false }, // and up, Taljai ahead
 
   // --- the top of Taljai ---
   { at: 0.560, until: 0.640, trans: 'dip', scale: 1.00, x: 0.50, y: 0.50, to: 1.06, tx: 0.48, ty: 0.52, secs: 8, endsScene: false }, // all of Pune underneath

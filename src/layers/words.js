@@ -3,7 +3,7 @@
  * corner. Emoji only where one says it faster than the sentence would.
  */
 import { barHeight } from './frame.js'
-import { nightAt, cafeAt } from '../timeline.js'
+import { nightAt, cafeAt, paniAt, doorAt } from '../timeline.js'
 
 const clamp01 = (x) => Math.max(0, Math.min(1, x))
 
@@ -14,9 +14,25 @@ export function timeLabel (hour) {
   return `${((hh + 11) % 12) + 1}:${String(m % 60).padStart(2, '0')} ${hh < 12 ? 'AM' : 'PM'}`
 }
 
+const CODA_LINES = {
+  hill: ['12:05 AM', 'Happy New Year! Nobody is sleepy 🎉'],
+  fcroad: ['12:15 AM', 'Fergusson College Road ✨'],
+  tea: ['12:30 AM', 'Chai at Diamond Cafe ☕'],
+  drop: ['12:45 AM', 'Dropped home, safe and sound'],
+  scold: ['12:50 AM', 'Mom was awake. Of course 😬'],
+  room: ['1:00 AM', 'Safe in his room 🙏'],
+  comedy: ['1:15 AM', 'Anubhav Singh Bassi 🎤😂'],
+  sleep: ['2:00 AM', 'Good night, 2027 😴']
+}
+
 /** What the corner says at a moment, or null. */
 export function captionAt (env) {
   const { s } = env
+  if (env.coda) {
+    const [time, line] = CODA_LINES[env.coda.scene]
+    return { time, line, a: clamp01(env.coda.q / 0.06) }
+  }
+  if (doorAt(s) > 0) return { time: '8:10 PM', line: 'Mom opens the door 🚪', a: clamp01(doorAt(s) / 0.10) }
   if (env.workday) {
     const a = (1 - clamp01((env.shutdown - 0.05) / 0.2)) * clamp01(env.work / 0.03)
     return a > 0 ? { time: timeLabel(10 + env.work * 10), line: 'Working from home 💻', a } : null
@@ -27,7 +43,8 @@ export function captionAt (env) {
     const a = clamp01((s - 0.014) / 0.006) * (s > 0.043 && s < 0.082 ? 0 : 1)
     return a > 0 ? { time: timeLabel(n.hour), line: n.asleep ? 'Okay. Now, sleep 😴' : n.off || n.yawn > 0 ? 'Just one more scene, he said' : 'Watching Avengers: Doomsday 🍿', a } : null
   }
-  if (cafeAt(s) > 0) return { time: timeLabel(21 + cafeAt(s) * 1.2), line: 'Neha Cafe, on the way up ☕', a: clamp01(cafeAt(s) / 0.15) }
+  if (cafeAt(s) > 0) return { time: timeLabel(21.5 + cafeAt(s) * 0.8), line: 'Then cold coffee at Neha Cafe 🥤', a: clamp01(cafeAt(s) / 0.15) }
+  if (paniAt(s) > 0) return { time: timeLabel(21 + paniAt(s) * 0.4), line: 'First stop: panipuri 😋', a: clamp01(paniAt(s) / 0.15) }
   return null
 }
 
@@ -54,6 +71,20 @@ export function drawCaption (ctx, env) {
 }
 
 /** Somebody speaking. The tail points at (x, y). */
+/** What somebody is feeling, as one big emoji bobbing beside their head. */
+export function mood (ctx, x, y, size, emoji, a, ck = 0) {
+  if (!(a > 0)) return
+  ctx.save()
+  ctx.globalAlpha = Math.min(1, a)
+  ctx.translate(x, y + Math.sin(ck * 3) * size * 0.06)
+  ctx.rotate(Math.sin(ck * 5) * 0.10)
+  ctx.font = `${Math.round(size * (0.6 + 0.4 * Math.min(1, a)))}px 'EB Garamond', Georgia, serif`
+  ctx.textAlign = 'center'; ctx.textBaseline = 'middle'
+  ctx.fillStyle = 'rgb(44,34,40)'
+  ctx.fillText(emoji, 0, 0)
+  ctx.restore()
+}
+
 export function bubble (ctx, w, h, x, y, H, line, a) {
   const fs = Math.round(Math.max(17, H * 0.062))
   ctx.save()

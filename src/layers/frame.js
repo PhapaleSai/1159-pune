@@ -103,7 +103,7 @@ export function drawFrame (ctx, env) {
   // thickens until it has swallowed the city, carries the card, and
   // clears onto the next scene. Pune in December actually does this.
   const card = env.card
-  const wash = Math.min(1, Math.max(transitionAt(s), card ? card.alpha : 0))
+  const wash = Math.min(1, Math.max(env.fog ?? transitionAt(s), card ? card.alpha : 0))
   if (wash > 0.001) {
     const ck = env.clock || 0
     const base = ctx.createLinearGradient(0, 0, 0, h)

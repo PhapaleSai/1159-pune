@@ -7,11 +7,12 @@ import { greetingLines, drawGreeting } from '../src/layers/greeting.js'
 import { drawEndCard } from '../src/layers/endcard.js'
 import { drawBedroom, bedroomFocus } from '../src/layers/bedroom.js'
 import { drawCafe, cafeLayout, SIGN, GLYPHS } from '../src/layers/cafe.js'
-import { drawPune, puneLayout } from '../src/layers/pune.js'
+import { drawPanipuri } from '../src/layers/panipuri.js'
+import { drawPune, puneLayout, riverAt, placeLabels } from '../src/layers/pune.js'
 import { captionAt } from '../src/layers/words.js'
 import { hillLayout } from '../src/layers/hilltop.js'
 import { makeEnv } from '../src/scene.js'
-import { nightAt, cafeAt, rideAt, CAFE } from '../src/timeline.js'
+import { nightAt, cafeAt, paniAt, rideAt, CAFE, PANI } from '../src/timeline.js'
 import { SHOTS } from '../src/film.js'
 import { fakeCtx } from './helpers/fakeCtx.js'
 
@@ -74,8 +75,9 @@ test('they stop at Neha Cafe, and there the riding stops', () => {
   const mid = (CAFE[0] + CAFE[1]) / 2
   expect(cafeAt(mid)).toBeGreaterThan(0)
   expect(rideAt(mid)).toBe(0)
-  expect(rideAt(CAFE[0] - 0.01)).toBeGreaterThan(0)
-  expect(rideAt(CAFE[1] + 0.01)).toBeGreaterThan(rideAt(CAFE[0] - 0.01))
+  expect(paniAt(CAFE[0] - 0.001)).toBeGreaterThan(0)        // straight from the cart
+  expect(rideAt(PANI[0] - 0.01)).toBeGreaterThan(0)
+  expect(rideAt(CAFE[1] + 0.01)).toBeGreaterThan(rideAt(PANI[0] - 0.01))
   for (const [w, h] of SIZES) {
     const c = fakeCtx()
     drawCafe(c, { ...makeEnv(mid, w, h), clock: 2 })
@@ -88,7 +90,22 @@ test('they stop at Neha Cafe, and there the riding stops', () => {
   }
   expect(captionAt(makeEnv(mid, 420, 900)).line).toContain('Neha Cafe')
   const secs = SHOTS.filter(x => x.at >= CAFE[0] && x.until <= CAFE[1]).reduce((a, x) => a + x.secs, 0)
-  expect(secs).toBeGreaterThanOrEqual(10)
+  expect(secs).toBeGreaterThanOrEqual(14)
+})
+
+test('panipuri comes first, and it is too hot for him', () => {
+  const said = []
+  for (const [w, h] of SIZES) {
+    for (const q of [0.02, 0.2, 0.45, 0.8]) {
+      const c = fakeCtx()
+      drawPanipuri(c, { ...makeEnv(PANI[0] + (PANI[1] - PANI[0]) * q, w, h), clock: 2 })
+      expect(finite(c)).toBe(true)
+      said.push(...c.texts)
+    }
+  }
+  expect(PANI[1]).toBeLessThanOrEqual(CAFE[0])
+  expect(said).toContain('PANI PURI')
+  expect(said.join(' ')).toMatch(/teekha.*Paani/)
 })
 
 test('the sign spells the real name in its own letters', () => {
@@ -122,4 +139,31 @@ test('the door is plain, and asks for a name', () => {
   const html = readFileSync('index.html', 'utf8')
   expect(html).toMatch(/Welcome to Greeting Card/)
   expect(html).toMatch(/<input[^>]*id="name"[^>]*maxlength="24"/)
+})
+
+test('Khadakwasla is under Sinhagad, and the river comes out of it', () => {
+  for (const [w, h] of SIZES) {
+    const L = puneLayout(w, h)
+    const { dam, sinhagad } = L
+    expect(Math.abs(dam.x - sinhagad.x)).toBeLessThan(w * 0.2)
+    expect(dam.top).toBeGreaterThan(sinhagad.top)
+    const [rx] = riverAt(dam.base, w, h)
+    expect(Math.abs(rx - dam.x)).toBeLessThan(dam.half * 0.5)
+    expect(dam.x + dam.half).toBeLessThan(w)
+  }
+})
+
+test('every place is named, on the screen, and no name sits on another', () => {
+  for (const [w, h] of SIZES) {
+    const labels = placeLabels(w, h)
+    expect(labels.map(l => l.name).join(' ')).toMatch(/Khadakwasla/)
+    expect(labels.length).toBeGreaterThanOrEqual(6)
+    const fs = Math.max(17, Math.min(w, h) * 0.034)
+    const box = labels.map(l => ({ a: l.x - l.name.length * fs * 0.22, b: l.x + l.name.length * fs * 0.22, y: l.y }))
+    for (const [i, p] of box.entries()) {
+      expect(p.a, labels[i].name).toBeGreaterThan(0)
+      expect(p.b, labels[i].name).toBeLessThan(w)
+      for (const q of box.slice(i + 1)) expect(p.b < q.a || q.b < p.a || Math.abs(p.y - q.y) > fs * 0.9, labels[i].name).toBe(true)
+    }
+  }
 })

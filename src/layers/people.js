@@ -12,6 +12,8 @@ export const CAST = {
   boy: { skin: [214, 160, 120], hair: [38, 26, 24], top: [44, 104, 168], leg: [44, 50, 74], shoe: [236, 236, 240], helmet: [232, 84, 60] },
   asha: { skin: [198, 142, 104], hair: [30, 20, 22], top: [226, 162, 52], leg: [70, 62, 84], shoe: [200, 70, 90], helmet: [250, 206, 84], long: true },
   veer: { skin: [176, 122, 88], hair: [24, 20, 22], top: [168, 58, 66], leg: [54, 58, 66], shoe: [230, 230, 230], helmet: [70, 160, 150] },
+  mom: { skin: [206, 150, 112], hair: [44, 30, 32], top: [206, 60, 96], leg: [206, 60, 96], shoe: [150, 90, 60], helmet: [80, 80, 80], bun: true, saree: [[34, 132, 126], [250, 200, 90]] },
+  bhaiya: { skin: [164, 110, 78], hair: [26, 22, 24], top: [120, 170, 212], leg: [70, 62, 78], shoe: [90, 60, 50], helmet: [80, 80, 80] },
   dada: { skin: [188, 132, 96], hair: [96, 90, 92], top: [246, 238, 222], leg: [80, 70, 78], shoe: [90, 60, 50], helmet: [80, 80, 80] }
 }
 
@@ -80,20 +82,40 @@ function profileHead (ctx, x, y, r, look, o) {
   ctx.strokeStyle = 'rgba(28,16,18,0.92)'
   ctx.lineCap = 'round'
   ctx.lineWidth = r * 0.09
-  ctx.beginPath(); ctx.moveTo(x + r * 0.42, y - r * 0.28); ctx.quadraticCurveTo(x + r * 0.6, y - r * 0.38, x + r * 0.76, y - r * 0.27); ctx.stroke()
+  ctx.beginPath()
+  if (o.sad) { ctx.moveTo(x + r * 0.40, y - r * 0.24); ctx.lineTo(x + r * 0.78, y - r * 0.40) } else if (o.cross) { ctx.moveTo(x + r * 0.38, y - r * 0.40); ctx.lineTo(x + r * 0.80, y - r * 0.18) } else { ctx.moveTo(x + r * 0.42, y - r * 0.28); ctx.quadraticCurveTo(x + r * 0.6, y - r * 0.38, x + r * 0.76, y - r * 0.27) }
+  ctx.stroke()
   if (o.asleep) {
     ctx.lineWidth = r * 0.06
     ctx.beginPath(); ctx.moveTo(x + r * 0.46, y + r * 0.02); ctx.quadraticCurveTo(x + r * 0.6, y + r * 0.09, x + r * 0.72, y + r * 0.0); ctx.stroke()
+  } else if (o.joy > 0.5) {               // eyes creased shut with it, and a flushed cheek
+    ctx.lineWidth = r * 0.10
+    ctx.beginPath(); ctx.moveTo(x + r * 0.44, y + r * 0.05); ctx.quadraticCurveTo(x + r * 0.60, y - r * 0.17, x + r * 0.76, y + r * 0.05); ctx.stroke()
+    ctx.fillStyle = 'rgba(236,84,84,0.38)'
+    ctx.beginPath(); ctx.ellipse(x + r * 0.36, y + r * 0.32, r * 0.20, r * 0.13, 0, 0, Math.PI * 2); ctx.fill()
   } else {
     ctx.fillStyle = 'rgba(250,248,244,0.95)'
     ctx.beginPath(); ctx.ellipse(x + r * 0.6, y - r * 0.02, r * 0.13, r * 0.1, 0, 0, Math.PI * 2); ctx.fill()
     ctx.fillStyle = 'rgb(34,20,18)'
     ctx.beginPath(); ctx.arc(x + r * 0.65, y - r * 0.02, r * 0.075, 0, Math.PI * 2); ctx.fill()
   }
+  if (o.sad) {                            // one tear, taking its time
+    const u = ((o.clock || 0) * 0.45) % 1
+    ctx.fillStyle = 'rgba(150,210,250,0.95)'
+    ctx.beginPath(); ctx.ellipse(x + r * 0.58, y + r * (0.16 + 0.62 * u), r * 0.055, r * 0.095, 0, 0, Math.PI * 2); ctx.fill()
+  }
   // mouth: round when it is a yawn or a "no way"
   if (o.gape) {
     ctx.fillStyle = 'rgb(96,30,34)'
     ctx.beginPath(); ctx.ellipse(x + r * 0.70, y + r * 0.60, r * 0.13, r * (0.05 + 0.20 * o.gape), 0, 0, Math.PI * 2); ctx.fill()
+    return
+  }
+  if (o.joy > 0.5) {                      // a grin with teeth in it
+    const grin = () => { ctx.beginPath(); ctx.moveTo(x + r * 0.36, y + r * 0.44); ctx.lineTo(x + r * 0.88, y + r * 0.42); ctx.quadraticCurveTo(x + r * 0.78, y + r * 0.86, x + r * 0.56, y + r * 0.80); ctx.quadraticCurveTo(x + r * 0.40, y + r * 0.72, x + r * 0.36, y + r * 0.44); ctx.closePath() }
+    ctx.fillStyle = 'rgb(116,30,38)'
+    grin(); ctx.fill()
+    ctx.fillStyle = 'rgb(255,252,246)'
+    ctx.beginPath(); ctx.moveTo(x + r * 0.37, y + r * 0.44); ctx.lineTo(x + r * 0.87, y + r * 0.42); ctx.lineTo(x + r * 0.84, y + r * 0.56); ctx.lineTo(x + r * 0.41, y + r * 0.58); ctx.closePath(); ctx.fill()
     return
   }
   ctx.strokeStyle = 'rgba(120,48,44,0.85)'
@@ -182,17 +204,62 @@ export function drawPerson (ctx, o) {
     arms[1] = lerpArm(arms[1], [-0.05, -0.43, 0.00, -0.59], o.stretch)
   }
   // a glass is held out in front even when nobody is drinking from it
-  if (o.drink) arms[0] = [0.05, -0.17, 0.16, -0.215]
+  if (o.drink || o.chai || o.cone) arms[0] = [0.05, -0.17, 0.16, -0.215]
   if (o.sip) arms[0] = lerpArm(arms[0], [0.13, -0.2, 0.155, -0.345], o.sip)
 
+  // a leaf bowl in one hand, and the other going back and forth from it
+  if (o.bowl) {
+    arms[1] = [0.05, -0.14, 0.165, -0.165]
+    arms[0] = lerpArm([0.06, -0.15, 0.175, -0.20], [0.13, -0.22, 0.140, -0.372], o.bite || 0)
+    if (o.wave) arms[0] = lerpArm(arms[0], [0.12, -0.30, 0.16 + Math.sin(ck * 14) * 0.03, -0.375], o.wave)
+  }
+  if (o.hips) arms[0] = lerpArm(arms[0], [0.115, -0.17, 0.045, -0.05], o.hips)
+  if (o.wag) arms[0] = lerpArm(arms[0], [0.12, -0.22, 0.215 + Math.sin(ck * 11) * 0.018, -0.36], o.wag)
+  if (o.sorry) arms[1] = lerpArm(arms[1], [-0.13, -0.37, -0.070, -0.462], o.sorry)   // scratching the back of his head
+  if (o.pray) { arms[0] = lerpArm(arms[0], [0.055, -0.19, 0.115, -0.300], o.pray); arms[1] = lerpArm(arms[1], [0.035, -0.18, 0.110, -0.295], o.pray) }
+  if (o.offer) arms[0] = lerpArm(arms[0], [0.10, -0.19, 0.225, -0.235], o.offer)
+  if (o.mic) arms[1] = [0.10, -0.19, 0.105, -0.345]
+  if (o.hooray) {                         // a V, so that it never hides the face
+    arms[0] = lerpArm(arms[0], [0.14, -0.33, 0.235, -0.50], o.hooray)
+    arms[1] = lerpArm(arms[1], [-0.12, -0.34, -0.19, -0.51], o.hooray)
+  }
   if (o.cheers) arms[0] = lerpArm(arms[0], [0.13, -0.24, 0.235, -0.40], o.cheers)
 
-  leg(ctx, look, o, h, h * 0.012, 0, legs[1][0] * h, legs[1][1] * h, legs[1][2] * h, legs[1][3] * h, 0.72)
+  if (!o.noLegs) leg(ctx, look, o, h, h * 0.012, 0, legs[1][0] * h, legs[1][1] * h, legs[1][2] * h, legs[1][3] * h, 0.72)
   arm(ctx, look, o, h, sx + h * 0.01, sy + h * 0.035, sx * 0.6 + arms[1][0] * h, arms[1][1] * h, arms[1][2] * h, arms[1][3] * h, 0.72)
+  if (o.mic) {
+    ctx.strokeStyle = 'rgb(40,38,48)'
+    ctx.lineWidth = h * 0.016
+    ctx.beginPath(); ctx.moveTo(arms[1][2] * h - h * 0.01, arms[1][3] * h + h * 0.03); ctx.lineTo(arms[1][2] * h + h * 0.004, arms[1][3] * h - h * 0.035); ctx.stroke()
+    ctx.fillStyle = 'rgb(200,204,214)'
+    ctx.beginPath(); ctx.arc(arms[1][2] * h + h * 0.006, arms[1][3] * h - h * 0.045, h * 0.018, 0, Math.PI * 2); ctx.fill()
+  }
+  if (o.bowl) {
+    const bx = arms[1][2] * h
+    const by = arms[1][3] * h
+    ctx.fillStyle = 'rgb(222,154,70)'
+    for (const dx of [-0.018, 0.014]) { ctx.beginPath(); ctx.arc(bx + dx * h, by - h * 0.030, h * 0.018, 0, Math.PI * 2); ctx.fill() }
+    ctx.fillStyle = 'rgb(134,160,82)'
+    ctx.beginPath(); ctx.arc(bx, by - h * 0.024, h * 0.046, 0, Math.PI); ctx.closePath(); ctx.fill()
+  }
   // neck
   ctx.fillStyle = shade(look.skin, o.light, 0.84)
   limb(ctx, sx, sy + h * 0.01, hx - h * 0.012, hy + h * 0.045, h * 0.031, h * 0.029)
-  leg(ctx, look, o, h, 0, 0, legs[0][0] * h, legs[0][1] * h, legs[0][2] * h, legs[0][3] * h, 1)
+  if (!o.noLegs) leg(ctx, look, o, h, 0, 0, legs[0][0] * h, legs[0][1] * h, legs[0][2] * h, legs[0][3] * h, 1)
+  if (look.saree) {                       // pleats to the floor, a gold border
+    const sway = swing * h * 0.02
+    ctx.fillStyle = shade(look.saree[0], o.light)
+    ctx.beginPath()
+    ctx.moveTo(-h * 0.085, -h * 0.04); ctx.lineTo(h * 0.085, -h * 0.04)
+    ctx.quadraticCurveTo(h * 0.10, h * 0.20, h * 0.125 + sway, h * 0.455); ctx.lineTo(-h * 0.105 + sway, h * 0.455)
+    ctx.quadraticCurveTo(-h * 0.105, h * 0.16, -h * 0.085, -h * 0.04)
+    ctx.closePath(); ctx.fill()
+    ctx.fillStyle = shade(look.saree[1], o.light)
+    ctx.fillRect(-h * 0.105 + sway, h * 0.430, h * 0.230, h * 0.025)
+    ctx.strokeStyle = 'rgba(8,40,44,0.35)'
+    ctx.lineWidth = h * 0.006
+    for (const k of [0.02, 0.05, 0.08]) { ctx.beginPath(); ctx.moveTo(h * k * 0.7, h * 0.02); ctx.lineTo(h * k * 1.2 + sway, h * 0.43); ctx.stroke() }
+  }
   // torso
   ctx.fillStyle = shade(look.top, o.light)
   blob(ctx, [[-0.07 * h, 0.05 * h], [-0.085 * h, -0.08 * h], [sx - 0.1 * h, sy + 0.1 * h], [sx - 0.075 * h, sy - 0.018 * h],
@@ -200,10 +267,46 @@ export function drawPerson (ctx, o) {
   ctx.fillStyle = 'rgba(8,6,22,0.17)'
   blob(ctx, [[-0.07 * h, 0.05 * h], [-0.085 * h, -0.08 * h], [sx - 0.1 * h, sy + 0.1 * h], [sx - 0.075 * h, sy - 0.018 * h],
     [sx - 0.035 * h, sy + 0.08 * h], [-0.02 * h, -0.05 * h]])
+  if (look.saree) {                       // the pallu, over the shoulder and down her back
+    for (const [col, wd] of [[look.saree[1], 0.082], [look.saree[0], 0.062]]) {
+      ctx.strokeStyle = shade(col, o.light)
+      ctx.lineWidth = h * wd
+      ctx.lineCap = 'butt'; ctx.lineJoin = 'round'
+      ctx.beginPath(); ctx.moveTo(h * 0.060, -h * 0.02); ctx.quadraticCurveTo(h * 0.035, -h * 0.20, sx - h * 0.012, sy + h * 0.018)
+      ctx.quadraticCurveTo(-h * 0.10, -h * 0.20, -h * 0.098, h * 0.10); ctx.stroke()
+    }
+  }
+  if (look.bun) {
+    ctx.fillStyle = shade(look.hair, o.light)
+    ctx.beginPath(); ctx.arc(hx - h * 0.082, hy - h * 0.004, h * 0.034, 0, Math.PI * 2); ctx.fill()
+    ctx.fillStyle = 'rgb(255,250,236)'      // jasmine in it
+    for (let i = 0; i < 5; i++) { ctx.beginPath(); ctx.arc(hx - h * (0.064 + 0.010 * Math.sin(i)), hy + h * (-0.034 + i * 0.015), h * 0.0085, 0, Math.PI * 2); ctx.fill() }
+  }
   profileHead(ctx, hx, hy, h * HEAD * 0.44, look, o)
+  if (look.saree) {
+    ctx.fillStyle = 'rgb(196,28,50)'
+    ctx.beginPath(); ctx.arc(hx + h * 0.055, hy - h * 0.030, h * 0.0065, 0, Math.PI * 2); ctx.fill()
+  }
   arm(ctx, look, o, h, sx - h * 0.008, sy + h * 0.035, sx * 0.6 + arms[0][0] * h, arms[0][1] * h, arms[0][2] * h, arms[0][3] * h, 1.1)
+  if (o.chai) {
+    const gx = arms[0][2] * h + h * 0.012
+    const gy = arms[0][3] * h + h * 0.012
+    ctx.fillStyle = 'rgba(240,250,255,0.55)'
+    ctx.fillRect(gx - h * 0.019, gy - h * 0.058, h * 0.038, h * 0.058)
+    ctx.fillStyle = 'rgb(192,122,66)'
+    ctx.fillRect(gx - h * 0.015, gy - h * 0.043, h * 0.030, h * 0.040)
+    for (let i = 0; i < 3; i++) {
+      const u = (ck * 0.6 + i / 3) % 1
+      ctx.fillStyle = `rgba(255,255,255,${0.45 * (1 - u)})`
+      ctx.beginPath(); ctx.arc(gx + Math.sin(u * 6 + i) * h * 0.008, gy - h * (0.066 + u * 0.075), h * (0.005 + u * 0.009), 0, Math.PI * 2); ctx.fill()
+    }
+  }
+  if (o.cone) iceCream(ctx, arms[0][2] * h + h * 0.010, arms[0][3] * h + h * 0.030, h * 0.150 * o.cone)
   if (o.drink) coldCoffee(ctx, arms[0][2] * h + h * 0.012, arms[0][3] * h + h * 0.02, h * 0.115)
-  else if (o.sip && !o.snack) {
+  else if (o.bowl && (o.bite || 0) > 0.05 && !o.wave) {
+    ctx.fillStyle = 'rgb(236,170,84)'
+    ctx.beginPath(); ctx.arc(arms[0][2] * h + h * 0.018, arms[0][3] * h - h * 0.014, h * 0.020, 0, Math.PI * 2); ctx.fill()
+  } else if (o.sip && !o.snack) {
     ctx.fillStyle = 'rgba(236,228,214,0.98)'
     ctx.fillRect(arms[0][2] * h - h * 0.004, arms[0][3] * h - h * 0.04, h * 0.036, h * 0.046)
   }
@@ -211,6 +314,18 @@ export function drawPerson (ctx, o) {
 }
 
 /** A tall glass of cold coffee, foam and straw and all. (x, y) is its foot. */
+/** A cone in its paper: swirl, chocolate, a nut or two. */
+export function iceCream (ctx, x, y, s) {
+  ctx.fillStyle = 'rgb(70,110,196)'
+  ctx.beginPath(); ctx.moveTo(x, y); ctx.lineTo(x - s * 0.21, y - s * 0.62); ctx.lineTo(x + s * 0.21, y - s * 0.62); ctx.closePath(); ctx.fill()
+  ctx.fillStyle = 'rgb(222,168,100)'
+  ctx.fillRect(x - s * 0.23, y - s * 0.68, s * 0.46, s * 0.10)
+  for (const [dy, r, c] of [[0.74, 0.25, 'rgb(255,250,240)'], [0.88, 0.20, 'rgb(255,214,224)'], [1.00, 0.13, 'rgb(255,250,240)']]) { ctx.fillStyle = c; ctx.beginPath(); ctx.ellipse(x, y - s * dy, s * r, s * 0.11, 0, 0, Math.PI * 2); ctx.fill() }
+  ctx.fillStyle = 'rgb(104,58,40)'
+  ctx.beginPath(); ctx.ellipse(x, y - s * 1.05, s * 0.10, s * 0.07, 0, 0, Math.PI * 2); ctx.fill()
+  for (const [dx, dy] of [[-0.10, 0.90], [0.09, 0.84], [0.02, 0.76]]) ctx.fillRect(x + s * dx, y - s * dy, s * 0.05, s * 0.05)
+}
+
 export function coldCoffee (ctx, x, y, s) {
   const w = s * 0.46
   ctx.strokeStyle = 'rgb(232,76,82)'

@@ -5,8 +5,8 @@
  * pink with balconies and water tanks on the roof, trees filling every gap
  * between them, flat-topped hills along the horizon. And the places anyone
  * from here would look for: Parvati with its temple, Shaniwar Wada, the
- * river and its old stone bridge, Sinhagad with its masts, the metro. They
- * are pulled closer together than they stand; the city is the right one.
+ * river and its old stone bridge, Khadakwasla where that river starts, with
+ * Sinhagad above it, Dagdusheth, the University, the metro. They are pulled closer together than they stand; the city is the right one.
  *
  * Several thousand windows do not change from frame to frame, so the city
  * is painted once, in two sheets, and the metro runs between them. Only
@@ -28,11 +28,17 @@ export function puneLayout (w, h) {
   // never behind the head of whoever is sitting on that side
   const { veer, H } = hillLayout(w, h)
   const hidden = wx - ww / 2 < veer.x + H * 0.2
+  const mark = (x, base, mw, mh) => ({ x, base, w: mw, h: mh })
   return {
     tall,
+    dam: { x: w * 0.705, half: w * (tall ? 0.185 : 0.125), lake: h * 0.4515, top: h * 0.4810, base: h * 0.4975 },
+    dagdusheth: tall ? mark(w * 0.16, h * 0.700, w * 0.26, h * 0.070) : mark(w * 0.205, h * 0.742, Math.min(w * 0.12, h * 0.19), h * 0.090),
+    university: tall ? mark(w * 0.55, h * 0.580, w * 0.25, h * 0.040) : mark(w * 0.325, h * 0.598, Math.min(w * 0.11, h * 0.20), h * 0.058),
+    stadium: tall ? null : mark(w * 0.535, h * 0.585, Math.min(w * 0.10, h * 0.18), h * 0.024),
+    glass: mark(w * (tall ? 0.945 : 0.925), h * 0.532, w * (tall ? 0.10 : 0.12), h * 0.085),
     parvati: { x: w * (tall ? 0.21 : 0.15), top: h * 0.494, base: h * 0.606, half: tall ? w * 0.27 : w * 0.17 },
     wada: { x: wx, base: hidden ? Math.min(h * 0.708, veer.y - H * 0.46) : h * 0.708, w: ww, h: h * 0.062 },
-    sinhagad: { x: w * 0.60, top: h * 0.418 },
+    sinhagad: { x: w * 0.60, top: h * 0.394 },
     bridge: { x: w * 0.80, y: h * 0.560 }
   }
 }
@@ -304,12 +310,35 @@ function range (c, L, w, h) {
     c.lineTo(w, h * 0.47); c.closePath(); c.fill()
   }
   const { x, top } = L.sinhagad
-  const s = Math.min(w * 0.13, h * 0.16)
+  const s = Math.min(w * 0.14, h * 0.19)
   c.fillStyle = 'rgb(112,74,122)'
   c.beginPath()
-  c.moveTo(x - s * 1.5, h * 0.452); c.lineTo(x - s * 0.7, top + h * 0.012); c.lineTo(x - s * 0.52, top); c.lineTo(x + s * 0.5, top + h * 0.001)
-  c.lineTo(x + s * 0.72, top + h * 0.013); c.lineTo(x + s * 1.5, h * 0.452)
+  c.moveTo(x - s * 1.5, h * 0.452); c.lineTo(x - s * 0.72, top + h * 0.020); c.lineTo(x - s * 0.52, top); c.lineTo(x + s * 0.5, top + h * 0.001)
+  c.lineTo(x + s * 0.74, top + h * 0.022); c.lineTo(x + s * 1.5, h * 0.452)
   c.closePath(); c.fill()
+  // ridges down its flanks, catching the last of the glow
+  c.strokeStyle = 'rgba(226,140,150,0.30)'
+  c.lineWidth = Math.max(1, h * 0.0016)
+  for (const [a, b, m] of [[-0.50, -0.95, 0.5], [-0.24, -0.42, 0.7], [0.02, 0.10, 0.6], [0.28, 0.55, 0.75], [0.48, 1.0, 0.55]]) {
+    c.beginPath(); c.moveTo(x + s * a, top + h * 0.004); c.lineTo(x + s * lerp(a, b, 0.4), lerp(top, h * 0.452, m * 0.6)); c.lineTo(x + s * b, lerp(top, h * 0.452, m + 0.2)); c.stroke()
+  }
+  // the fort: its wall along the edge, bastions, and the Kalyan gate
+  c.fillStyle = 'rgb(176,118,132)'
+  c.fillRect(x - s * 0.52, top - h * 0.0045, s * 1.02, h * 0.0065)
+  for (let i = 0; i < 22; i++) c.fillRect(x + s * (-0.52 + i * 1.02 / 22), top - h * 0.0065, s * 0.024, h * 0.003)
+  for (const k of [-0.52, -0.27, 0.24, 0.49]) { c.beginPath(); c.arc(x + s * k, top - h * 0.001, h * 0.0062, Math.PI, 0); c.lineTo(x + s * k + h * 0.0062, top + h * 0.006); c.lineTo(x + s * k - h * 0.0062, top + h * 0.006); c.closePath(); c.fill() }
+  c.fillStyle = 'rgb(255,206,130)'
+  for (const k of [-0.40, -0.33, 0.34, 0.41, 0.02]) c.fillRect(x + s * k, top - h * 0.0025, Math.max(1, h * 0.0018), Math.max(1, h * 0.0025))
+  // the ghat road, zigzagging up to the car park, lamps all the way
+  ghat(w, h).forEach(([gx, gy], i, all) => {
+    if (i) { c.strokeStyle = 'rgba(255,196,130,0.40)'; c.beginPath(); c.moveTo(...all[i - 1]); c.lineTo(gx, gy); c.stroke() }
+  })
+  for (let i = 0; i <= 26; i++) {
+    const [gx, gy] = along(ghat(w, h), i / 26)
+    c.fillStyle = 'rgba(255,222,150,0.95)'
+    c.beginPath(); c.arc(gx, gy, Math.max(0.8, h * 0.0011), 0, Math.PI * 2); c.fill()
+  }
+  c.fillStyle = 'rgb(112,74,122)'
   for (const [k, t] of [[-0.12, 0.030], [0.10, 0.024]]) {
     c.fillRect(x + s * k, top - h * t, Math.max(1, h * 0.0016), h * t)
     c.fillStyle = 'rgb(255,96,84)'
@@ -318,11 +347,244 @@ function range (c, L, w, h) {
   }
 }
 
+/** The road up Sinhagad, as corners from the bottom to the top. */
+function ghat (w, h) {
+  const { x, top } = puneLayout(w, h).sinhagad
+  const s = Math.min(w * 0.14, h * 0.19)
+  const foot = h * 0.449
+  return [[-0.95, 0], [-0.30, 0.18], [-0.72, 0.36], [-0.18, 0.55], [-0.52, 0.74], [-0.30, 0.94]].map(([a, k]) => [x + s * a, lerp(foot, top, k)])
+}
+/** A point `k` of the way along a line of corners. */
+function along (pts, k) {
+  const u = clamp01(k) * (pts.length - 1)
+  const i = Math.min(pts.length - 2, Math.floor(u))
+  return [lerp(pts[i][0], pts[i + 1][0], u - i), lerp(pts[i][1], pts[i + 1][1], u - i)]
+}
+
+const GATES = 9
+const SPILL = [2, 3, 4, 5, 6]      // which of them are open
+const gateX = (D, g) => D.x + D.half * (0.02 + (g - (GATES - 1) / 2) * 0.105)
+
+/**
+ * Khadakwasla: the lake lying behind it, the long stone wall with its road
+ * and lamps, and the gates in the middle that the Mutha comes out of.
+ */
+function khadakwasla (c, L, w, h) {
+  const D = L.dam
+  const water = c.createLinearGradient(0, D.lake, 0, D.top)
+  water.addColorStop(0, 'rgb(236,170,176)'); water.addColorStop(0.28, 'rgb(136,132,200)'); water.addColorStop(1, 'rgb(62,92,168)')
+  c.fillStyle = water
+  c.beginPath()
+  // it winds away between the hills: an uneven shore, not an oval
+  c.moveTo(D.x - D.half * 1.0, D.top + h * 0.002)
+  for (const [k, v] of [[-1.02, 0.70], [-0.78, 0.52], [-0.90, 0.30], [-0.52, 0.20], [-0.60, 0.04], [0.10, 0], [0.42, 0.10], [0.30, 0.24], [0.74, 0.34], [0.98, 0.50], [0.90, 0.72], [1.0, 1]]) c.lineTo(D.x + D.half * k, lerp(D.lake, D.top + h * 0.002, v))
+  c.closePath(); c.fill()
+  for (let i = 0; i < 46; i++) {                       // sky and shore lights on it
+    const k = seededAt(i, 402)
+    c.fillStyle = i % 3 ? 'rgba(255,226,180,0.55)' : 'rgba(255,255,255,0.45)'
+    c.fillRect(D.x + D.half * (seededAt(i, 401) * 1.7 - 0.85), lerp(D.lake + h * 0.010, D.top - h * 0.002, k), D.half * (0.02 + 0.06 * k), Math.max(0.8, h * 0.0011))
+  }
+  for (const [k, v] of [[-1.02, 0.66], [-0.92, 0.55], [-0.82, 0.48], [-0.86, 0.28], [-0.72, 0.22], [-0.56, 0.16], [-0.62, 0.06], [0.46, 0.10], [0.36, 0.20], [0.52, 0.27], [0.70, 0.32], [0.86, 0.42], [1.0, 0.52], [0.96, 0.70]]) {
+    tree(c, D.x + D.half * k, lerp(D.lake, D.top, v) + h * 0.002, h * (0.0030 + 0.0024 * v), 0.42, Math.round((k + 2) * 50))
+  }
+  // two little boats, because there always are
+  c.fillStyle = 'rgb(70,50,86)'
+  for (const [k, v] of [[-0.55, 0.55], [0.52, 0.42]]) { const bx = D.x + D.half * k; const by = lerp(D.lake, D.top, v); c.beginPath(); c.moveTo(bx - h * 0.007, by); c.lineTo(bx + h * 0.007, by); c.lineTo(bx + h * 0.004, by + h * 0.0025); c.lineTo(bx - h * 0.004, by + h * 0.0025); c.closePath(); c.fill(); c.fillRect(bx, by - h * 0.007, Math.max(0.8, h * 0.001), h * 0.007) }
+  // the wall
+  const tall = D.base - D.top
+  const wall = c.createLinearGradient(0, D.top, 0, D.base)
+  wall.addColorStop(0, 'rgb(224,176,150)'); wall.addColorStop(1, 'rgb(128,94,116)')
+  c.fillStyle = wall
+  c.beginPath()
+  c.rect(D.x - D.half * 1.02, D.top, D.half * 2.04, D.base - D.top)
+  c.closePath(); c.fill()
+  c.strokeStyle = 'rgba(80,50,80,0.28)'
+  c.lineWidth = Math.max(0.6, h * 0.0007)
+  for (const k of [0.35, 0.60, 0.82]) { c.beginPath(); c.moveTo(D.x - D.half, D.top + tall * k); c.lineTo(D.x + D.half, D.top + tall * k); c.stroke() }
+  // gates between piers, five of them open
+  const gw = D.half * 0.075
+  for (let g = 0; g < GATES; g++) {
+    const gx = gateX(D, g)
+    c.fillStyle = 'rgb(84,62,92)'
+    c.fillRect(gx - gw / 2, D.top + tall * 0.14, gw, tall * 0.42)
+    if (!SPILL.includes(g)) { c.fillStyle = 'rgb(196,84,84)'; c.fillRect(gx - gw / 2, D.top + tall * 0.24, gw, tall * 0.30); continue }
+    const f = c.createLinearGradient(0, D.top + tall * 0.3, 0, D.base + h * 0.004)
+    f.addColorStop(0, 'rgb(206,222,250)'); f.addColorStop(1, 'rgb(255,255,255)')
+    c.fillStyle = f
+    c.beginPath(); c.moveTo(gx - gw * 0.42, D.top + tall * 0.3); c.lineTo(gx + gw * 0.42, D.top + tall * 0.3); c.lineTo(gx + gw * 0.62, D.base + h * 0.004); c.lineTo(gx - gw * 0.62, D.base + h * 0.004); c.closePath(); c.fill()
+  }
+  // the pool below, narrowing into the river
+  const [rx, rr] = riverAt(D.base + h * 0.016, w, h)
+  const pool = c.createLinearGradient(0, D.base, 0, D.base + h * 0.016)
+  pool.addColorStop(0, 'rgba(250,250,255,0.95)'); pool.addColorStop(1, 'rgba(206,146,146,0.9)')
+  c.fillStyle = pool
+  c.beginPath()
+  c.moveTo(gateX(D, 1.4), D.base); c.lineTo(gateX(D, 6.6), D.base)
+  c.quadraticCurveTo(rx + rr * 1.6, D.base + h * 0.006, rx + rr, D.base + h * 0.016); c.lineTo(rx - rr, D.base + h * 0.016)
+  c.quadraticCurveTo(rx - rr * 3, D.base + h * 0.010, gateX(D, 1.4), D.base)
+  c.closePath(); c.fill()
+  // the road along the top, the gate house, and its lamps
+  c.fillStyle = 'rgb(246,204,170)'
+  c.fillRect(D.x - D.half * 1.02, D.top - tall * 0.10, D.half * 2.04, tall * 0.15)
+  c.fillRect(gateX(D, 0) - gw, D.top - tall * 0.42, gateX(D, GATES - 1) - gateX(D, 0) + gw * 2, tall * 0.10)
+  for (let g = 0; g <= GATES; g++) c.fillRect(gateX(D, g - 0.5) - gw * 0.10, D.top - tall * 0.42, gw * 0.20, tall * 0.98)
+  // the hill each end of it is built into
+  for (const side of [-1, 1]) {
+    const ex = D.x + side * D.half * 1.0
+    c.fillStyle = 'rgb(92,84,108)'
+    c.beginPath(); c.moveTo(ex - D.half * 0.20, D.base + h * 0.004); c.quadraticCurveTo(ex - D.half * 0.10, D.top - h * 0.006, ex, D.top - h * 0.006); c.quadraticCurveTo(ex + D.half * 0.10, D.top - h * 0.006, ex + D.half * 0.20, D.base + h * 0.004); c.closePath(); c.fill()
+    for (let i = 0; i < 9; i++) tree(c, ex + D.half * (seededAt(i, 404) * 0.30 - 0.15), lerp(D.top, D.base + h * 0.004, seededAt(i, 405)), h * 0.0046, 0.46, i + 60)
+  }
+  for (let i = 1; i < 12; i++) {
+    const lx = D.x + D.half * (i / 12 * 1.8 - 0.9)
+    const ly = D.top - tall * 0.42
+    const R = h * 0.0055
+    const g = c.createRadialGradient(lx, ly, 0, lx, ly, R)
+    g.addColorStop(0, 'rgba(255,250,220,1)'); g.addColorStop(0.22, 'rgba(255,222,150,0.65)'); g.addColorStop(1, 'rgba(255,200,120,0)')
+    c.fillStyle = g
+    c.fillRect(lx - R, ly - R, R * 2, R * 2)
+  }
+}
+
+/** Light thrown up from the ground around somewhere worth lighting. */
+function floodlight (c, m, col, k = 0.75) {
+  const R = m.w * k
+  const g = c.createRadialGradient(m.x, m.base - m.h * 0.4, 0, m.x, m.base - m.h * 0.4, R)
+  g.addColorStop(0, `rgba(${col},0.50)`); g.addColorStop(1, `rgba(${col},0)`)
+  c.fillStyle = g
+  c.fillRect(m.x - R, m.base - m.h * 0.4 - R, R * 2, R * 2)
+}
+
+/** Dagdusheth: a gold shikhara over a marigold-hung gateway, lit all night. */
+function dagdusheth (c, L) {
+  const m = L.dagdusheth
+  const X = (k) => m.x + k * m.w
+  const Y = (k) => m.base - k * m.h
+  floodlight(c, m, '255,196,96', 0.85)
+  const dome = (cx, foot, hw, t) => {                  // tiers, narrowing to a kalash
+    for (let i = 0; i < 5; i++) {
+      const a = hw * (1 - i * 0.17)
+      c.fillStyle = i % 2 ? 'rgb(255,206,92)' : 'rgb(246,176,64)'
+      c.fillRect(X(cx - a), Y(foot + t * (i + 1) / 5), m.w * a * 2, m.h * t / 5 + 0.5)
+      c.fillStyle = 'rgba(150,74,30,0.35)'
+      c.fillRect(X(cx + a * 0.35), Y(foot + t * (i + 1) / 5), m.w * a * 0.65, m.h * t / 5 + 0.5)
+      c.fillStyle = 'rgb(255,240,190)'
+      c.fillRect(X(cx - a), Y(foot + t * (i + 1) / 5), m.w * a * 2, m.h * 0.012)
+    }
+    c.fillStyle = 'rgb(255,232,140)'
+    c.beginPath(); c.arc(X(cx), Y(foot + t + 0.035), m.w * hw * 0.26, 0, Math.PI * 2); c.fill()
+    c.fillRect(X(cx) - m.w * 0.004, Y(foot + t + 0.14), m.w * 0.008, m.h * 0.10)
+  }
+  dome(0, 0.50, 0.17, 0.42); dome(-0.34, 0.46, 0.085, 0.24); dome(0.34, 0.46, 0.085, 0.24)
+  c.fillStyle = 'rgb(255,240,214)'
+  c.fillRect(X(-0.46), Y(0.46), m.w * 0.92, m.h * 0.46)
+  c.fillStyle = 'rgb(206,92,64)'
+  c.fillRect(X(-0.48), Y(0.52), m.w * 0.96, m.h * 0.07)
+  for (const [k, hw, t] of [[-0.34, 0.075, 0.30], [0, 0.13, 0.38], [0.34, 0.075, 0.30]]) {
+    c.fillStyle = 'rgb(214,122,60)'
+    c.beginPath(); c.moveTo(X(k - hw), m.base); c.lineTo(X(k - hw), Y(t * 0.6)); c.quadraticCurveTo(X(k - hw), Y(t), X(k), Y(t * 1.04)); c.quadraticCurveTo(X(k + hw), Y(t), X(k + hw), Y(t * 0.6)); c.lineTo(X(k + hw), m.base); c.closePath(); c.fill()
+    c.fillStyle = 'rgb(255,222,130)'
+    c.fillRect(X(k - hw * 0.66), Y(t * 0.62), m.w * hw * 1.32, m.h * t * 0.62)
+  }
+  // Bappa, small and unmistakable, in the middle arch
+  c.fillStyle = 'rgb(236,104,40)'
+  c.beginPath(); c.ellipse(X(0), Y(0.09), m.w * 0.050, m.h * 0.09, 0, 0, Math.PI * 2); c.fill()
+  c.beginPath(); c.arc(X(0), Y(0.20), m.w * 0.028, 0, Math.PI * 2); c.fill()
+  c.beginPath(); c.ellipse(X(-0.032), Y(0.20), m.w * 0.018, m.h * 0.032, 0, 0, Math.PI * 2); c.ellipse(X(0.032), Y(0.20), m.w * 0.018, m.h * 0.032, 0, 0, Math.PI * 2); c.fill()
+  for (let i = 0; i <= 24; i++) {                      // marigolds along the front
+    c.fillStyle = i % 2 ? 'rgb(255,150,30)' : 'rgb(255,214,70)'
+    c.beginPath(); c.arc(X(-0.46 + i * 0.92 / 24), Y(0.44 - 0.05 * Math.abs(Math.sin(i * Math.PI / 6))), Math.max(0.8, m.w * 0.011), 0, Math.PI * 2); c.fill()
+  }
+}
+
+/** The University's main building: two arcades of grey stone and the tower. */
+function university (c, L) {
+  const m = L.university
+  const X = (k) => m.x + k * m.w
+  const Y = (k) => m.base - k * m.h
+  floodlight(c, m, '255,206,150', 0.62)
+  c.fillStyle = 'rgb(74,118,84)'                       // the lawn
+  c.beginPath(); c.ellipse(m.x, m.base + m.h * 0.04, m.w * 0.60, m.h * 0.13, 0, 0, Math.PI * 2); c.fill()
+  c.fillStyle = 'rgb(214,176,146)'
+  c.fillRect(X(-0.5), Y(0.42), m.w, m.h * 0.42)
+  c.fillStyle = 'rgb(150,84,76)'
+  c.beginPath(); c.moveTo(X(-0.52), Y(0.42)); c.lineTo(X(-0.46), Y(0.54)); c.lineTo(X(0.46), Y(0.54)); c.lineTo(X(0.52), Y(0.42)); c.closePath(); c.fill()
+  for (const row of [0.05, 0.24]) {
+    for (let i = 0; i < 13; i++) {
+      if (i === 6) continue
+      c.fillStyle = 'rgb(255,222,150)'
+      const ax = X(-0.46 + i * 0.073)
+      const aw = m.w * 0.044
+      c.fillRect(ax, Y(row + 0.09), aw, m.h * 0.09)
+      c.beginPath(); c.arc(ax + aw / 2, Y(row + 0.09), aw / 2, Math.PI, 0); c.fill()
+    }
+  }
+  c.fillStyle = 'rgb(236,198,164)'
+  c.fillRect(X(-0.065), Y(0.92), m.w * 0.13, m.h * 0.92)
+  c.fillStyle = 'rgba(110,64,74,0.35)'
+  c.fillRect(X(0.025), Y(0.92), m.w * 0.04, m.h * 0.92)
+  c.fillStyle = 'rgb(255,226,160)'
+  for (const t of [0.12, 0.40, 0.66]) c.fillRect(X(-0.030), Y(t + 0.13), m.w * 0.045, m.h * 0.12)
+  c.fillStyle = 'rgb(150,84,76)'
+  c.fillRect(X(-0.078), Y(0.96), m.w * 0.156, m.h * 0.05)
+  c.fillRect(X(-0.004), Y(1.24), Math.max(0.8, m.w * 0.008), m.h * 0.28)
+  for (const [i, col] of ['rgb(255,153,51)', 'rgb(250,250,250)', 'rgb(40,150,70)'].entries()) { c.fillStyle = col; c.fillRect(X(0.004), Y(1.24 - i * 0.045), m.w * 0.075, m.h * 0.046) }
+}
+
+/** The stadium by Swargate, its four floodlights on. */
+function stadium (c, L) {
+  const m = L.stadium
+  if (!m) return
+  const y = m.base - m.h * 0.45
+  const oval = (rx, ry, col) => { c.fillStyle = col; c.beginPath(); c.ellipse(m.x, y, m.w * rx, m.h * ry, 0, 0, Math.PI * 2); c.fill() }
+  oval(0.50, 0.62, 'rgb(150,120,150)'); oval(0.45, 0.52, 'rgb(208,176,186)'); oval(0.36, 0.38, 'rgb(96,176,98)'); oval(0.22, 0.22, 'rgb(122,200,112)')
+  c.fillStyle = 'rgb(214,184,130)'
+  c.fillRect(m.x - m.w * 0.012, y - m.h * 0.10, m.w * 0.024, m.h * 0.20)
+  for (const [kx, ky] of [[-0.42, -0.35], [0.42, -0.35], [-0.42, 0.35], [0.42, 0.35]]) {
+    const px = m.x + m.w * kx
+    const py = y + m.h * ky
+    c.fillStyle = 'rgb(190,180,200)'
+    c.fillRect(px, py - m.h * 1.1, Math.max(1, m.w * 0.012), m.h * 1.1)
+    const R = m.h * 0.8
+    const g = c.createRadialGradient(px, py - m.h * 1.1, 0, px, py - m.h * 1.1, R)
+    g.addColorStop(0, 'rgba(255,255,255,1)'); g.addColorStop(0.2, 'rgba(230,240,255,0.6)'); g.addColorStop(1, 'rgba(210,226,255,0)')
+    c.fillStyle = g
+    c.fillRect(px - R, py - m.h * 1.1 - R, R * 2, R * 2)
+  }
+}
+
+/** The IT parks: blue glass, every floor still working. */
+function glassTowers (c, L) {
+  const m = L.glass
+  for (const [i, [k, wd, t]] of [[-0.42, 0.20, 0.62], [-0.18, 0.17, 1], [0.05, 0.22, 0.78], [0.32, 0.18, 0.92]].entries()) {
+    const x = m.x + k * m.w
+    const tw = wd * m.w
+    const th = t * m.h
+    const g = c.createLinearGradient(x, 0, x + tw, 0)
+    g.addColorStop(0, 'rgb(112,136,186)'); g.addColorStop(0.7, 'rgb(84,96,150)'); g.addColorStop(1, 'rgb(62,62,108)')
+    c.fillStyle = g
+    c.beginPath(); c.moveTo(x, m.base); c.lineTo(x, m.base - th + (i % 2) * th * 0.06); c.lineTo(x + tw, m.base - th + ((i + 1) % 2) * th * 0.06); c.lineTo(x + tw, m.base); c.closePath(); c.fill()
+    const n = Math.round(th / Math.max(3, m.h * 0.07))
+    for (let f = 1; f < n; f++) for (let q = 0; q < 4; q++) {
+      if (seededAt(i * 97 + f * 4 + q, 411) > 0.66) continue
+      c.fillStyle = seededAt(i * 97 + f * 4 + q, 412) < 0.6 ? 'rgba(206,236,255,0.9)' : 'rgba(255,226,160,0.9)'
+      c.fillRect(x + tw * (0.10 + q * 0.21), m.base - th * f / n, tw * 0.16, th / n * 0.45)
+    }
+    c.fillStyle = 'rgb(255,90,80)'
+    c.beginPath(); c.arc(x + tw / 2, m.base - th - m.h * 0.02, Math.max(1, m.h * 0.018), 0, Math.PI * 2); c.fill()
+  }
+}
+
 /** Is there something other than flats on this bit of ground? */
 function taken (x0, x1, y0, y1, L, w, h) {
   for (let i = 0; i <= 4; i++) {
     const y = lerp(y0, y1, i / 4)
     for (const p of [riverAt(y, w, h), roadAt(y, w, h)]) if (p && x1 > p[0] - p[1] * 1.15 && x0 < p[0] + p[1] * 1.15) return true
+  }
+  const D = L.dam
+  if (x1 > D.x - D.half * 1.1 && x0 < D.x + D.half * 1.1 && y1 > D.lake - h * 0.002 && y0 < D.base + h * 0.006) return true
+  for (const m of [L.dagdusheth, L.university, L.stadium, L.glass]) {
+    if (m && x1 > m.x - m.w * 0.54 && x0 < m.x + m.w * 0.54 && y1 > m.base - m.h * 1.15 && y0 < m.base + h * 0.003) return true
   }
   const v = L.wada
   return x1 > v.x - v.w * 0.52 && x0 < v.x + v.w * 0.52 && y1 > v.base - v.h * 1.5 && y0 < v.base + v.h * 0.12
@@ -337,17 +599,22 @@ function paintCity (c, w, h, front) {
     c.fillStyle = ground
     c.fillRect(0, h * TOP, w, h)
     river(c, L, w, h)
+    khadakwasla(c, L, w, h)
   }
   let hillDone = false
   let bridgeDone = false
   let wadaDone = false
   let roadDone = false
+  // each drawn when the rows of flats get as near as it is
+  const due = [[L.stadium, stadium], [L.university, university], [L.glass, glassTowers], [L.dagdusheth, dagdusheth]]
+    .filter(([m]) => m && (m.base > h * FRONT) === front).sort((a, b) => a[0].base - b[0].base)
   for (let j = 0; j < ROWS; j++) {
     const d = j / (ROWS - 1)
     const y = h * (TOP + 0.004 + 0.415 * Math.pow(d, 1.42))
     if ((y > h * FRONT) !== front) continue
     if (!front && !hillDone && y > L.parvati.base) { parvatiHill(c, L, w, h); hillDone = true }
     if (!front && !bridgeDone && y > L.bridge.y) { bridge(c, L, w, h); bridgeDone = true }
+    while (due.length && y > due[0][0].base) due.shift()[1](c, L)
     if (front && !roadDone) { road(c, w, h); roadDone = true }
     if (front && !wadaDone && y > L.wada.base) { shaniwarWada(c, L); wadaDone = true }
     const fl = h * (0.0024 + 0.0185 * Math.pow(d, 1.5))           // one storey
@@ -365,12 +632,15 @@ function paintCity (c, w, h, front) {
           block(c, x, y + jog, tower ? bw * 0.7 : bw, floors, fl, d, i)
           if (tower) { c.fillStyle = 'rgb(255,90,80)'; c.beginPath(); c.arc(x + bw * 0.3, y + jog - bh - fl, Math.max(1, fl * 0.3), 0, Math.PI * 2); c.fill() }
         } else tree(c, x + bw * 0.5, y + jog, fl * 2.4, d, i)
+      } else if (d > 0.2 && !taken(x, x + bw, y - fl * 1.8, y, L, w, h)) {   // no room for flats: a low hedge of trees
+        for (let k = 0; k < 3; k++) tree(c, x + bw * (0.15 + k * 0.35), y + jog, fl * (0.9 + r(8 + k) * 0.7), d, i + k * 31)
       }
       const tx = x + bw + fl * 0.4
       if (r(5) < 0.62 && !taken(tx - fl * 1.6, tx + fl * 1.6, y - fl * 1.5, y, L, w, h)) tree(c, tx, y + jog + fl * 0.6, fl * (1.0 + r(6) * 0.9), d, i + 7)
       x += bw + fl * (0.3 + r(7) * 1.3)
     }
   }
+  for (const [, draw] of due) draw(c, L)
   if (!front && !hillDone) parvatiHill(c, L, w, h)
   if (!front && !bridgeDone) bridge(c, L, w, h)
   if (front && !wadaDone) shaniwarWada(c, L)
@@ -420,8 +690,17 @@ export function sheets (env) {
 const PLACES = [
   ['Parvati 🛕', (L, w, h) => [L.parvati.x, L.parvati.top - h * 0.062]],
   ['Shaniwar Wada', (L, w, h) => [L.wada.x, L.wada.base + h * 0.022]],
-  ['Sinhagad', (L, w, h) => [L.sinhagad.x, L.sinhagad.top - h * 0.044]]
+  ['Sinhagad Fort 🚩', (L, w, h) => [L.sinhagad.x, L.sinhagad.top - h * 0.050]],
+  ['Khadakwasla Dam 💧', (L, w, h) => [w * (L.tall ? 0.76 : 0.80), h * (L.tall ? 0.426 : 0.430)]],
+  ['Dagdusheth 🙏', (L, w, h) => [L.dagdusheth.x, L.dagdusheth.base - L.dagdusheth.h * 1.1 - h * 0.020]],
+  ['Pune University', (L, w, h) => [L.university.x, L.university.base - L.university.h * 1.28 - h * 0.018]]
 ]
+
+/** Every name, and where it goes. */
+export function placeLabels (w, h) {
+  const L = puneLayout(w, h)
+  return PLACES.map(([name, where]) => { const [x, y] = where(L, w, h); return { name, x, y } })
+}
 
 export function drawPune (ctx, env) {
   ctx._layer?.('pune')
@@ -467,6 +746,41 @@ export function drawPune (ctx, env) {
     ctx.fillRect(w * seededAt(i, 387), y, r * 2, r * 2)
   }
 
+  // water coming through the gates, and light sliding about on the lake
+  const D = L.dam
+  for (const g of SPILL) {
+    for (let i = 0; i < 4; i++) {
+      const u = (ck * 0.9 + i / 4 + g * 0.17) % 1
+      ctx.fillStyle = `rgba(120,150,210,${0.55 * (1 - u)})`
+      ctx.fillRect(gateX(D, g) + D.half * 0.022 * (seededAt(g * 4 + i, 421) * 2 - 1), lerp(D.top + (D.base - D.top) * 0.35, D.base, u), Math.max(0.8, D.half * 0.010), h * 0.0028)
+    }
+  }
+  for (let i = 0; i < 14; i++) {
+    const a = Math.max(0, Math.sin(ck * (0.8 + seededAt(i, 422)) + i * 1.9))
+    ctx.fillStyle = `rgba(255,248,226,${a * 0.85})`
+    ctx.fillRect(D.x + D.half * (seededAt(i, 423) * 1.3 - 0.65), lerp(D.lake + h * 0.012, D.top - h * 0.004, seededAt(i, 424)), D.half * 0.05, Math.max(0.9, h * 0.0013))
+  }
+  // somebody driving up to the fort, and somebody coming down
+  for (let i = 0; i < 4; i++) {
+    const u = (ck * 0.030 + i / 4) % 1
+    const [gx, gy] = along(ghat(w, h), i % 2 ? 1 - u : u)
+    ctx.fillStyle = i % 2 ? 'rgb(255,255,236)' : 'rgb(255,92,76)'
+    ctx.beginPath(); ctx.arc(gx, gy, Math.max(1.1, h * 0.0019), 0, Math.PI * 2); ctx.fill()
+  }
+  // the late flight, coming in to Lohegaon
+  {
+    const u = (ck * 0.022 + 0.12) % 1
+    const px = w * lerp(-0.05, 1.05, u)
+    const py = h * lerp(0.20, 0.36, u)
+    const z = h * 0.010
+    ctx.fillStyle = 'rgb(206,196,226)'
+    ctx.beginPath(); ctx.ellipse(px, py, z, z * 0.17, 0.12, 0, Math.PI * 2); ctx.fill()
+    ctx.beginPath(); ctx.moveTo(px - z * 0.95, py - z * 0.10); ctx.lineTo(px - z * 1.15, py - z * 0.62); ctx.lineTo(px - z * 0.65, py - z * 0.10); ctx.closePath(); ctx.fill()
+    ctx.beginPath(); ctx.moveTo(px + z * 0.15, py); ctx.lineTo(px - z * 0.45, py + z * 0.50); ctx.lineTo(px - z * 0.20, py); ctx.closePath(); ctx.fill()
+    ctx.fillStyle = Math.sin(ck * 6) > 0.4 ? 'rgb(255,80,80)' : 'rgb(255,250,226)'
+    ctx.beginPath(); ctx.arc(px + z * 0.95, py + z * 0.10, Math.max(1.1, z * 0.18), 0, Math.PI * 2); ctx.fill()
+  }
+
   // the breath of haze where the city meets the sky
   const haze = ctx.createLinearGradient(0, h * 0.425, 0, h * 0.53)
   haze.addColorStop(0, 'rgba(255,168,120,0)')
@@ -485,7 +799,7 @@ export function drawPune (ctx, env) {
     ctx.shadowColor = 'rgba(30,10,40,0.95)'
     ctx.shadowBlur = 8
     ctx.fillStyle = 'rgb(255,244,214)'
-    for (const [name, where] of PLACES) ctx.fillText(name, ...where(L, w, h))
+    for (const l of placeLabels(w, h)) ctx.fillText(l.name, l.x, l.y)
     ctx.restore()
   }
 }

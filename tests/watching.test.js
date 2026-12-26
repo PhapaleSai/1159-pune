@@ -39,7 +39,7 @@ test('every moment of the film belongs to exactly one place', () => {
   for (let i = 0; i <= 4000; i++) {
     const s = i / 4000
     const e = makeEnv(s, 400, 300)
-    expect([e.room > 0, e.ride > 0, e.cafe > 0, e.hill > 0].filter(Boolean).length, `at ${s}`).toBe(1)
+    expect([e.room > 0, e.ride > 0, e.pani > 0, e.cafe > 0, e.hill > 0].filter(Boolean).length, `at ${s}`).toBe(1)
   }
   expect(makeEnv(ROOM_TWO[1], 400, 300).ride).toBeGreaterThan(0)
 })
@@ -73,7 +73,7 @@ test('it stays evening until they are out of the door', () => {
   expect(workAt(0.40)).toBe(1)
   expect(workAt(ROOM_TWO[1] - 0.001)).toBe(1)
   expect(clockLabel(0.40)).toMatch(/^20:/)
-  expect(clockLabel(0.50)).toMatch(/^2[01]:/)      // on the road, not 23:37
+  expect(clockLabel(0.45)).toMatch(/^2[01]:/)      // on the road, not 23:37
 })
 
 test('the working day has real time on screen', () => {

@@ -112,7 +112,6 @@ html, body {
 .title__line { margin: 0 0 1rem; }
 .title__line input { font: inherit; width: 11rem; max-width: 55vw; padding: 0.2rem 0.3rem; }
 .title__line button { font: 14px/1.2 Arial, sans-serif; padding: 0.55rem 0.8rem; margin: 0 0.4rem 0.5rem 0; cursor: pointer; }
-.title__small { margin: 0; font-size: 0.85rem; color: #555; }
 
 .mute {
   position: fixed;
@@ -139,6 +138,7 @@ html, body {
 
 /* The end page is the last thing anyone sees: the clock, the year and the
    sound control have no business on top of it. */
+body.homeward .clock,
 body.ending .clock,
 body.ending .mute {
   opacity: 0 !important;
@@ -267,6 +267,7 @@ body.ending .replay {
 }
 .curtains__title p { margin: 0; animation: arrive 0.9s 0.55s cubic-bezier(0.2, 0.9, 0.3, 1.15) both; }
 .curtains__title .curtains__for { font: 600 clamp(2rem, 8vmin, 4.4rem)/1.1 var(--hand); animation-delay: 0.35s; overflow-wrap: anywhere; }
+.curtains__for mark { color: #fff8e6; background: linear-gradient(100deg, #ff4f7b, #ff9a3c); border-radius: 0.35em; padding: 0 0.32em 0.04em; box-shadow: 0 0 1.1em rgba(255, 130, 90, 0.75); text-shadow: 0 1px 6px rgba(120, 10, 40, 0.6); -webkit-box-decoration-break: clone; box-decoration-break: clone; }
 .curtains__title .curtains__what { font-size: clamp(2.2rem, 10.5vmin, 6.6rem); line-height: 1.05; margin: 0.25em 0; text-wrap: balance; }
 .curtains__title .curtains__by { font-size: clamp(1rem, 3.4vmin, 1.7rem); letter-spacing: 0.06em; animation-delay: 0.8s; }
 @keyframes arrive { from { opacity: 0; transform: scale(0.7) translateY(0.4em) } to { opacity: 1; transform: none } }

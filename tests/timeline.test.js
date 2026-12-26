@@ -85,8 +85,8 @@ test('the clock reads morning while it is morning', () => {
 
 test('he gets up and walks out at the end of the morning', () => {
   expect(walkAt(0.22)).toBe(0)                    // still on the bed
-  expect(walkAt(0.40)).toBeGreaterThan(0)         // on his feet
-  expect(walkAt(ROOM_TWO[1] - 0.002)).toBeCloseTo(1, 1)   // at the door
+  expect(walkAt(0.42)).toBeGreaterThan(0)         // on his feet
+  expect(walkAt(ROOM_TWO[1] - 0.0005)).toBeCloseTo(1, 1)   // at the door
   expect(walkAt(0.60)).toBe(0)                    // outside; nothing to walk through
   // it runs forward, never back
   let prev = -1
@@ -117,8 +117,9 @@ test('the 31st runs nine to eight, and the clock says so', () => {
 
 test('the ride happens between the flat and the hill', () => {
   expect(rideAt(0.40)).toBe(0)            // still indoors
-  expect(rideAt(0.46)).toBeGreaterThan(0) // on the road
+  expect(rideAt(0.45)).toBeGreaterThan(0) // on the road
   expect(rideAt(0.50)).toBe(0)            // stopped for coffee
+  expect(rideAt(0.47)).toBe(0)            // and before that, for panipuri
   expect(hillAt(0.50)).toBe(0)
   expect(hillAt(0.70)).toBe(1)            // up on Taljai
   expect(rideAt(0.70)).toBe(0)            // and the riding is done

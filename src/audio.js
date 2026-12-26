@@ -19,13 +19,22 @@ export const EVENTS = [
   { id: 'birds-1',   t: 0.094, kind: 'birds', v: 0 },
   { id: 'birds-2',   t: 0.115, kind: 'birds', v: 1 },
   { id: 'open',      t: 0.133, kind: 'click', v: 0 },         // the laptop opens
-  { id: 'shut',      t: 0.268, kind: 'click', v: 1 },         // and shuts
-  { id: 'doorbell',  t: 0.279, kind: 'doorbell' },            // the two of them
-  { id: 'cheers',    t: 0.4731, kind: 'clink' },               // three glasses
+  { id: 'shut',      t: 0.2643, kind: 'click', v: 1 },         // and shuts
+  { id: 'doorbell',  t: 0.2727, kind: 'doorbell' },            // the two of them
+  { id: 'latch',     t: 0.2931, kind: 'click', v: 1 },         // Mom, at the door
+  { id: 'crunch-1',  t: 0.4162, kind: 'crunch' },              // panipuri
+  { id: 'crunch-2',  t: 0.4325, kind: 'crunch' },
+  { id: 'cheers',    t: 0.4810, kind: 'clink' },               // three glasses
   { id: 'bell-1',    t: 0.560, kind: 'bell', v: 0 },          // Parvati, across the valley
-  { id: 'rocket-1',  t: 0.700, kind: 'rocket', v: 0 },
+  { id: 'rocket-1',  t: 0.5649, kind: 'rocket', v: 0.3 },
+  { id: 'rocket-2',  t: 0.6169, kind: 'rocket', v: 0.38 },
+  { id: 'rocket-3',  t: 0.6623, kind: 'rocket', v: 0.45 },
+  { id: 'rocket-4',  t: 0.7143, kind: 'rocket', v: 0.5 },
+  { id: 'rocket-5',  t: 0.7597, kind: 'rocket', v: 0.55 },
+  { id: 'rocket-6',  t: 0.8052, kind: 'rocket', v: 0.6 },
+  { id: 'rocket-7',  t: 0.8506, kind: 'rocket', v: 0.7 },
   { id: 'bell-2',    t: 0.970, kind: 'bell', v: 1 },          // midnight
-  { id: 'rocket-2',  t: 0.978, kind: 'rocket', v: 1 }
+  { id: 'volley',    t: 0.974, kind: 'volley' }               // and everybody lets go at once
 ]
 
 const C3 = 130.81; const D3 = 146.83; const G3 = 196.00; const A3 = 220.00; const B3 = 246.94
@@ -70,19 +79,22 @@ export const ARRANGEMENTS = {
   night: { beat: 0.78, octave: 2, gain: 0.050, bass: 0.035, chords: false, rest: 4 },
   morning: { beat: 0.50, octave: 2, gain: 0.055, bass: 0.050, chords: true, rest: 1 },
   day: { beat: 0.40, octave: 1, gain: 0.055, bass: 0.050, chords: true, rest: 3 },
+  panipuri: { beat: 0.27, octave: 2, gain: 0.050, bass: 0.075, chords: true, rest: 2 },
   cafe: { beat: 0.46, octave: 1, gain: 0.060, bass: 0.070, chords: true, rest: 2 },
   ride: { beat: 0.31, octave: 1, gain: 0.075, bass: 0.080, chords: true, rest: 1 },
   hill: { beat: 0.66, octave: 1, gain: 0.085, bass: 0.065, chords: true, rest: 3 },
   finale: { beat: 0.50, octave: 1, gain: 0.115, bass: 0.090, chords: true, rest: 4, full: true }
 }
 
-export function sectionAt (s, burst = false) {
+export function sectionAt (s, burst = false, tune = null) {
+  if (tune) return tune
   if (burst) return 'finale'
   if (s < 0) return null
   if (s < 0.205) return 'night'
   if (s < 0.250) return 'morning'
   if (s < 0.4405) return 'day'
-  if (s >= 0.485 && s < 0.530) return 'cafe'
+  if (s >= 0.461 && s < 0.497) return 'panipuri'
+  if (s >= 0.497 && s < 0.533) return 'cafe'
   if (s < 0.560) return 'ride'
   if (s < 0.830) return 'hill'
   return null               // the countdown, and the spark: hold your breath
@@ -177,13 +189,23 @@ export function createAudio ({ AudioCtor = (typeof window !== 'undefined' ? (win
     src.stop(at + dur + 0.05)
   }
 
-  /** A shell opening: the crack, the thump under it, and its crackle. */
+  /**
+   * A shell opening: the crack, the boom under it you feel more than hear,
+   * its echo off the buildings, and then the crackle coming down.
+   */
   function shell (at, size) {
-    snap(0.09, 900, 0.30 * size, at)
-    snap(0.35, 260, 0.34 * size, at)
-    slide(120, 42, 0.55, 0.34 * size, at)
-    const n = Math.round(9 * size)
-    for (let i = 0; i < n; i++) snap(0.03, 2200 + Math.random() * 2400, 0.07 * size * (1 - i / n), at + 0.35 + i * 0.09 + Math.random() * 0.06)
+    snap(0.10, 1100, 0.95 * size, at)
+    snap(0.55, 220, 1.35 * size, at)
+    slide(130, 40, 0.75, 0.50 * size, at)
+    snap(0.60, 170, 0.45 * size, at + 0.32)
+    const n = Math.round(16 * size)
+    for (let i = 0; i < n; i++) snap(0.035, 2000 + Math.random() * 3000, 0.26 * size * (1 - i / n), at + 0.30 + i * 0.075 + Math.random() * 0.06)
+  }
+
+  /** One going up, whistling, and then opening. */
+  function rocket (at, size) {
+    slide(620, 2100, 0.85, 0.035 + 0.02 * size, at)
+    shell(at + 0.90, size)
   }
 
   function play (ev) {
@@ -212,8 +234,13 @@ export function createAudio ({ AudioCtor = (typeof window !== 'undefined' ? (win
         for (const [m, g] of [[1, 0.09], [2.01, 0.04], [2.98, 0.018]]) pluck((ev.v ? C5 : G4) * m, 3.2, g, now, 0.1)
         break
       case 'rocket':
-        slide(700, 1900, 1.0, 0.03, now)
-        shell(now + 1.1, ev.v ? 0.75 : 0.35)
+        rocket(now, ev.v)
+        break
+      case 'volley':
+        for (let i = 0; i < 9; i++) rocket(now + i * 0.62 + (i % 3) * 0.13, 0.55 + (i % 3) * 0.16)
+        break
+      case 'crunch':
+        for (let i = 0; i < 4; i++) snap(0.05, 1800 + i * 300, 0.16, now + i * 0.11)
         break
     }
   }
@@ -249,9 +276,9 @@ export function createAudio ({ AudioCtor = (typeof window !== 'undefined' ? (win
      * clock, so a slow frame never makes the music stumble. When the scene
      * changes the new arrangement starts from the top of the tune.
      */
-    score (s, burst = false) {
+    score (s, burst = false, tune = null) {
       if (!live()) return
-      const want = sectionAt(s, burst)
+      const want = sectionAt(s, burst, tune)
       const now = ac.currentTime
       if (want !== section) {
         section = want
@@ -280,11 +307,19 @@ export function createAudio ({ AudioCtor = (typeof window !== 'undefined' ? (win
       ;[G3, D4, G4, B4, D5, G4 * 2, B4 * 2, D5 * 2].forEach((f, i) => pluck(f, 2.6, 0.075, now + 0.35 + i * 0.13, 0.3))
     },
 
+    /** A small room, enjoying itself: hands, never a recording of anybody. */
+    applause () {
+      if (!live()) return
+      const now = ac.currentTime
+      for (let i = 0; i < 46; i++) snap(0.022, 1300 + Math.random() * 900, 0.055 * Math.sin((i + 1) / 47 * Math.PI), now + 0.3 + i * 0.045 + Math.random() * 0.04)
+    },
+
     /** One cracker in the sky, called by the layer that drew it. */
     pop (size = 0.5, far = 0.5) {
       if (!live()) return
-      const g = (0.02 + 0.05 * size) * (1.1 - 0.7 * Math.max(0, Math.min(1, far)))
-      snap(0.05, 700 + Math.random() * 500, g)
+      const g = (0.07 + 0.15 * size) * (1.1 - 0.7 * Math.max(0, Math.min(1, far)))
+      snap(0.07, 700 + Math.random() * 500, g * 1.5)
+      snap(0.30, 240, g * 1.1)
       slide(150, 60, 0.18, g * 1.2)
     },
 
@@ -301,8 +336,10 @@ export function createAudio ({ AudioCtor = (typeof window !== 'undefined' ? (win
       if (!live()) return
       const now = ac.currentTime
       slide(500, 2100, 0.35, 0.05, now)
-      shell(now + 0.30, 1)
-      for (const [at, size] of [[1.5, 0.5], [2.6, 0.4], [4.4, 0.45], [6.8, 0.35], [9.6, 0.4]]) shell(now + at, size)
+      shell(now + 0.30, 1.15)
+      // and then the whole city joins in, over the tune and not on top of it
+      const after = [1.2, 1.7, 2.3, 3.0, 3.6, 4.4, 5.0, 5.9, 6.6, 7.4, 8.3, 9.0, 10.0, 11.0, 12.2]
+      after.forEach((at, i) => (i % 3 ? shell : rocket)(now + at, 0.45 + (i * 7 % 5) * 0.09))
     },
 
     update (t, jump = 0) {

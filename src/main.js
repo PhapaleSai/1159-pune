@@ -70,9 +70,14 @@ function begin (withSound) {
   viewer.name = cleanName(nameBox.value)
   try { safeStorage('sessionStorage')?.setItem('name', viewer.name) } catch { /* never mind */ }
   viewer.thought = deal(THOUGHTS, 'thoughts-seen', safeStorage('localStorage'))
-  viewer.joke = deal(JOKES, 'jokes-seen', safeStorage('localStorage'))
+  viewer.joke = deal(JOKES, 'jokes-seen-2', safeStorage('localStorage'))
   nameBox.blur()                                  // puts a phone's keyboard away
-  document.getElementById('for').textContent = viewer.name ? `${viewer.name}, this one is for you` : 'This one is for you'
+  const forWhom = document.getElementById('for')
+  if (viewer.name) {
+    const mark = document.createElement('mark')
+    mark.textContent = viewer.name              // as text: it is whatever they typed
+    forWhom.replaceChildren(mark, ', this one is for you')
+  } else forWhom.textContent = 'This one is for you'
   const dust = document.getElementById('dust')
   for (let i = 0; i < 46; i++) {
     const a = i * 2.399
@@ -158,15 +163,18 @@ window.addEventListener('keydown', (e) => {
 // position in the film. Checking one frame otherwise means playing the two
 // minutes in front of it.
 let seekTo = null
+let skipped = 0
 if (typeof location !== 'undefined' && /(^|[?&])dev\b/.test(location.search)) {
   window.__seek = (v) => { seekTo = Math.max(0, Math.min(0.9999, Number(v) || 0)) }
+  window.__skip = (secs) => { skipped += Number(secs) || 0 }      // on through the way home
 }
 
 let lastNow = null
+let lastScene = null
 let prevBursts = []
 // a cracker night is busy, but not every frame: this rations the pops
-const POP_RATE = 6
-const POP_MAX = 5
+const POP_RATE = 9
+const POP_MAX = 8
 let popBudget = POP_MAX
 function frame (now) {
   const seconds = now / 1000
@@ -175,7 +183,8 @@ function frame (now) {
   let s = projector.update(dt)
   if (seekTo !== null) s = seekTo
 
-  finale.update(finaleAt(s), seconds)
+  finale.update(finaleAt(s), seconds + skipped)
+  const coda = finale.coda
   // the prompt to go on: only once the film has actually stopped, and only
   // after a beat, so it never hurries the shot it is sitting under
   const atEmber = s > 0.95
@@ -191,6 +200,7 @@ function frame (now) {
   // the film's own furniture steps aside for the last page
   const ending = finale.epilogue > 0.04
   document.body.classList.toggle('ending', ending)
+  document.body.classList.toggle('homeward', !!coda)
   if (ending && replayBtn.hidden) replayBtn.hidden = false
   renderer.draw(s)
   // the film's own position, for tooling to wait on
@@ -198,7 +208,14 @@ function frame (now) {
   canvas.dataset.waiting = projector.waiting ? '1' : '0'
   text.update(s)
   audio.update(filmT(s), 0)
-  audio.score?.(running ? s : -1, finale.burst)
+  audio.score?.(running ? s : -1, finale.burst, coda && !ending ? coda.tune : null)
+  if (coda && coda.scene !== lastScene) {
+    lastScene = coda.scene
+    try {
+      if (lastScene === 'scold') audio.playFor?.('doorbell')
+      if (lastScene === 'comedy') audio.applause?.()
+    } catch { /* silent film */ }
+  }
 
   // Every cracker you can see makes its own noise, because the sky and the
   // soundtrack now come from the same function.

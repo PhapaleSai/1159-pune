@@ -40,13 +40,17 @@ export const ROOM_TWO = [0.209, 0.4405]
 //   0.209 - 0.250   09:00, he wakes
 //   0.250 - 0.350   10:00 to 20:00, working from home; the sun crosses
 //                   the room and goes out while he sits there
-//   0.350 - 0.385   20:00, the laptop shuts; two friends at the door
-//   0.385 - 0.4405  down the stairs and onto the scooters
-//   0.4405 - 0.560  the ride, with a stop at Neha Cafe; then the hill
+//   0.350 - 0.3705  20:00, the laptop shuts and the bell goes
+//   0.3705 - 0.392  Mom opens the door to his two friends
+//   0.392 - 0.414   they come over to him
+//   0.414 - 0.4405  down the stairs, and all three onto one scooter
+//   0.4405 - 0.560  the ride, stopping for panipuri and for coffee; then the hill
 export const WORK = [0.250, 0.350]
-export const SHUTDOWN = [0.350, 0.385]
+export const SHUTDOWN = [0.350, 0.414]
+export const DOOR = [0.3705, 0.392]
 export const RIDE = [0.4405, 0.560]
-export const CAFE = [0.485, 0.530]
+export const PANI = [0.461, 0.497]
+export const CAFE = [0.497, 0.533]
 export const HILL_START = 0.560
 
 export function roomAt (s) {
@@ -84,8 +88,9 @@ export function morningProgress (s) {
 export function clockLabel (s) {
   const label = (mins) => `${String(Math.floor(mins / 60)).padStart(2, '0')}:${String(mins % 60).padStart(2, '0')}`
   if (s < ROOM_TWO[0]) return label(Math.round((nightAt(s).hour % 24) * 60))
-  if (cafeAt(s) > 0) return label(21 * 60 + 5 + Math.round(cafeAt(s) * 70))
-  if (rideAt(s) > 0) return label((s < CAFE[0] ? 20 * 60 + 40 : 22 * 60 + 25) + Math.round(rideAt(s) * 50))
+  if (cafeAt(s) > 0) return label(21 * 60 + 30 + Math.round(cafeAt(s) * 50))
+  if (paniAt(s) > 0) return label(21 * 60 + Math.round(paniAt(s) * 25))
+  if (rideAt(s) > 0) return label((s < PANI[0] ? 20 * 60 + 40 : 22 * 60 + 25) + Math.round(rideAt(s) * 50))
   if (morningAt(s)) {
     // Nine when he wakes, ten when he starts, eight when he stops, and
     // half past by the time they are out of the door.
@@ -111,18 +116,34 @@ export const workdayAt = (s) => (s >= WORK[0] && s < ROOM_TWO[1] ? 1 : 0)
 /** The laptop closing, and the two of them arriving. Holds until they go. */
 export function shutdownAt (s) {
   if (s < SHUTDOWN[0] || s >= ROOM_TWO[1]) return 0
-  return clamp01((s - SHUTDOWN[0]) / (SHUTDOWN[1] - SHUTDOWN[0]))
+  // it shuts; it waits while the door is answered; then the two of them
+  // walk in and are standing beside him well before the film stops for a tap
+  if (s < DOOR[0]) return 0.29 * (s - SHUTDOWN[0]) / (DOOR[0] - SHUTDOWN[0])
+  if (s < DOOR[1]) return 0.30
+  return 0.30 + 0.70 * clamp01((s - DOOR[1]) / ((SHUTDOWN[1] - DOOR[1]) * 0.62))
+}
+
+/** At the front door, 0..1. */
+export function doorAt (s) {
+  if (s < DOOR[0] || s >= DOOR[1]) return 0
+  return Math.max(1e-6, (s - DOOR[0]) / (DOOR[1] - DOOR[0]))
 }
 
 /**
- * On the road, in two legs with a cold coffee between them. Never quite zero
+ * On the road, in two legs with something to eat between them. Never quite zero
  * while they are riding; exactly zero while they are stopped.
  */
 export function rideAt (s) {
-  if (s < RIDE[0] || s >= RIDE[1] || cafeAt(s) > 0) return 0
-  return s < CAFE[0]
-    ? Math.max(1e-6, 0.35 * (s - RIDE[0]) / (CAFE[0] - RIDE[0]))
+  if (s < RIDE[0] || s >= RIDE[1] || paniAt(s) > 0 || cafeAt(s) > 0) return 0
+  return s < PANI[0]
+    ? Math.max(1e-6, 0.35 * (s - RIDE[0]) / (PANI[0] - RIDE[0]))
     : 0.45 + 0.55 * (s - CAFE[1]) / (RIDE[1] - CAFE[1])
+}
+
+/** Stopped at the panipuri cart, 0..1. */
+export function paniAt (s) {
+  if (s < PANI[0] || s >= PANI[1]) return 0
+  return Math.max(1e-6, (s - PANI[0]) / (PANI[1] - PANI[0]))
 }
 
 /** Stopped at the cafe, 0..1. */
@@ -151,7 +172,7 @@ export function hillAt (s) {
 }
 
 /** When the three of them set off for the door. */
-export const WALK_START = 0.385
+export const WALK_START = 0.414
 
 export function walkAt (s) {
   if (s < WALK_START || s >= ROOM_TWO[1]) return 0

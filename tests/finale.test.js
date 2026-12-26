@@ -2,6 +2,7 @@ import { skyBursts, emberLabelAt, emberPoint } from '../src/layers/finaleLayer.j
 import { hillLayout } from '../src/layers/hilltop.js'
 import { test, expect } from 'vitest'
 import { createFinale, emberAt, ASSEMBLE_S, HOLD_S, FADE_S } from '../src/finale.js'
+import { CODA_S } from '../src/coda.js'
 
 test('the ember drifts to the glass and then waits', () => {
   expect(emberAt(0).y).toBeGreaterThan(emberAt(1).y)   // rises toward the window
@@ -55,9 +56,9 @@ test('the greeting is held long enough to read before the end page', () => {
   expect(fin.touch()).toBe(true)
   fin.update(1, ASSEMBLE_S + 1)
   expect(fin.epilogue).toBe(0)                 // still reading the greeting
-  fin.update(1, ASSEMBLE_S + HOLD_S + 0.1)
+  fin.update(1, ASSEMBLE_S + HOLD_S + CODA_S + 0.1)
   expect(fin.epilogue).toBeGreaterThan(0)      // it begins
-  fin.update(1, ASSEMBLE_S + HOLD_S + FADE_S)
+  fin.update(1, ASSEMBLE_S + HOLD_S + CODA_S + FADE_S)
   expect(fin.epilogue).toBe(1)
 })
 
