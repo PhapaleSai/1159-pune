@@ -63,7 +63,7 @@ try { nameBox.value = cleanName(safeStorage('sessionStorage')?.getItem('name')) 
 /** Who it is for, and what the last page will say to them. */
 const viewer = { name: '', thought: '', joke: '' }
 
-function begin (withSound) {
+function begin () {
   if (running) return
   running = true
 
@@ -111,8 +111,9 @@ function begin (withSound) {
   setTimeout(() => projector.start(), CURTAIN_HOLD_MS + CURTAIN_MS * 0.45)
 
   try {
-    audio.setMute(!withSound)
-    if (withSound) { audio.start(); audio.overture?.() }
+    audio.setMute(false)
+    audio.start()
+    audio.overture?.()
   } catch (err) {
     console.warn('audio unavailable; playing silent', err)
   }
@@ -123,8 +124,7 @@ function begin (withSound) {
   muteBtn.setAttribute('aria-label', audio.muted ? 'Unmute sound' : 'Mute sound')
 }
 
-document.getElementById('door').addEventListener('submit', (e) => { e.preventDefault(); begin(true) })
-document.getElementById('start-silent').addEventListener('click', () => begin(false))
+document.getElementById('door').addEventListener('submit', (e) => { e.preventDefault(); begin() })
 
 muteBtn.addEventListener('click', (e) => {
   e.stopPropagation()

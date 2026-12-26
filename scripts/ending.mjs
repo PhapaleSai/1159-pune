@@ -32,7 +32,7 @@ const errors = []
 page.on('pageerror', e => errors.push(String(e)))
 await page.goto(`http://127.0.0.1:${server.address().port}/?dev`)
 await page.waitForTimeout(700)
-await page.click('#start-silent')
+await page.click('#start')
 await page.waitForTimeout(300)
 await page.evaluate(() => window.__seek(0.9995))
 await page.waitForTimeout(1500)

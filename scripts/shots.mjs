@@ -32,7 +32,7 @@ page.on('console', m => { if (m.type() === 'error') errors.push(m.text()) })
 await page.goto(`http://127.0.0.1:${port}/`)
 await page.waitForTimeout(900)
 await page.screenshot({ path: `${OUT}/00-title.png` })
-await page.click('#start-silent')
+await page.click('#start')
 
 const pos = () => page.evaluate(() => ({
   s: Number(document.getElementById('film').dataset.s || 0),

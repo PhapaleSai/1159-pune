@@ -16,7 +16,7 @@ const errors = []; page.on('pageerror', e => errors.push(String(e)))
 await page.goto(`http://127.0.0.1:${server.address().port}/`)
 await page.waitForTimeout(800)
 await page.screenshot({ path: `${OUT}/door-0.png` })
-await page.click('#start-silent')
+await page.click('#start')
 for (const [n, w] of [[1, 250], [2, 700], [3, 900]]) {
   await page.waitForTimeout(w)
   await page.screenshot({ path: `${OUT}/door-${n}.png` })
