@@ -171,10 +171,11 @@ export function cameraFor (s, w, h, coda = null) {
 export function createRenderer (canvas, { win = window } = {}) {
   const ctx = canvas.getContext('2d')
   let w = 0, h = 0, reduced = false
+  let sharp = 2
   let extra = {}
 
   function resize () {
-    const dpr = Math.min(2, win.devicePixelRatio || 1)
+    const dpr = Math.min(sharp, win.devicePixelRatio || 1)
     w = win.innerWidth
     h = win.innerHeight
     canvas.width = Math.round(w * dpr)
@@ -199,6 +200,8 @@ export function createRenderer (canvas, { win = window } = {}) {
     resize,
     /** Paint the city while nobody is waiting for it. */
     prepare () { sheets({ w, h, dpr: canvas.width / w, makeCanvas }) },
+    /** Pixels per point, at most. Only touches the canvas when it changes. */
+    setSharp (v) { if (v !== sharp) { sharp = v; resize() } },
     setReduced (v) { reduced = v },
     setExtra (v) { extra = v },
     draw (s) {

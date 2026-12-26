@@ -4,6 +4,7 @@
 import { createRenderer } from './scene.js'
 import { createProjector } from './projector.js'
 import { cardAt, createTextLayer } from './text.js'
+import { createPace } from './pace.js'
 import { createAudio } from './audio.js'
 import { prefersReducedMotion } from './a11y.js'
 import { createFinale } from './finale.js'
@@ -169,6 +170,7 @@ if (typeof location !== 'undefined' && /(^|[?&])dev\b/.test(location.search)) {
   window.__skip = (secs) => { skipped += Number(secs) || 0 }      // on through the way home
 }
 
+const pace = createPace()
 let lastNow = null
 let lastScene = null
 let prevBursts = []
@@ -180,6 +182,7 @@ function frame (now) {
   const seconds = now / 1000
   const dt = lastNow === null ? 1 / 60 : Math.max(0, seconds - lastNow)
   lastNow = seconds
+  if (running) renderer.setSharp(pace.frame(dt))
   let s = projector.update(dt)
   if (seekTo !== null) s = seekTo
 
