@@ -4,7 +4,6 @@
 import { paletteAt } from './core/palette.js'
 import { beatAt } from './core/beats.js'
 import { drawSky } from './layers/sky.js'
-import { drawHills } from './layers/hills.js'
 import { drawCrackers, drawCrackerGlow } from './layers/crackers.js'
 import { drawMoon } from './layers/moonLayer.js'
 import { filmCamera, shotAt } from './film.js'
@@ -12,8 +11,10 @@ import { clamp01 } from './core/ease.js'
 import { drawFrame, barHeight } from './layers/frame.js'
 import { drawEndCard } from './layers/endcard.js'
 import { drawBedroom, bedroomFocus } from './layers/bedroom.js'
-import { drawWorkday, drawWorkCaption } from './layers/workday.js'
-import { drawVista } from './layers/vista.js'
+import { drawWorkday } from './layers/workday.js'
+import { drawPune, sheets } from './layers/pune.js'
+import { drawCafe } from './layers/cafe.js'
+import { drawCaption } from './layers/words.js'
 import { drawHilltop, drawFog } from './layers/hilltop.js'
 import { drawRide } from './layers/ride.js'
 import { drawFinale } from './layers/finaleLayer.js'
@@ -25,7 +26,7 @@ function drawRideLayer (ctx, env) {
   if (!env.ride) return
   drawRide(ctx, env)
 }
-import { filmT, prologueAt, finaleAt, roomAt, morningAt, morningProgress, walkAt, workAt, workdayAt, shutdownAt, rideAt, hillAt } from './timeline.js'
+import { filmT, prologueAt, finaleAt, roomAt, morningAt, morningProgress, walkAt, workAt, workdayAt, shutdownAt, rideAt, cafeAt, hillAt } from './timeline.js'
 
 // Back to front. The moon and the cracker sparks are sky; the hills are behind
 // the city, not on top of it; the crackers' glow lands on the rooftops, so it
@@ -35,22 +36,22 @@ import { filmT, prologueAt, finaleAt, roomAt, morningAt, morningProgress, walkAt
  *
  * `city` and `glass` are gone: he is not looking across a street at a block
  * of flats through a window, he is on a balcony at the top of the city with
- * nothing in front of him. `vista` is that city, `hilltop` is the ground
+ * nothing in front of him. `pune` is that city, `hilltop` is the ground
  * the three of them are on, and `fog` passes between them.
  */
 export const LAYER_ORDER = [
-  'sky', 'moon', 'crackers', 'hills', 'vista', 'crackers-glow',
-  'ride', 'fog', 'hilltop', 'finale', 'bedroom', 'workday'
+  'sky', 'moon', 'crackers', 'pune', 'crackers-glow',
+  'ride', 'cafe', 'fog', 'hilltop', 'finale', 'bedroom', 'workday'
 ]
 
-const OUTSIDE = new Set(['sky', 'moon', 'crackers', 'hills', 'vista', 'crackers-glow', 'fog', 'hilltop', 'finale'])
+const OUTSIDE = new Set(['sky', 'moon', 'crackers', 'pune', 'crackers-glow', 'fog', 'hilltop', 'finale'])
 
 const LAYERS = {
   sky: drawSky,
   moon: drawMoon,
   crackers: drawCrackers,
-  hills: drawHills,
-  vista: drawVista,
+  pune: drawPune,
+  cafe: drawCafe,
   'crackers-glow': drawCrackerGlow,
   fog: drawFog,
   ride: drawRideLayer,
@@ -66,7 +67,7 @@ export function registerLayer (name, fn) { LAYERS[name] = fn }
 export function drawScene (ctx, env) {
   // One place at a time. Indoors and on the road the outside is not merely
   // covered, it is not drawn: anything drawn can be seen by accident.
-  const outside = !env.room && !env.ride
+  const outside = !env.room && !env.ride && !env.cafe
   for (const name of LAYER_ORDER) {
     if (!outside && OUTSIDE.has(name)) continue
     const fn = LAYERS[name]
@@ -91,6 +92,7 @@ export function makeEnv (s, w, h, reduced = false, extra = {}) {
     work: workAt(s),
     shutdown: shutdownAt(s),
     ride: rideAt(s),
+    cafe: cafeAt(s),
     hill: hillAt(s),
     finale: finaleAt(s),
     clock: 0,
@@ -151,8 +153,17 @@ export function createRenderer (canvas, { win = window } = {}) {
   win.addEventListener('resize', resize)
   win.addEventListener('orientationchange', resize)
 
+  const makeCanvas = (cw, ch) => {
+    const c = (win.document || document).createElement('canvas')
+    c.width = cw
+    c.height = ch
+    return c
+  }
+
   return {
     resize,
+    /** Paint the city while nobody is waiting for it. */
+    prepare () { sheets({ w, h, dpr: canvas.width / w, makeCanvas }) },
     setReduced (v) { reduced = v },
     setExtra (v) { extra = v },
     draw (s) {
@@ -164,18 +175,14 @@ export function createRenderer (canvas, { win = window } = {}) {
       ctx.scale(cam.scale, cam.scale)
       ctx.translate(-w * cam.x, -h * cam.y)
       const env = makeEnv(s, w, h, reduced, extra)
-      env.makeCanvas = (cw, ch) => {
-        const c = (win.document || document).createElement('canvas')
-        c.width = cw
-        c.height = ch
-        return c
-      }
+      env.dpr = canvas.width / w
+      env.makeCanvas = makeCanvas
       env.card = extra.card || null
       drawScene(ctx, env)
       ctx.restore()
       drawFrame(ctx, env)
       // Words go on last, outside the camera: never cropped, never dimmed.
-      drawWorkCaption(ctx, env)
+      drawCaption(ctx, env)
       drawGreeting(ctx, env)
       drawEndCard(ctx, env)
     },

@@ -2,7 +2,7 @@
 // The whole film has exactly two text moments -- the clock, and the line.
 import { formatClock, BEATS } from './core/beats.js'
 import { range } from './core/ease.js'
-import { filmT, clockLabel, workdayAt, shutdownAt } from './timeline.js'
+import { filmT, clockLabel, workdayAt, shutdownAt, cafeAt } from './timeline.js'
 
 export const FINAL_LINE = 'Wishing you a very Happy New Year to you and your family.'
 export const FINAL_YEAR = '2027'
@@ -17,16 +17,15 @@ export function countdownAt (t) {
   return Math.min(10, Math.max(1, n))
 }
 
-// One plain sentence per beat, for anyone who cannot see the canvas. Deliberately
-// describes what is outside the window and nothing else -- no names, no show.
+// One plain sentence per beat, for anyone who cannot see the canvas. No names.
 export const BEAT_DESCRIPTIONS = {
-  arrival: 'Eleven at night in Pune. A dark room, and a window you can mostly see yourself in. A few lights are on across the street, and two hills sit on the horizon.',
-  lighting: 'More windows come on, some tube-light white, some bulb-yellow. A winter haze begins to settle and the farther hill softens into it.',
-  neighbour: 'Across the street a television comes on, and someone settles in front of it, a little too close. A firework on their parapet refuses to light, then goes off all at once.',
-  quiet: 'The street below glows sodium-yellow. Diwali string lights are still up on one parapet. Somewhere far off, the first crackers.',
-  breath: 'Every window is lit now, every light soft with mist. Only the temple light on the near hill is still sharp.',
-  countdown: 'The last ten seconds of the year, counting down across the glass.',
-  midnight: `Midnight. Crackers fill the sky over the rooftops and a waning half moon comes up in the east. ${FINAL_LINE} ${FINAL_YEAR}.`
+  arrival: 'The 30th of December. He sits up in bed with popcorn, watching a superhero film, and falls asleep at about half past one.',
+  lighting: 'The 31st. He wakes at nine and works from home at his desk from ten in the morning until eight at night while the sun crosses the window and sets.',
+  neighbour: 'He shuts the laptop. Two friends arrive and ask him up to Taljai. They ride through Pune on two scooters.',
+  quiet: 'They stop at Neha Cafe for three cold coffees, and then ride on up the hill.',
+  breath: 'The three of them on top of Taljai with all of Pune below: Parvati temple lit on its hill, Shaniwar Wada, the river, and the pink metro going by.',
+  countdown: 'The last ten seconds of the year.',
+  midnight: `Midnight. Fireworks over the city, and a spark drifts up to his hand. ${FINAL_LINE} ${FINAL_YEAR}.`
 }
 
 /**
@@ -37,7 +36,8 @@ export const BEAT_DESCRIPTIONS = {
 export const CARDS = [
   [0.000, 0.026, '30 December'],
   [0.205, 0.224, '31 December. Morning.'],
-  [0.440, 0.459, 'Out of the city, up to Taljai.']
+  [0.440, 0.4535, 'First stop, cold coffee ☕'],
+  [0.530, 0.540, 'And up to Taljai 🛵']
 ]
 
 export function cardAt (s) {
@@ -73,7 +73,7 @@ export function createTextLayer (root) {
       // On the morning of the 31st it reads half past nine and creeps on
       // through the programme; the rest of the film it counts to midnight.
       clock.textContent = clockLabel(s)
-      clock.style.opacity = String(s < 0.205 || (workdayAt(s) && shutdownAt(s) < 0.25) ? 0 : 0.72)
+      clock.style.opacity = String(s < 0.205 || cafeAt(s) || (workdayAt(s) && shutdownAt(s) < 0.25) ? 0 : 0.72)
 
       const n = countdownAt(t)
       countdown.textContent = n === null ? '' : String(n)

@@ -6,7 +6,7 @@ import { SHOTS, transitionAt } from '../src/film.js'
 import { createProjector } from '../src/projector.js'
 import { drawScene, makeEnv, cameraFor, LAYER_ORDER } from '../src/scene.js'
 import { roomAt, rideAt, hillAt, workAt, clockLabel, ROOM_TWO } from '../src/timeline.js'
-import { METRO_PINK } from '../src/layers/vista.js'
+import { METRO_PINK } from '../src/layers/metro.js'
 import { fakeCtx } from './helpers/fakeCtx.js'
 
 const SIZES = [[1850, 960], [420, 900], [1366, 768], [820, 1180]]
@@ -39,7 +39,7 @@ test('every moment of the film belongs to exactly one place', () => {
   for (let i = 0; i <= 4000; i++) {
     const s = i / 4000
     const e = makeEnv(s, 400, 300)
-    expect([e.room > 0, e.ride > 0, e.hill > 0].filter(Boolean).length, `at ${s}`).toBe(1)
+    expect([e.room > 0, e.ride > 0, e.cafe > 0, e.hill > 0].filter(Boolean).length, `at ${s}`).toBe(1)
   }
   expect(makeEnv(ROOM_TWO[1], 400, 300).ride).toBeGreaterThan(0)
 })

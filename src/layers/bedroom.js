@@ -7,6 +7,7 @@
  */
 import { seededAt } from '../core/rand.js'
 import { drawPerson, drawSleeper, CAST } from './people.js'
+import { nightAt } from '../timeline.js'
 import { drawFeatureInto, flashAt } from './feature.js'
 
 export const TICKET_TEXT = 'AVENGERS: DOOMSDAY'
@@ -40,6 +41,7 @@ export function bedroomFocus (w, h) {
     tv: pad(L.tv, L.tall ? -0.17 : 0.01),
     ticket: pad(ticketOf(L), 0.45),
     sleeper: { x: L.bed.x, y: L.bed.y - L.H * 0.36, w: L.H * 0.62, h: L.H * 0.50 },
+    viewer: { x: L.bed.x, y: L.bed.y - L.H * 0.64, w: L.H * 0.66, h: L.H * 0.72 },
     window: pad(L.win, 0.10)
   }
 }
@@ -52,8 +54,12 @@ export function drawBedroom (ctx, env) {
   const L = bedroomLayout(w, h)
   const { H, floor, bed, table, tv, win } = L
   const day = !!env.morning
-  const flash = day || env.reduced ? 0 : flashAt(ck)
+  const night = nightAt(env.s ?? 0.18)
+  const off = !day && night.off
+  const flash = day || off || env.reduced ? 0 : flashAt(ck)
   const light = day ? [1.02, 0.99, 0.93] : [0.54, 0.62, 0.80].map(v => v + flash * 0.16)
+  // skin under a blue light alone goes grey; the bedside lamp is on him too
+  const onHim = day ? light : light.map((v, i) => v + [0.34, 0.16, 0.0][i])
   const lit = (c, k = 1) => `rgb(${c.map((v, i) => Math.round(Math.min(255, v * light[i] * k))).join(',')})`
 
   // --- walls and floor ---
@@ -92,7 +98,7 @@ export function drawBedroom (ctx, env) {
 
   // --- the clock ---
   const c = L.clock
-  const hour = day ? 9 + clamp01((env.morningQ || 0) * 5.6) * 0.95 : 1.4
+  const hour = day ? 9 + clamp01((env.morningQ || 0) * 5.6) * 0.95 : night.hour
   ctx.fillStyle = lit([250, 246, 236])
   ctx.beginPath(); ctx.arc(c.x, c.y, c.r, 0, Math.PI * 2); ctx.fill()
   ctx.strokeStyle = lit([70, 58, 62])
@@ -129,6 +135,12 @@ export function drawBedroom (ctx, env) {
     ctx.moveTo(tv.x + tv.w * 0.12, tv.y); ctx.lineTo(tv.x + tv.w * 0.34, tv.y)
     ctx.lineTo(tv.x + tv.w * 0.16, tv.y + tv.h); ctx.lineTo(tv.x, tv.y + tv.h); ctx.lineTo(tv.x, tv.y + tv.h * 0.7)
     ctx.closePath(); ctx.fill()
+  } else if (off) {
+    // switched off, and only the room in the glass
+    const g = ctx.createLinearGradient(tv.x, tv.y, tv.x + tv.w, tv.y + tv.h)
+    g.addColorStop(0, 'rgb(74,84,118)'); g.addColorStop(1, 'rgb(48,54,86)')
+    ctx.fillStyle = g
+    ctx.fillRect(tv.x, tv.y, tv.w, tv.h)
   } else {
     drawFeatureInto(ctx, tv, { clock: env.clock, reduced: env.reduced })
   }
@@ -156,8 +168,31 @@ export function drawBedroom (ctx, env) {
     const q = clamp01((env.morningQ || 0) * 5.6)
     const stretch = Math.min(1, clamp01((q - 0.28) / 0.16), clamp01((0.86 - q) / 0.16))
     drawPerson(ctx, { x: bed.x + H * 0.50, y: bed.y - H * 0.035, h: H, pose: 'sit', look: CAST.boy, light, clock: ck, stretch, asleep: q < 0.24 || stretch > 0.6, smile: 0.6 })
+  } else if (!night.asleep) {
+    // propped up on the pillow with a bowl of popcorn, not blinking
+    ctx.fillStyle = lit([250, 246, 240])
+    ctx.beginPath(); ctx.ellipse(bed.x + H * 0.085, bed.y - H * 0.16, H * 0.055, H * 0.15, -0.12, 0, Math.PI * 2); ctx.fill()
+    const me = { x: bed.x + H * 0.24, y: bed.y - H * 0.045 }
+    const wow = off ? 0 : Math.max(0, Math.sin(ck * 0.9 + 0.6) - 0.55) * 1.6
+    const eat = off || night.yawn > 0 ? 0 : Math.max(0, Math.sin(ck * 1.5)) * (wow > 0 ? 0 : 1)
+    drawPerson(ctx, { ...me, h: H, pose: 'lounge', look: CAST.boy, light: onHim, clock: ck, snack: true, sip: eat, stretch: night.yawn, asleep: night.yawn > 0.4 || off, gape: Math.max(wow, night.yawn), smile: 0.7 })
+    // the blanket over his legs, the bowl on top of it
+    ctx.fillStyle = lit([92, 112, 168])
+    ctx.beginPath()
+    ctx.moveTo(me.x + H * 0.06, bed.y + H * 0.06)
+    ctx.quadraticCurveTo(me.x + H * 0.08, bed.y - H * 0.13, me.x + H * 0.22, bed.y - H * 0.205)
+    ctx.quadraticCurveTo(me.x + H * 0.34, bed.y - H * 0.13, me.x + H * 0.54, bed.y - H * 0.105)
+    ctx.quadraticCurveTo(me.x + H * 0.70, bed.y - H * 0.08, me.x + H * 0.76, bed.y + H * 0.06)
+    ctx.closePath(); ctx.fill()
+    const bowl = { x: me.x + H * 0.175, y: bed.y - H * 0.185 }
+    ctx.fillStyle = lit([255, 246, 214], 1.15)
+    for (let i = 0; i < 12; i++) { ctx.beginPath(); ctx.arc(bowl.x + H * (seededAt(i, 97) - 0.5) * 0.11, bowl.y - H * (0.045 + seededAt(i, 98) * 0.022), H * 0.014, 0, Math.PI * 2); ctx.fill() }
+    ctx.fillStyle = lit([222, 78, 70], 1.1)
+    ctx.beginPath(); ctx.moveTo(bowl.x - H * 0.072, bowl.y - H * 0.045); ctx.lineTo(bowl.x + H * 0.072, bowl.y - H * 0.045)
+    ctx.quadraticCurveTo(bowl.x + H * 0.060, bowl.y + H * 0.022, bowl.x, bowl.y + H * 0.022); ctx.quadraticCurveTo(bowl.x - H * 0.060, bowl.y + H * 0.022, bowl.x - H * 0.072, bowl.y - H * 0.045)
+    ctx.closePath(); ctx.fill()
   } else {
-    drawSleeper(ctx, { x: bed.x + H * 0.16, y: bed.y - H * 0.028, h: H, look: CAST.boy, light, clock: ck, blanket: [92, 112, 168] })
+    drawSleeper(ctx, { x: bed.x + H * 0.16, y: bed.y - H * 0.028, h: H, look: CAST.boy, light: onHim, clock: ck, blanket: [66, 98, 178] })
     for (let i = 0; i < 3; i++) {
       const u = ((ck * 0.28 + i / 3) % 1)
       ctx.fillStyle = `rgba(226,234,255,${0.85 * Math.sin(u * Math.PI)})`
@@ -187,7 +222,7 @@ export function drawBedroom (ctx, env) {
     ctx.closePath(); ctx.fill()
     glow(win.x + win.w / 2, win.y + win.h / 2, H * 1.1, '255,214,150', 0.10)
   } else {
-    glow(tv.x + tv.w / 2, tv.y + tv.h / 2, Math.max(tv.w * 1.35, H), '120,200,130', 0.20 + flash * 0.20)
+    if (!off) glow(tv.x + tv.w / 2, tv.y + tv.h / 2, Math.max(tv.w * 1.35, H), '120,200,130', 0.20 + flash * 0.20)
     glow(table.x + table.w * 0.80, table.y - H * 0.18, H * 0.75, '255,176,92', 0.34)
   }
   ctx.restore()

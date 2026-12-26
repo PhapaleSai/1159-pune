@@ -44,10 +44,6 @@ html, body {
   z-index: 0;
 }
 
-/* The scrollbar sets where the film is headed; src/scroll.js caps how fast it
-   gets there, so the running time holds however hard you flick. */
-/* the film is no longer dragged through: there is nothing to scroll */
-
 #text {
   position: fixed;
   inset: 0;
@@ -94,73 +90,29 @@ html, body {
   border: 0;
 }
 
-/* ---- title card ---- */
-/* The door is deliberately plain.
-   It is an ordinary little greeting-card page in a plain system font on a
-   plain grey -- nothing promised, nothing styled. Everything behind it is
-   the opposite, and the gap between the two is the point: dress this up and
-   you spend the surprise before anyone has tapped anything. */
+/* ---- the door ---- */
+/* Bad on purpose. The browser's own font and its own grey buttons on white,
+   like a page somebody made in ten minutes. Everything behind it is the
+   opposite, and the gap between the two is the surprise: dress this up and
+   it is spent before anyone has touched anything. */
 .title {
   position: fixed;
   inset: 0;
   z-index: 5;
-  display: grid;
-  place-items: center;
-  background: #f2f1ee;
-  color: #4a4844;
-  font-family: system-ui, -apple-system, "Segoe UI", Roboto, sans-serif;
-  text-align: center;
-  padding: 2rem 1.25rem;
-  transition: opacity 0.9s ease;
-}
-.title--gone { opacity: 0; pointer-events: none; }
-/* `display: grid` above is an author rule and beats the UA's [hidden] rule, so
-   without this the card never actually leaves the page -- its buttons stay in
-   the tab order and in the accessibility tree for the rest of the film. */
-.title[hidden] { display: none; }
-
-.title__text {
-  margin: 0;
-  font-size: clamp(1.15rem, 5.2vw, 1.5rem);
-  font-weight: 500;
-  letter-spacing: 0;
-  line-height: 1.3;
-}
-.title__place {
-  margin: 0.45rem 0 1.9rem;
-  font-size: 0.88rem;
-  letter-spacing: 0;
-  opacity: 0.6;
-}
-.title__actions {
-  display: flex;
-  flex-direction: column;
-  gap: 0.7rem;
-  align-items: center;
-}
-.btn {
-  font: inherit;
-  font-size: 0.95rem;
-  color: #3c3a37;
   background: #fff;
-  border: 1px solid #c9c6c0;
-  border-radius: 4px;
-  padding: 0.52rem 1.5rem;
-  cursor: pointer;
-  transition: border-color 0.2s, background 0.2s;
+  color: #000;
+  font: 16px/1.5 "Times New Roman", Times, serif;
+  padding: 1rem;
 }
-.btn:hover, .btn:focus-visible { border-color: #8c8880; }
-.btn--primary { background: #e6e4df; }
-.title__sound {
-  margin: 2.1rem 0 0;
-  font-size: 0.78rem;
-  opacity: 0.5;
-  display: flex;
-  gap: 0.5rem;
-  align-items: center;
-  justify-content: center;
-}
-.title__sound svg { width: 1.05em; height: 1.05em; fill: currentColor; }
+.title--gone { opacity: 0; pointer-events: none; transition: opacity 0.12s linear; }
+/* without this an author display rule would beat the UA's [hidden] rule and
+   the form would stay in the tab order for the rest of the film */
+.title[hidden] { display: none; }
+.title__text { margin: 0 0 1rem; font-size: 1.5rem; font-weight: bold; }
+.title__line { margin: 0 0 1rem; }
+.title__line input { font: inherit; width: 11rem; max-width: 55vw; padding: 0.2rem 0.3rem; }
+.title__line button { font: 14px/1.2 Arial, sans-serif; padding: 0.55rem 0.8rem; margin: 0 0.4rem 0.5rem 0; cursor: pointer; }
+.title__small { margin: 0; font-size: 0.85rem; color: #555; }
 
 .mute {
   position: fixed;
@@ -180,29 +132,9 @@ html, body {
 }
 .mute:hover { opacity: 0.9; }
 
-.scroll-hint {
-  position: fixed;
-  left: 50%;
-  bottom: 8vh;
-  z-index: 3;
-  transform: translateX(-50%);
-  margin: 0;
-  font-size: 0.75rem;
-  letter-spacing: 0.4em;
-  text-indent: 0.4em;
-  opacity: 0.4;
-  animation: breathe 3.4s ease-in-out infinite;
-  pointer-events: none;
-  transition: opacity 1.2s ease;
-  display: none;
-}
-/* it has done its job after the first cut; a film has no instructions on it */
-.scroll-hint--gone { opacity: 0 !important; animation: none; }
-@keyframes breathe { 0%, 100% { opacity: 0.18 } 50% { opacity: 0.5 } }
 
 @media (prefers-reduced-motion: reduce) {
-  .scroll-hint { animation: none; }
-  .countdown, .clock, .title { transition: none; }
+  .countdown, .clock { transition: none; }
 }
 
 /* The end page is the last thing anyone sees: the clock, the year and the
@@ -292,8 +224,75 @@ body.ending .replay {
 .curtains--open .curtains--panel--right,
 .curtains--open .curtains__panel--right { transform: translateX(102%); }
 
+/* gold along the hem of the valance */
+.curtains__pelmet::after {
+  content: '';
+  position: absolute;
+  left: 0; right: 0; bottom: -14px;
+  height: 14px;
+  background:
+    linear-gradient(180deg, #ffe39a, #c8872c) top / 100% 4px no-repeat,
+    repeating-linear-gradient(90deg, #e9b552 0 3px, #8d5a1c 3px 5px);
+}
+
+/* two spotlights finding the middle */
+.curtains__beam {
+  position: absolute;
+  top: -12%;
+  width: 46vmax;
+  height: 150%;
+  z-index: 2;
+  background: linear-gradient(180deg, rgba(255, 236, 184, 0.55), rgba(255, 220, 150, 0.05) 80%);
+  clip-path: polygon(47% 0, 53% 0, 100% 100%, 0 100%);
+  mix-blend-mode: screen;
+  transform-origin: 50% 0;
+  transition: opacity 0.9s ease;
+}
+.curtains__beam--left { left: -14vmax; animation: beam-left 1.5s cubic-bezier(0.3, 0, 0.2, 1) both; }
+.curtains__beam--right { right: -14vmax; animation: beam-right 1.5s cubic-bezier(0.3, 0, 0.2, 1) both; }
+@keyframes beam-left { from { transform: rotate(22deg); opacity: 0 } to { transform: rotate(-26deg); opacity: 1 } }
+@keyframes beam-right { from { transform: rotate(-22deg); opacity: 0 } to { transform: rotate(26deg); opacity: 1 } }
+
+.curtains__title {
+  position: absolute;
+  inset: 0;
+  z-index: 4;
+  display: grid;
+  place-content: center;
+  text-align: center;
+  padding: 0 6vw;
+  color: #ffe7b0;
+  text-shadow: 0 2px 18px rgba(40, 0, 6, 0.9), 0 0 34px rgba(255, 190, 90, 0.55);
+  transition: opacity 0.6s ease, transform 0.9s ease;
+}
+.curtains__title p { margin: 0; animation: arrive 0.9s 0.55s cubic-bezier(0.2, 0.9, 0.3, 1.15) both; }
+.curtains__title .curtains__for { font: 600 clamp(2rem, 8vmin, 4.4rem)/1.1 var(--hand); animation-delay: 0.35s; overflow-wrap: anywhere; }
+.curtains__title .curtains__what { font-size: clamp(2.2rem, 10.5vmin, 6.6rem); line-height: 1.05; margin: 0.25em 0; text-wrap: balance; }
+.curtains__title .curtains__by { font-size: clamp(1rem, 3.4vmin, 1.7rem); letter-spacing: 0.06em; animation-delay: 0.8s; }
+@keyframes arrive { from { opacity: 0; transform: scale(0.7) translateY(0.4em) } to { opacity: 1; transform: none } }
+
+.curtains__dust { position: absolute; inset: 0; z-index: 3; }
+.curtains__dust i {
+  position: absolute;
+  left: 50%; top: 50%;
+  width: 7px; height: 7px;
+  border-radius: 50%;
+  background: #ffdf8c;
+  box-shadow: 0 0 10px 2px rgba(255, 190, 90, 0.8);
+  animation: burst 2.6s cubic-bezier(0.1, 0.75, 0.25, 1) both;
+}
+@keyframes burst {
+  from { transform: translate(0, 0) scale(1.4); opacity: 1 }
+  to { transform: translate(var(--x), var(--y)) scale(0.2); opacity: 0 }
+}
+
+.curtains--open .curtains__title { opacity: 0; transform: scale(1.12); }
+.curtains--open .curtains__beam { opacity: 0 !important; animation: none; }
+
 @media (prefers-reduced-motion: reduce) {
   .curtains__panel { transition: opacity 0.6s linear; }
   .curtains--open .curtains__panel--left,
   .curtains--open .curtains__panel--right { transform: none; opacity: 0; }
+  .curtains__beam, .curtains__title p, .curtains__dust i { animation: none; }
+  .curtains__dust { display: none; }
 }

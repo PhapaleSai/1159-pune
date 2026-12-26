@@ -1,5 +1,5 @@
 import { test, expect } from 'vitest'
-import { drawEndCard, lineAlpha, END_LINES, END_THANKS } from '../src/layers/endcard.js'
+import { drawEndCard, wrapText, balance, END_LINES, END_THANKS } from '../src/layers/endcard.js'
 import { fakeCtx } from './helpers/fakeCtx.js'
 
 const draw = (epilogue) => {
@@ -13,19 +13,37 @@ test('nothing is drawn before the end page is due', () => {
 })
 
 test('the lines arrive one after another, not all at once', () => {
-  expect(lineAlpha(0, 0.25)).toBeGreaterThan(0)
-  expect(lineAlpha(2, 0.25)).toBe(0)
-  expect(lineAlpha(2, 1)).toBe(1)
+  expect(draw(0.3).texts.length).toBeGreaterThan(0)
+  expect(draw(0.3).texts.length).toBeLessThan(draw(0.7).texts.length)
+  expect(draw(0.7).texts.length).toBeLessThan(draw(1).texts.length)
 })
 
-test('the whole message and the thanks are there at the end', () => {
-  const texts = draw(1).texts
-  for (const line of END_LINES) expect(texts).toContain(line)
-  expect(texts).toContain(END_THANKS)
+test('the wish, the thought, the thanks and the joke are all there at the end', () => {
+  const said = draw(1).texts.join(' ')
+  for (const bit of [END_LINES[0], 'people you love', END_THANKS, 'P.S.']) expect(said).toContain(bit)
+})
+
+test('long lines are broken to fit and lose no words', () => {
+  const ctx = fakeCtx()
+  const lines = wrapText(ctx, 'one two three four five six seven', 80)
+  expect(lines.length).toBeGreaterThan(1)
+  expect(lines.join(' ')).toBe('one two three four five six seven')
+  for (const l of lines) expect(l.length * 6).toBeLessThanOrEqual(80)
+})
+
+test('a wrapped line leaves nothing stranded on its own', () => {
+  const ctx = fakeCtx()
+  const str = 'a clear mind begins with one deep slow breath 🌼'
+  const max = (str.length - 3) * 6
+  expect(wrapText(ctx, str, max)[1].length).toBeLessThan(5)
+  const even = balance(ctx, str, max)
+  expect(even.length).toBe(2)
+  expect(even[1].length).toBeGreaterThan(12)
+  expect(even.join(' ')).toBe(str)
 })
 
 test('the thanks waits until the message has been read', () => {
-  expect(draw(0.3).texts).not.toContain(END_THANKS)
+  expect(draw(0.3).texts.join(' ')).not.toContain(END_THANKS)
 })
 
 test('the end page is a colour, fully opaque, and not black', () => {

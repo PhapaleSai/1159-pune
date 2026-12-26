@@ -1,0 +1,116 @@
+// The second round of requests: a name on the card, the film watched to the
+// end, a stop for cold coffee, a city that is Pune, a joke, a plain door.
+import { test, expect } from 'vitest'
+import { readFileSync } from 'node:fs'
+import { cleanName } from '../src/name.js'
+import { greetingLines, drawGreeting } from '../src/layers/greeting.js'
+import { drawEndCard } from '../src/layers/endcard.js'
+import { drawBedroom, bedroomFocus } from '../src/layers/bedroom.js'
+import { drawCafe } from '../src/layers/cafe.js'
+import { drawPune, puneLayout } from '../src/layers/pune.js'
+import { captionAt } from '../src/layers/words.js'
+import { hillLayout } from '../src/layers/hilltop.js'
+import { makeEnv } from '../src/scene.js'
+import { nightAt, cafeAt, rideAt, CAFE } from '../src/timeline.js'
+import { SHOTS } from '../src/film.js'
+import { fakeCtx } from './helpers/fakeCtx.js'
+
+const SIZES = [[1850, 960], [420, 900], [1366, 768], [820, 1180]]
+const finite = (c) => c.pathPoints.every(([x, y]) => Number.isFinite(x) && Number.isFinite(y))
+
+test('a name is tidied, kept short, and may be left blank', () => {
+  expect(cleanName('  Sai   Kumar ')).toBe('Sai Kumar')
+  expect(cleanName('')).toBe('')
+  expect(cleanName(null)).toBe('')
+  expect([...cleanName('x'.repeat(90))].length).toBe(24)
+  expect(cleanName('सई')).toBe('सई')
+  expect(cleanName('a\u0000b\nc')).toBe('a b c')
+})
+
+test('the wish is addressed to whoever opened it', () => {
+  for (const [w, h] of SIZES) {
+    const said = greetingLines(w, h, 'Sai').map(l => l.text).join(' ')
+    expect(said).toContain('Sai, wishing you a very Happy New Year to you and your family')
+    expect(greetingLines(w, h).map(l => l.text).join(' ')).toContain('Wishing you a very Happy New Year')
+  }
+  const ctx = fakeCtx()
+  drawGreeting(ctx, { w: 1366, h: 768, name: 'Sai', clock: 1, reduced: true, finaleState: { burst: true, progress: 1, epilogue: 0 } })
+  expect(ctx.texts[0]).toContain('Sai')
+})
+
+test('the last page thanks them by name and cracks a joke', () => {
+  const ctx = fakeCtx()
+  drawEndCard(ctx, { w: 420, h: 900, name: 'Sai', joke: 'Your Claude tokens are over 😂', thought: 'Be well.', reduced: true, finaleState: { epilogue: 1 } })
+  expect(ctx.texts.join(' ')).toContain('Thank you for watching, Sai')
+  expect(ctx.texts.join(' ')).toContain('Your Claude tokens are over')
+  expect(ctx.texts.join(' ')).toContain('Be well.')
+})
+
+test('he watches the film, and only then sleeps, past one in the morning', () => {
+  expect(nightAt(0.02).asleep).toBe(false)
+  expect(nightAt(0.02).off).toBe(false)
+  expect(nightAt(0.142).off).toBe(true)
+  expect(nightAt(0.142).hour).toBeGreaterThanOrEqual(25)
+  expect(nightAt(0.20).asleep).toBe(true)
+  expect(nightAt(0.20).hour).toBeLessThanOrEqual(26)
+  for (let i = 1; i < 200; i++) expect(nightAt(i * 0.001).hour).toBeGreaterThanOrEqual(nightAt((i - 1) * 0.001).hour)
+  for (const [w, h] of SIZES) {
+    expect(bedroomFocus(w, h).viewer.w).toBeGreaterThan(20)
+    for (const s of [0.02, 0.10, 0.13, 0.142, 0.16]) {
+      const c = fakeCtx()
+      drawBedroom(c, { ...makeEnv(s, w, h), clock: 2.2 })
+      expect(finite(c)).toBe(true)
+    }
+  }
+})
+
+test('nobody says z before they are asleep', () => {
+  const at = (s) => { const c = fakeCtx(); drawBedroom(c, { ...makeEnv(s, 1366, 768), clock: 2.2 }); return c.texts }
+  expect(at(0.05)).not.toContain('z')
+  expect(at(0.16)).toContain('z')
+})
+
+test('they stop at Neha Cafe, and there the riding stops', () => {
+  const mid = (CAFE[0] + CAFE[1]) / 2
+  expect(cafeAt(mid)).toBeGreaterThan(0)
+  expect(rideAt(mid)).toBe(0)
+  expect(rideAt(CAFE[0] - 0.01)).toBeGreaterThan(0)
+  expect(rideAt(CAFE[1] + 0.01)).toBeGreaterThan(rideAt(CAFE[0] - 0.01))
+  for (const [w, h] of SIZES) {
+    const c = fakeCtx()
+    drawCafe(c, { ...makeEnv(mid, w, h), clock: 2 })
+    expect(c.texts).toContain('NEHA CAFE')
+    expect(finite(c)).toBe(true)
+  }
+  expect(captionAt(makeEnv(mid, 420, 900)).line).toContain('Neha Cafe')
+  const secs = SHOTS.filter(x => x.at >= CAFE[0] && x.until <= CAFE[1]).reduce((a, x) => a + x.secs, 0)
+  expect(secs).toBeGreaterThanOrEqual(10)
+})
+
+test('the city is Pune: Parvati and Shaniwar Wada, clear of the three of them', () => {
+  for (const [w, h] of SIZES) {
+    const { parvati, wada } = puneLayout(w, h)
+    const { boy, veer, H } = hillLayout(w, h)
+    expect(parvati.x).toBeLessThan(boy.x - H * 0.2)
+    expect(wada.x - wada.w / 2).toBeGreaterThan(boy.x + H * 0.12)
+    // behind the seated friend is fine only above his head
+    if (wada.x - wada.w / 2 < veer.x + H * 0.2) expect(wada.base).toBeLessThan(veer.y - H * 0.45)
+    expect(wada.x + wada.w / 2).toBeLessThanOrEqual(w)
+    const c = fakeCtx()
+    drawPune(c, { ...makeEnv(0.59, w, h), clock: 3 })
+    expect(finite(c)).toBe(true)
+    expect(c.texts.join(' ')).toMatch(/Parvati.*Shaniwar Wada/)
+  }
+})
+
+test('the names of places are gone again before midnight', () => {
+  const c = fakeCtx()
+  drawPune(c, { ...makeEnv(0.92, 420, 900), clock: 3 })
+  expect(c.texts.length).toBe(0)
+})
+
+test('the door is plain, and asks for a name', () => {
+  const html = readFileSync('index.html', 'utf8')
+  expect(html).toMatch(/Welcome to Greeting Card/)
+  expect(html).toMatch(/<input[^>]*id="name"[^>]*maxlength="24"/)
+})

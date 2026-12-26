@@ -21,6 +21,7 @@ export const EVENTS = [
   { id: 'open',      t: 0.133, kind: 'click', v: 0 },         // the laptop opens
   { id: 'shut',      t: 0.268, kind: 'click', v: 1 },         // and shuts
   { id: 'doorbell',  t: 0.279, kind: 'doorbell' },            // the two of them
+  { id: 'cheers',    t: 0.4731, kind: 'clink' },               // three glasses
   { id: 'bell-1',    t: 0.560, kind: 'bell', v: 0 },          // Parvati, across the valley
   { id: 'rocket-1',  t: 0.700, kind: 'rocket', v: 0 },
   { id: 'bell-2',    t: 0.970, kind: 'bell', v: 1 },          // midnight
@@ -69,6 +70,7 @@ export const ARRANGEMENTS = {
   night: { beat: 0.78, octave: 2, gain: 0.050, bass: 0.035, chords: false, rest: 4 },
   morning: { beat: 0.50, octave: 2, gain: 0.055, bass: 0.050, chords: true, rest: 1 },
   day: { beat: 0.40, octave: 1, gain: 0.055, bass: 0.050, chords: true, rest: 3 },
+  cafe: { beat: 0.46, octave: 1, gain: 0.060, bass: 0.070, chords: true, rest: 2 },
   ride: { beat: 0.31, octave: 1, gain: 0.075, bass: 0.080, chords: true, rest: 1 },
   hill: { beat: 0.66, octave: 1, gain: 0.085, bass: 0.065, chords: true, rest: 3 },
   finale: { beat: 0.50, octave: 1, gain: 0.115, bass: 0.090, chords: true, rest: 4, full: true }
@@ -80,6 +82,7 @@ export function sectionAt (s, burst = false) {
   if (s < 0.205) return 'night'
   if (s < 0.250) return 'morning'
   if (s < 0.4405) return 'day'
+  if (s >= 0.485 && s < 0.530) return 'cafe'
   if (s < 0.560) return 'ride'
   if (s < 0.830) return 'hill'
   return null               // the countdown, and the spark: hold your breath
@@ -198,6 +201,9 @@ export function createAudio ({ AudioCtor = (typeof window !== 'undefined' ? (win
       case 'click':
         snap(0.03, ev.v ? 700 : 1500, ev.v ? 0.22 : 0.10)
         break
+      case 'clink':
+        for (const [d, m] of [[0, 1], [0.05, 1.12], [0.11, 0.94]]) pluck(2350 * m, 0.7, 0.045, now + d, 0.5)
+        break
       case 'doorbell':
         pluck(E5, 1.3, 0.12, now, 0.3)
         pluck(C5, 1.8, 0.12, now + 0.42, 0.3)
@@ -265,6 +271,13 @@ export function createAudio ({ AudioCtor = (typeof window !== 'undefined' ? (win
         origin += sheet.length
         next = 0
       }
+    },
+
+    /** The house lights going down: a rising chord as the curtain lights. */
+    overture () {
+      if (!live()) return
+      const now = ac.currentTime
+      ;[G3, D4, G4, B4, D5, G4 * 2, B4 * 2, D5 * 2].forEach((f, i) => pluck(f, 2.6, 0.075, now + 0.35 + i * 0.13, 0.3))
     },
 
     /** One cracker in the sky, called by the layer that drew it. */

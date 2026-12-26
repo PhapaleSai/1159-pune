@@ -165,9 +165,9 @@ export function drawRide (ctx, env) {
 }
 
 /** One scooter and whoever is on it. Offsets are in units of H, from the hip. */
-function machine (ctx, { x, ground, H, ck, light, round, body, trim, riders }) {
+export function machine (ctx, { x, ground, H, ck, light, round, body, trim, riders, parked = false }) {
   const col = (c, k = 1) => `rgb(${c.map((v, i) => Math.round(Math.min(255, v * light[i] * k))).join(',')})`
-  const bob = Math.sin(ck * 9) * H * 0.004
+  const bob = parked ? 0 : Math.sin(ck * 9) * H * 0.004
   const hip = ground - H * HIP_ABOVE_GROUND + bob
   const X = (a) => x + a * H
   const Y = (b) => hip + b * H
@@ -178,13 +178,15 @@ function machine (ctx, { x, ground, H, ck, light, round, body, trim, riders }) {
   ctx.beginPath(); ctx.ellipse(X(0.12), ground, H * 0.62, H * 0.035, 0, 0, Math.PI * 2); ctx.fill()
 
   // the beam, thrown ahead down the road
-  const beam = ctx.createLinearGradient(X(0.50), 0, X(1.7), 0)
-  beam.addColorStop(0, 'rgba(255,236,176,0.30)')
-  beam.addColorStop(1, 'rgba(255,230,160,0)')
-  ctx.fillStyle = beam
-  ctx.beginPath()
-  ctx.moveTo(X(0.49), Y(-0.05)); ctx.lineTo(X(1.7), Y(-0.10)); ctx.lineTo(X(1.7), ground + H * 0.05); ctx.lineTo(X(0.60), ground)
-  ctx.closePath(); ctx.fill()
+  if (!parked) {
+    const beam = ctx.createLinearGradient(X(0.50), 0, X(1.7), 0)
+    beam.addColorStop(0, 'rgba(255,236,176,0.30)')
+    beam.addColorStop(1, 'rgba(255,230,160,0)')
+    ctx.fillStyle = beam
+    ctx.beginPath()
+    ctx.moveTo(X(0.49), Y(-0.05)); ctx.lineTo(X(1.7), Y(-0.10)); ctx.lineTo(X(1.7), ground + H * 0.05); ctx.lineTo(X(0.60), ground)
+    ctx.closePath(); ctx.fill()
+  }
 
   for (const wx of [-0.24, 0.55]) {
     ctx.fillStyle = 'rgb(34,32,42)'
@@ -243,7 +245,7 @@ function machine (ctx, { x, ground, H, ck, light, round, body, trim, riders }) {
 
   const at = (id, dx, pose, extra) => drawPerson(ctx, { x: X(dx), y: Y(0), h: H, look: CAST[id], light, clock: ck, helmet: true, smile: 1, pose, ...extra })
   if (riders[1]) at(riders[1], -0.215, 'pillion', { wave: 0.5 + 0.5 * Math.sin(ck * 0.9) })
-  at(riders[0], 0, 'ride')
+  if (riders[0]) at(riders[0], 0, 'ride')
 
   ctx.strokeStyle = 'rgb(48,46,58)'
   ctx.lineWidth = H * 0.020
@@ -254,6 +256,7 @@ function machine (ctx, { x, ground, H, ck, light, round, body, trim, riders }) {
   ctx.beginPath(); ctx.ellipse(X(0.365), Y(-0.285), H * 0.016, H * 0.024, 0.2, 0, Math.PI * 2); ctx.fill()
   ctx.fillStyle = 'rgb(255,248,218)'
   ctx.beginPath(); ctx.arc(X(0.475), Y(-0.075), H * 0.034, 0, Math.PI * 2); ctx.fill()
+  if (parked) return
   const g = ctx.createRadialGradient(X(0.49), Y(-0.075), 0, X(0.49), Y(-0.075), H * 0.22)
   g.addColorStop(0, 'rgba(255,240,190,0.7)'); g.addColorStop(1, 'rgba(255,230,160,0)')
   ctx.fillStyle = g

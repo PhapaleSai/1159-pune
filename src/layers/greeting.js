@@ -15,10 +15,12 @@ import { FINAL_YEAR } from '../text.js'
 const FONT = "'EB Garamond', Georgia, 'Times New Roman', serif"
 
 /** On a phone the big line breaks in two, so it can be twice the size. */
-export function greetingLines (w, h) {
+export function greetingLines (w, h, name = '') {
+  const tall = h > w
+  const open = !name ? ['Wishing you a very'] : tall ? [`${name},`, 'wishing you a very'] : [`${name}, wishing you a very`]
   const big = h > w ? ['Happy', 'New Year'] : ['Happy New Year']
   return [
-    { text: 'Wishing you a very', role: 'small' },
+    ...open.map(text => ({ text, role: 'small' })),
     ...big.map(text => ({ text, role: 'big' })),
     { text: 'to you and your family', role: 'small' },
     ...(h > w ? [{ text: FINAL_YEAR, role: 'year' }] : [])
@@ -26,8 +28,8 @@ export function greetingLines (w, h) {
 }
 
 /** Sizes and baselines, fitted by measuring. All in canvas pixels. */
-export function greetingLayout (ctx, w, h) {
-  const lines = greetingLines(w, h)
+export function greetingLayout (ctx, w, h, name) {
+  const lines = greetingLines(w, h, name)
   const top = barHeight(w, h) + h * 0.035
   const { boy, H } = hillLayout(w, h)
   const room = boy.y - H * 0.62 - top      // clear of his raised hands
@@ -52,7 +54,7 @@ export function greetingLayout (ctx, w, h) {
 }
 
 /** When each line is lit, over the burst's 0..1. */
-export const lineAt = (i, p) => clamp01((p - 0.30 - i * 0.13) / 0.18)
+export const lineAt = (i, p) => clamp01((p - 0.28 - i * 0.10) / 0.16)
 
 let cache = null
 
@@ -82,7 +84,7 @@ function paint (c, l) {
 /** Points on the letters, for the sparks to fly to. Rebuilt on resize. */
 function targets (env, lay) {
   const { w, h } = env
-  const key = `${w}x${h}:${lay[0].size.toFixed(2)}`
+  const key = `${w}x${h}:${lay[0].size.toFixed(2)}:${lay[0].text}`
   if (cache?.key === key) return cache.pts
   const k = Math.min(1, 700 / w)
   const c = env.makeCanvas(Math.ceil(w * k), Math.ceil(h * k))
@@ -111,7 +113,7 @@ export function drawGreeting (ctx, env) {
   const { w, h } = env
   const p = fin.progress
   const ck = env.reduced ? 0 : (env.clock || 0)
-  const lay = greetingLayout(ctx, w, h)
+  const lay = greetingLayout(ctx, w, h, env.name)
   const out = clamp01(1 - fin.epilogue * 3)       // gone before the last page speaks
 
   ctx.save()
@@ -156,7 +158,7 @@ export function drawGreeting (ctx, env) {
     ctx.globalCompositeOperation = 'lighter'
     const r = Math.max(1.3, Math.min(w, h) * 0.0032)
     targets(env, lay).forEach((t, i) => {
-      const start = t.line * 0.13 + seededAt(i, 61) * 0.08
+      const start = t.line * 0.10 + seededAt(i, 61) * 0.08
       const u = clamp01((p - start) / 0.34)
       const alpha = Math.min(1, u * 5) * (1 - lineAt(t.line, p))
       if (alpha <= 0.01) return

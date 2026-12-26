@@ -1,6 +1,7 @@
 import { test, expect } from 'vitest'
 import { bedroomLayout, bedroomFocus, drawBedroom } from '../src/layers/bedroom.js'
-import { deskLayout, daylightAt, timeLabel, drawWorkday, drawWorkCaption } from '../src/layers/workday.js'
+import { deskLayout, daylightAt, drawWorkday } from '../src/layers/workday.js'
+import { timeLabel, drawCaption } from '../src/layers/words.js'
 import { makeEnv } from '../src/scene.js'
 import { fakeCtx } from './helpers/fakeCtx.js'
 
@@ -49,15 +50,16 @@ test('the caption runs from ten to eight', () => {
   expect(timeLabel(10)).toBe('10:00 AM')
   expect(timeLabel(12.5)).toBe('12:30 PM')
   expect(timeLabel(20)).toBe('8:00 PM')
+  expect(timeLabel(25.5)).toBe('1:30 AM')
   const ctx = fakeCtx()
-  drawWorkCaption(ctx, makeEnv(0.30, 420, 900))
-  expect(ctx.texts).toEqual(['3:00 PM', 'Working from home'])
+  drawCaption(ctx, makeEnv(0.30, 420, 900))
+  expect(ctx.texts).toEqual(['3:00 PM', 'Working from home 💻'])
 })
 
 test('he is asked out before they go, and nothing is drawn at NaN', () => {
   const ctx = fakeCtx()
   drawWorkday(ctx, { ...makeEnv(0.3849, 1850, 960), clock: 2 })
-  expect(ctx.texts).toContain('Taljai chalein?')
+  expect(ctx.texts).toContain('Taljai chalein? 🛵')
   for (const s of [0.05, 0.22, 0.26, 0.30, 0.34, 0.37, 0.384, 0.40, 0.43]) {
     for (const [w, h] of SIZES) {
       const c = fakeCtx()

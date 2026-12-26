@@ -42,10 +42,11 @@ export const ROOM_TWO = [0.209, 0.4405]
 //                   the room and goes out while he sits there
 //   0.350 - 0.385   20:00, the laptop shuts; two friends at the door
 //   0.385 - 0.4405  down the stairs and onto the scooters
-//   0.4405 -        the ride, and then the hill
+//   0.4405 - 0.560  the ride, with a stop at Neha Cafe; then the hill
 export const WORK = [0.250, 0.350]
 export const SHUTDOWN = [0.350, 0.385]
 export const RIDE = [0.4405, 0.560]
+export const CAFE = [0.485, 0.530]
 export const HILL_START = 0.560
 
 export function roomAt (s) {
@@ -82,7 +83,9 @@ export function morningProgress (s) {
 /** What the clock in the corner reads. */
 export function clockLabel (s) {
   const label = (mins) => `${String(Math.floor(mins / 60)).padStart(2, '0')}:${String(mins % 60).padStart(2, '0')}`
-  if (rideAt(s) > 0) return label(20 * 60 + 40 + Math.round(rideAt(s) * 45))
+  if (s < ROOM_TWO[0]) return label(Math.round((nightAt(s).hour % 24) * 60))
+  if (cafeAt(s) > 0) return label(21 * 60 + 5 + Math.round(cafeAt(s) * 70))
+  if (rideAt(s) > 0) return label((s < CAFE[0] ? 20 * 60 + 40 : 22 * 60 + 25) + Math.round(rideAt(s) * 50))
   if (morningAt(s)) {
     // Nine when he wakes, ten when he starts, eight when he stops, and
     // half past by the time they are out of the door.
@@ -111,10 +114,35 @@ export function shutdownAt (s) {
   return clamp01((s - SHUTDOWN[0]) / (SHUTDOWN[1] - SHUTDOWN[0]))
 }
 
-/** The ride out to the hill. Never quite zero while they are on the road. */
+/**
+ * On the road, in two legs with a cold coffee between them. Never quite zero
+ * while they are riding; exactly zero while they are stopped.
+ */
 export function rideAt (s) {
-  if (s < RIDE[0] || s >= RIDE[1]) return 0
-  return Math.max(1e-6, clamp01((s - RIDE[0]) / (RIDE[1] - RIDE[0])))
+  if (s < RIDE[0] || s >= RIDE[1] || cafeAt(s) > 0) return 0
+  return s < CAFE[0]
+    ? Math.max(1e-6, 0.35 * (s - RIDE[0]) / (CAFE[0] - RIDE[0]))
+    : 0.45 + 0.55 * (s - CAFE[1]) / (RIDE[1] - CAFE[1])
+}
+
+/** Stopped at the cafe, 0..1. */
+export function cafeAt (s) {
+  if (s < CAFE[0] || s >= CAFE[1]) return 0
+  return Math.max(1e-6, (s - CAFE[0]) / (CAFE[1] - CAFE[0]))
+}
+
+/**
+ * The night of the 30th. He watches the whole film, sees what time it is,
+ * and goes to sleep: `hour` runs past midnight (25.5 is half past one).
+ */
+export function nightAt (s) {
+  const late = clamp01((s - 0.110) / 0.022)
+  return {
+    hour: s < 0.110 ? 22.4 + (s / 0.110) * 0.5 : 22.9 + late * 2.7 + clamp01((s - 0.132) / 0.07) * 0.3,
+    yawn: Math.min(clamp01((s - 0.127) / 0.003), clamp01((0.1385 - s) / 0.002)),
+    off: s >= 0.1385,
+    asleep: s >= 0.145
+  }
 }
 
 /** They are up on Taljai from here to the end. */

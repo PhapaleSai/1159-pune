@@ -1,5 +1,5 @@
 import { test, expect } from 'vitest'
-import { trainAt, drawMetro, METRO_PERIOD, METRO_Y } from '../src/layers/vista.js'
+import { trainAt, drawMetro, METRO_PERIOD, METRO_Y } from '../src/layers/metro.js'
 import { fakeCtx } from './helpers/fakeCtx.js'
 import { paletteAt } from '../src/core/palette.js'
 

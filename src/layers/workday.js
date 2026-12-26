@@ -9,7 +9,7 @@
  */
 import { seededAt } from '../core/rand.js'
 import { drawPerson, CAST } from './people.js'
-import { barHeight } from './frame.js'
+import { bubble } from './words.js'
 
 const clamp01 = (x) => Math.max(0, Math.min(1, x))
 const mix = (a, b, k) => a.map((v, i) => v + (b[i] - v) * k)
@@ -32,13 +32,6 @@ export function daylightAt (hour) {
   const [a, b] = [DAY[i], DAY[i + 1]]
   const k = clamp01((h - a[0]) / (b[0] - a[0]))
   return { top: mix(a[1], b[1], k), low: mix(a[2], b[2], k), room: mix(a[3], b[3], k) }
-}
-
-/** "4:30 PM" */
-export function timeLabel (hour) {
-  const m = Math.round((hour * 60) / 10) * 10
-  const hh = Math.floor(m / 60)
-  return `${((hh + 11) % 12) + 1}:${String(m % 60).padStart(2, '0')} ${hh < 12 ? 'AM' : 'PM'}`
 }
 
 /** Where things stand, all from the person's height. */
@@ -252,35 +245,7 @@ export function drawWorkday (ctx, env) {
 
   // --- what they said ---
   const say = clamp01((shut - 0.76) / 0.12) * (1 - clamp01(leave * 6))
-  if (say > 0) bubble(ctx, w, h, spots[0], friendY - H * 0.56, H, 'Taljai chalein?', say)
-}
-
-/**
- * The hour, big enough that nobody can miss how long it was. Drawn over the
- * finished frame, so a close shot cannot crop it.
- */
-export function drawWorkCaption (ctx, env) {
-  if (!env.workday) return
-  const { w, h } = env
-  const work = env.work || 0
-  const a = (1 - clamp01(((env.shutdown || 0) - 0.05) / 0.2)) * clamp01(work / 0.03)
-  if (a <= 0) return
-  ctx._layer?.('work-caption')
-  const fs = Math.round(Math.min(w * 0.115, h * 0.095))
-  const x = w * 0.05
-  const y = h - barHeight(w, h) - fs * 0.95
-  ctx.save()
-  ctx.globalAlpha = a
-  ctx.textAlign = 'left'
-  ctx.textBaseline = 'alphabetic'
-  ctx.shadowColor = 'rgba(0,0,0,0.8)'
-  ctx.shadowBlur = fs * 0.35
-  ctx.fillStyle = 'rgba(255,250,238,0.98)'
-  ctx.font = `${fs}px 'EB Garamond', Georgia, serif`
-  ctx.fillText(timeLabel(10 + work * 10), x, y)
-  ctx.font = `${Math.round(fs * 0.40)}px 'EB Garamond', Georgia, serif`
-  ctx.fillText('Working from home', x, y + fs * 0.52)
-  ctx.restore()
+  if (say > 0) bubble(ctx, w, h, spots[0], friendY - H * 0.56, H, 'Taljai chalein? 🛵', say)
 }
 
 /** 1 around `at`, easing to 0 at `half` hours either side. */
@@ -392,27 +357,4 @@ function quad (ctx, fill, pts) {
   pts.forEach(([x, y], i) => (i ? ctx.lineTo(x, y) : ctx.moveTo(x, y)))
   ctx.closePath()
   ctx.fill()
-}
-
-function bubble (ctx, w, h, x, y, H, line, a) {
-  const fs = Math.round(Math.max(17, H * 0.062))
-  ctx.save()
-  ctx.globalAlpha = a
-  ctx.font = `${fs}px 'EB Garamond', Georgia, serif`
-  const tw = ctx.measureText(line).width + fs * 1.5
-  const bh = fs * 2
-  const bx = Math.max(w * 0.03, Math.min(w * 0.97 - tw, x - tw * 0.5))
-  const by = Math.max(h * 0.05, y - bh)
-  ctx.fillStyle = 'rgba(255,253,246,0.97)'
-  ctx.beginPath()
-  ctx.moveTo(bx + bh / 2, by); ctx.lineTo(bx + tw - bh / 2, by)
-  ctx.arc(bx + tw - bh / 2, by + bh / 2, bh / 2, -Math.PI / 2, Math.PI / 2)
-  ctx.lineTo(x + fs * 0.6, by + bh); ctx.lineTo(x, by + bh + fs * 0.7); ctx.lineTo(x - fs * 0.3, by + bh)
-  ctx.lineTo(bx + bh / 2, by + bh)
-  ctx.arc(bx + bh / 2, by + bh / 2, bh / 2, Math.PI / 2, -Math.PI / 2)
-  ctx.closePath(); ctx.fill()
-  ctx.fillStyle = 'rgb(44,34,40)'
-  ctx.textAlign = 'center'; ctx.textBaseline = 'middle'
-  ctx.fillText(line, bx + tw / 2, by + bh / 2)
-  ctx.restore()
 }

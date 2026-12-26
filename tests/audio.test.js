@@ -105,7 +105,7 @@ test('the tune is Auld Lang Syne, and the verse comes home', () => {
 })
 
 test('every scene plays it its own way, and the ending is fullest', () => {
-  expect([0.1, 0.22, 0.3, 0.5, 0.7].map(s => sectionAt(s))).toEqual(['night', 'morning', 'day', 'ride', 'hill'])
+  expect([0.1, 0.22, 0.3, 0.46, 0.5, 0.55, 0.7].map(s => sectionAt(s))).toEqual(['night', 'morning', 'day', 'ride', 'cafe', 'ride', 'hill'])
   expect(sectionAt(0.95)).toBe(null)            // quiet while the spark waits
   expect(sectionAt(0.999, true)).toBe('finale')
   for (const k of Object.keys(ARRANGEMENTS)) if (k !== 'finale') expect(ARRANGEMENTS[k].gain).toBeLessThan(ARRANGEMENTS.finale.gain)

@@ -64,7 +64,7 @@ test('every layer is now registered, back to front', () => {
   const ctx = fakeCtx()
   drawScene(ctx, envAt(0.95, { hill: 1 }))
   expect(ctx.layerOrder).toEqual(
-    ['sky', 'moon', 'crackers', 'hills', 'vista', 'crackers-glow', 'fog', 'hilltop'])
+    ['sky', 'moon', 'crackers', 'pune', 'crackers-glow', 'fog', 'hilltop'])
 })
 
 test('crackers stay within the particle budget', () => {
@@ -76,12 +76,12 @@ test('crackers stay within the particle budget', () => {
 test('the moon rises BEHIND the buildings, not in front of them', () => {
   // The payoff frame. Drawn after the city, the shadow half reads as a
   // sky-coloured bite punched out of a lit facade.
-  expect(LAYER_ORDER.indexOf('moon')).toBeLessThan(LAYER_ORDER.indexOf('vista'))
+  expect(LAYER_ORDER.indexOf('moon')).toBeLessThan(LAYER_ORDER.indexOf('pune'))
 })
 
 test('the crackers light the rooftops instead of being hidden behind them', () => {
-  expect(LAYER_ORDER.indexOf('crackers-glow')).toBeGreaterThan(LAYER_ORDER.indexOf('vista'))
-  expect(LAYER_ORDER.indexOf('crackers')).toBeLessThan(LAYER_ORDER.indexOf('vista'))
+  expect(LAYER_ORDER.indexOf('crackers-glow')).toBeGreaterThan(LAYER_ORDER.indexOf('pune'))
+  expect(LAYER_ORDER.indexOf('crackers')).toBeLessThan(LAYER_ORDER.indexOf('pune'))
 })
 
 test('a burst pops on the frame its age wraps', () => {

@@ -9,6 +9,8 @@ import { prefersReducedMotion } from './a11y.js'
 import { createFinale } from './finale.js'
 import { crackerBursts, poppedIndices } from './layers/crackers.js'
 import { filmT, finaleAt, hillAt } from './timeline.js'
+import { cleanName } from './name.js'
+import { THOUGHTS, JOKES, deal } from './thoughts.js'
 
 const canvas = document.getElementById('film')
 const titleCard = document.getElementById('title')
@@ -39,17 +41,48 @@ renderer.setReduced(reduced)
 renderer.draw(0)
 text.update(0)
 
+// behind the plain little first page, while nothing is moving
+setTimeout(() => { try { renderer.prepare() } catch { /* it will be painted when needed */ } }, 400)
+
 let running = false
 
 /** How long the curtain hangs closed, then how long it takes to clear the
  *  frame. The second must match the CSS transition. */
-const CURTAIN_HOLD_MS = 700
+const CURTAIN_HOLD_MS = 2600
 const CURTAIN_MS = 2400
 const curtains = document.getElementById('curtains')
+
+/** The viewer's own storage, or nothing at all in a locked-down browser. */
+function safeStorage (kind) {
+  try { return window[kind] } catch { return undefined }
+}
+const nameBox = document.getElementById('name')
+// "watch it again" should not have to ask twice
+try { nameBox.value = cleanName(safeStorage('sessionStorage')?.getItem('name')) } catch { /* never mind */ }
+
+/** Who it is for, and what the last page will say to them. */
+const viewer = { name: '', thought: '', joke: '' }
 
 function begin (withSound) {
   if (running) return
   running = true
+
+  viewer.name = cleanName(nameBox.value)
+  try { safeStorage('sessionStorage')?.setItem('name', viewer.name) } catch { /* never mind */ }
+  viewer.thought = deal(THOUGHTS, 'thoughts-seen', safeStorage('localStorage'))
+  viewer.joke = deal(JOKES, 'jokes-seen', safeStorage('localStorage'))
+  nameBox.blur()                                  // puts a phone's keyboard away
+  document.getElementById('for').textContent = viewer.name ? `${viewer.name}, this one is for you` : 'This one is for you'
+  const dust = document.getElementById('dust')
+  for (let i = 0; i < 46; i++) {
+    const a = i * 2.399
+    const r = 18 + (i * 37 % 46)
+    const speck = document.createElement('i')
+    speck.style.setProperty('--x', `${(Math.cos(a) * r).toFixed(1)}vmax`)
+    speck.style.setProperty('--y', `${(Math.sin(a) * r * 0.7).toFixed(1)}vmax`)
+    speck.style.animationDelay = `${(i % 9) * 60}ms`
+    dust.append(speck)
+  }
 
   // Lift the card and free the scroll FIRST: if audio construction throws, as
   // it does in locked-down WebViews, the film must still be reachable.
@@ -74,7 +107,7 @@ function begin (withSound) {
 
   try {
     audio.setMute(!withSound)
-    if (withSound) audio.start()
+    if (withSound) { audio.start(); audio.overture?.() }
   } catch (err) {
     console.warn('audio unavailable; playing silent', err)
   }
@@ -85,7 +118,7 @@ function begin (withSound) {
   muteBtn.setAttribute('aria-label', audio.muted ? 'Unmute sound' : 'Mute sound')
 }
 
-document.getElementById('start').addEventListener('click', () => begin(true))
+document.getElementById('door').addEventListener('submit', (e) => { e.preventDefault(); begin(true) })
 document.getElementById('start-silent').addEventListener('click', () => begin(false))
 
 muteBtn.addEventListener('click', (e) => {
@@ -116,6 +149,8 @@ function tap () {
 }
 window.addEventListener('pointerdown', tap)
 window.addEventListener('keydown', (e) => {
+  // before the film starts these keys belong to the name box
+  if (!running || e.target.closest?.('button')) return
   if (e.key === 'Enter' || e.key === ' ') { e.preventDefault(); tap() }
 })
 
@@ -146,6 +181,7 @@ function frame (now) {
   const atEmber = s > 0.95
   const askTap = projector.waiting && !atEmber && projector.heldFor > 0.9
   renderer.setExtra({
+    ...viewer,
     card: cardAt(s),
     finaleState: finale,
     clock: seconds,

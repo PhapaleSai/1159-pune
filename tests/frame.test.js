@@ -1,7 +1,7 @@
 import { test, expect } from 'vitest'
 import { barHeight, FRAME_ASPECT, drawFrame, promptAlpha } from '../src/layers/frame.js'
 import { fakeCtx } from './helpers/fakeCtx.js'
-import { transitionAt, edgeFade } from '../src/film.js'
+import { transitionAt, edgeFade, fogSpan, SHOTS } from '../src/film.js'
 
 test('a phone held upright gives the whole screen to the picture', () => {
   // The bars were a fifth of a phone's screen, and black.
@@ -54,14 +54,16 @@ test('fog rolls in before a cut and eases out after it', () => {
   // It used to snap to full at the cut and then crawl off in a straight
   // line -- which is what "the transition is not smooth" looks like. A
   // wash has to arrive as well as leave, and neither end can be a corner.
-  const at = 0.440
+  const at = 0.4405
+  const i = SHOTS.findIndex(x => x.at === at)
+  const { rise, fall } = fogSpan(i)
   expect(transitionAt(at)).toBeGreaterThan(0.95)
-  expect(transitionAt(at - 0.012)).toBeGreaterThan(0.05)   // already arriving
-  expect(transitionAt(at - 0.012)).toBeLessThan(0.95)
+  expect(transitionAt(at - rise * 0.4)).toBeGreaterThan(0.05)   // already arriving
+  expect(transitionAt(at - rise * 0.4)).toBeLessThan(0.95)
   // no corners: the slope at both ends tends to zero
   const slope = (a, b) => Math.abs(transitionAt(b) - transitionAt(a))
-  expect(slope(at - 0.030, at - 0.028)).toBeLessThan(slope(at - 0.016, at - 0.014))
-  expect(slope(at + 0.038, at + 0.040)).toBeLessThan(slope(at + 0.018, at + 0.020))
+  expect(slope(at - rise * 0.98, at - rise * 0.9)).toBeLessThan(slope(at - rise * 0.54, at - rise * 0.46))
+  expect(slope(at + fall * 0.9, at + fall * 0.98)).toBeLessThan(slope(at + fall * 0.46, at + fall * 0.54))
 })
 
 test('the film opens out of fog, not out of a black screen', () => {

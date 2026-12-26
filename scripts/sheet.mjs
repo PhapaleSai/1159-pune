@@ -34,8 +34,9 @@ async function worker () {
   const page = await browser.newPage({ viewport: { width: +W, height: +H }, deviceScaleFactor: 1 })
   page.on('pageerror', e => errors.push(String(e)))
   await page.goto(`http://127.0.0.1:${server.address().port}/?dev`)
+  await page.fill('#name', process.env.NAME ?? 'Sai')
   await page.click('#start-silent')
-  await page.waitForTimeout(3600)              // let the curtain clear
+  await page.waitForTimeout(5600)              // let the curtain clear
   for (let job; (job = queue.shift());) {
     const [i, m] = job
     const end = typeof m === 'string'
@@ -55,7 +56,7 @@ async function worker () {
     report[i] = `${end ? m : m.toFixed(4)}  brightness ${lum.toFixed(0)}`
     await page.screenshot({ path: `${OUT}/${String(i).padStart(3, '0')}.jpg`, type: 'jpeg', quality: 85 })
     if (end) {                                  // the touch is once per page
-      await page.reload(); await page.click('#start-silent'); await page.waitForTimeout(3600)
+      await page.reload(); await page.click('#start-silent'); await page.waitForTimeout(5600)
     }
   }
 }

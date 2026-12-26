@@ -12,7 +12,7 @@ test('registered layers are drawn back to front', () => {
   drawScene(ctx, envAt(0.5, { hill: 1 }))
   // t=0.5: the moon is not yet up, so it registers nothing at this position
   expect(ctx.layerOrder).toEqual(
-    ['sky', 'crackers', 'hills', 'vista', 'crackers-glow', 'fog', 'hilltop'])
+    ['sky', 'crackers', 'pune', 'crackers-glow', 'fog', 'hilltop'])
 })
 
 test('drawScene tolerates an unregistered layer', () => {

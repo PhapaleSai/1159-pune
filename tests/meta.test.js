@@ -18,7 +18,7 @@ test('no reference to the show appears anywhere in the shipped page', () => {
 test('the static first frame needs no JavaScript', () => {
   // The door says what it is, plainly, and nothing more.
   expect(html).toMatch(/class="title__text"[^>]*>Welcome to Greeting Card/)
-  expect(html).toMatch(/Sound recommended/)
+  expect(html).toMatch(/Open without sound/)
 })
 
 test('the title card offers a soundless way through', () => {

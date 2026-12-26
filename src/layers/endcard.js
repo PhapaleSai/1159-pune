@@ -8,21 +8,29 @@
 import { clamp01 } from '../core/ease.js'
 import { seededAt } from '../core/rand.js'
 import { barHeight } from './frame.js'
+import { THOUGHTS, JOKES } from '../thoughts.js'
 
-export const END_LINES = [
-  'May the year be kind to you.',
-  'Good health, work that means something,',
-  'and time with the people you love.'
-]
-
-export const END_THANKS = 'Thank you for watching.'
+export const END_LINES = ['May 2027 be kind to you 🌼']
+export const END_THANKS = 'Thank you for watching'
 export const END_SIGN = 'Pune · 2027'
 
-/** Each line arrives after the one before it. */
-export function lineAlpha (i, e, count = END_LINES.length) {
-  const step = 0.16
-  const start = 0.18 + i * step
-  return clamp01((e - start) / 0.26)
+/** Break a line to fit. Returns as few lines as it can. */
+export function wrapText (ctx, str, max) {
+  const out = []
+  for (const word of str.split(' ')) {
+    const last = out[out.length - 1]
+    if (last !== undefined && ctx.measureText(`${last} ${word}`).width <= max) out[out.length - 1] = `${last} ${word}`
+    else out.push(word)
+  }
+  return out
+}
+
+/** The same number of lines, but even ones: no word, or emoji, left alone. */
+export function balance (ctx, str, max) {
+  const n = wrapText(ctx, str, max).length
+  let width = max
+  while (n > 1 && width > max * 0.5 && wrapText(ctx, str, width * 0.96).length === n) width *= 0.96
+  return wrapText(ctx, str, width)
 }
 
 export function drawEndCard (ctx, env) {
@@ -57,43 +65,51 @@ export function drawEndCard (ctx, env) {
   ctx.textAlign = 'center'
   ctx.textBaseline = 'middle'
 
-  const bodyPx = Math.max(13, Math.round(unit * 0.052))
-  const lead = bodyPx * 1.72
-  const top = bar + inner * 0.40 - lead
+  // --- a wish, a thought, the thanks, and then the joke ---
+  const big = h > w ? 1.22 : 1                 // a phone is read at arm's length
+  const px = {
+    wish: Math.max(20, unit * 0.070 * big),
+    thought: Math.max(17, unit * 0.046 * big),
+    thanks: Math.max(22, unit * 0.066 * big),
+    joke: Math.max(16, unit * 0.040 * big)
+  }
+  const serif = (n) => `${Math.round(n)}px 'EB Garamond', Georgia, serif`
+  const max = Math.min(w * 0.88, unit * 1.5)
+  const rows = []
+  // the wish and the thanks stay on one line, however long the name is
+  const wish = END_LINES[0]
+  const thanks = `${END_THANKS}${env.name ? `, ${env.name}` : ''} 🙏`
+  const hand = (n) => `${Math.round(n)}px 'Caveat', cursive`
+  const fit = (font, size, str) => {
+    ctx.font = font(size)
+    return Math.max(14, Math.floor(size * Math.min(1, 0.97 * max / ctx.measureText(str).width)))
+  }
+  px.wish = fit(serif, px.wish, wish)
+  px.thanks = fit(hand, px.thanks, thanks)
+  const add = (font, size, str, style, at, gap) => {
+    ctx.font = font
+    balance(ctx, str, max).forEach((text, i) => rows.push({ text, font, size, style, at, gap: i ? 0 : gap }))
+  }
+  add(serif(px.wish), px.wish, wish, 'rgba(255,220,150,1)', 0.18, 0)
+  add(serif(px.thought), px.thought, env.thought || THOUGHTS[0], 'rgba(255,250,240,0.98)', 0.36, px.thought * 0.7)
+  add(hand(px.thanks), px.thanks, thanks, 'rgba(255,220,150,1)', 0.62, px.thanks * 0.95)
+  add(serif(px.joke), px.joke, `P.S. ${env.joke || JOKES[0]}`, 'rgba(255,244,230,0.95)', 0.76, px.joke * 1.1)
+  add(serif(px.joke * 0.8), px.joke * 0.8, END_SIGN, 'rgba(255,240,224,0.7)', 0.80, px.joke * 0.9)
 
-  END_LINES.forEach((line, i) => {
-    const a = lineAlpha(i, e)
-    if (a <= 0) return
+  // centred in what the "watch it again" button leaves free
+  const lead = 1.38
+  const total = rows.reduce((a, r) => a + r.size * lead + r.gap, 0)
+  let y = bar + Math.max(inner * 0.05, (inner * 0.82 - total) / 2)
+  for (const r of rows) {
+    y += r.gap + r.size * lead
+    const on = clamp01((e - r.at) / 0.20)
+    if (on <= 0) continue
     ctx.save()
-    ctx.globalAlpha = a
-    // each line rises a little as it arrives
-    ctx.translate(0, (1 - a) * unit * 0.018)
-    ctx.fillStyle = 'rgba(255,250,240,0.98)'
-    ctx.font = `${bodyPx}px 'EB Garamond', Georgia, serif`
-    ctx.fillText(line, w / 2, top + i * lead)
-    ctx.restore()
-  })
-
-  // a rule, then the thanks
-  const thanksAt = clamp01((e - 0.70) / 0.30)
-  if (thanksAt > 0) {
-    const y = bar + inner * 0.62
-    ctx.save()
-    ctx.globalAlpha = thanksAt
-    ctx.strokeStyle = 'rgba(226,186,120,0.45)'
-    ctx.lineWidth = 1
-    ctx.beginPath()
-    ctx.moveTo(w / 2 - unit * 0.075, y)
-    ctx.lineTo(w / 2 + unit * 0.075, y)
-    ctx.stroke()
-
-    ctx.fillStyle = 'rgba(255,220,150,1)'
-    ctx.font = `${Math.max(14, Math.round(unit * 0.062))}px 'Caveat', cursive`
-    ctx.fillText(END_THANKS, w / 2, y + unit * 0.075)
-
-    ctx.fillStyle = 'rgba(255,240,224,0.75)'
-    ctx.font = `${Math.max(10, Math.round(unit * 0.032))}px 'EB Garamond', Georgia, serif`
-    ctx.fillText(END_SIGN, w / 2, y + unit * 0.145)
+    ctx.globalAlpha = on
+    ctx.translate(0, (1 - on) * unit * 0.018)       // each rises as it arrives
+    ctx.fillStyle = r.style
+    ctx.font = r.font
+    ctx.fillText(r.text, w / 2, y - r.size * lead / 2)
     ctx.restore()
   }
 }

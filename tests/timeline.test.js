@@ -117,7 +117,8 @@ test('the 31st runs nine to eight, and the clock says so', () => {
 
 test('the ride happens between the flat and the hill', () => {
   expect(rideAt(0.40)).toBe(0)            // still indoors
-  expect(rideAt(0.50)).toBeGreaterThan(0) // on the road
+  expect(rideAt(0.46)).toBeGreaterThan(0) // on the road
+  expect(rideAt(0.50)).toBe(0)            // stopped for coffee
   expect(hillAt(0.50)).toBe(0)
   expect(hillAt(0.70)).toBe(1)            // up on Taljai
   expect(rideAt(0.70)).toBe(0)            // and the riding is done

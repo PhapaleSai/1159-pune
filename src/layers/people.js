@@ -11,7 +11,8 @@ const lerp = (a, b, k) => a + (b - a) * k
 export const CAST = {
   boy: { skin: [214, 160, 120], hair: [38, 26, 24], top: [44, 104, 168], leg: [44, 50, 74], shoe: [236, 236, 240], helmet: [232, 84, 60] },
   asha: { skin: [198, 142, 104], hair: [30, 20, 22], top: [226, 162, 52], leg: [70, 62, 84], shoe: [200, 70, 90], helmet: [250, 206, 84], long: true },
-  veer: { skin: [176, 122, 88], hair: [24, 20, 22], top: [168, 58, 66], leg: [54, 58, 66], shoe: [230, 230, 230], helmet: [70, 160, 150] }
+  veer: { skin: [176, 122, 88], hair: [24, 20, 22], top: [168, 58, 66], leg: [54, 58, 66], shoe: [230, 230, 230], helmet: [70, 160, 150] },
+  dada: { skin: [188, 132, 96], hair: [96, 90, 92], top: [246, 238, 222], leg: [80, 70, 78], shoe: [90, 60, 50], helmet: [80, 80, 80] }
 }
 
 /** Head height as a fraction of standing height. */
@@ -89,7 +90,12 @@ function profileHead (ctx, x, y, r, look, o) {
     ctx.fillStyle = 'rgb(34,20,18)'
     ctx.beginPath(); ctx.arc(x + r * 0.65, y - r * 0.02, r * 0.075, 0, Math.PI * 2); ctx.fill()
   }
-  // mouth
+  // mouth: round when it is a yawn or a "no way"
+  if (o.gape) {
+    ctx.fillStyle = 'rgb(96,30,34)'
+    ctx.beginPath(); ctx.ellipse(x + r * 0.70, y + r * 0.60, r * 0.13, r * (0.05 + 0.20 * o.gape), 0, 0, Math.PI * 2); ctx.fill()
+    return
+  }
   ctx.strokeStyle = 'rgba(120,48,44,0.85)'
   ctx.lineWidth = r * 0.07
   ctx.beginPath()
@@ -116,7 +122,7 @@ function leg (ctx, look, o, h, x, y, kx, ky, fx, fy, k) {
 
 /**
  * Side on. (x, y) is the hip. `dir` 1 faces right, -1 left.
- * poses: type, ride, pillion, sit, stand, walk; `wave`, `sip` and `stretch`
+ * poses: type, ride, pillion, sit, stand, walk, lounge; `wave`, `sip` and `stretch`
  * (0..1) move the arms on top of any of them.
  */
 export function drawPerson (ctx, o) {
@@ -133,7 +139,8 @@ export function drawPerson (ctx, o) {
     pillion: { sx: 0.03, sy: -0.30 },
     sit: { sx: 0.02, sy: -0.30 },
     stand: { sx: 0.0, sy: -0.31 },
-    walk: { sx: 0.02, sy: -0.31 }
+    walk: { sx: 0.02, sy: -0.31 },
+    lounge: { sx: -0.075, sy: -0.285 }
   }[pose]
   const sx = P.sx * h
   const sy = P.sy * h + breath
@@ -147,6 +154,7 @@ export function drawPerson (ctx, o) {
     ride: [[0.245, 0.02, 0.26, 0.255], [0.25, 0.02, 0.285, 0.255]],
     pillion: [[0.225, 0.05, 0.16, 0.265], [0.23, 0.05, 0.18, 0.265]],
     sit: [[0.235, 0.0, 0.225, 0.235], [0.235, 0.0, 0.27, 0.235]],
+    lounge: [[0.21, -0.125, 0.40, -0.018], [0.20, -0.09, 0.44, -0.018]],
     stand: [[0.008, 0.225, -0.012, 0.44], [0.03, 0.225, 0.035, 0.44]],
     walk: [
       [0.10 * swing + 0.03, 0.22, 0.17 * swing - (swing < 0 ? 0.03 : 0), 0.44 - Math.max(0, -swing) * 0.045],
@@ -161,6 +169,7 @@ export function drawPerson (ctx, o) {
     ride: [[0.19, -0.185, 0.375, -0.185], [0.21, -0.19, 0.395, -0.19]],
     pillion: [[0.10, -0.17, 0.20, -0.15], [0.11, -0.17, 0.21, -0.15]],
     sit: [[-0.02, -0.15, 0.10, -0.03], [0.05, -0.15, 0.17, -0.02]],
+    lounge: [[0.08, -0.12, 0.17, -0.155], [0.10, -0.12, 0.20, -0.15]],
     stand: [[-0.03, -0.155, 0.02, -0.01], [0.02, -0.155, 0.05, -0.01]],
     walk: [[-0.09 * swing - 0.02, -0.16, -0.13 * swing + 0.04, -0.03], [0.09 * swing - 0.02, -0.16, 0.13 * swing + 0.04, -0.03]]
   }[pose].map(a => a.slice())
@@ -172,7 +181,11 @@ export function drawPerson (ctx, o) {
     arms[0] = lerpArm(arms[0], [0.06, -0.43, 0.16, -0.56], o.stretch)
     arms[1] = lerpArm(arms[1], [-0.05, -0.43, 0.00, -0.59], o.stretch)
   }
+  // a glass is held out in front even when nobody is drinking from it
+  if (o.drink) arms[0] = [0.05, -0.17, 0.16, -0.215]
   if (o.sip) arms[0] = lerpArm(arms[0], [0.13, -0.2, 0.155, -0.345], o.sip)
+
+  if (o.cheers) arms[0] = lerpArm(arms[0], [0.13, -0.24, 0.235, -0.40], o.cheers)
 
   leg(ctx, look, o, h, h * 0.012, 0, legs[1][0] * h, legs[1][1] * h, legs[1][2] * h, legs[1][3] * h, 0.72)
   arm(ctx, look, o, h, sx + h * 0.01, sy + h * 0.035, sx * 0.6 + arms[1][0] * h, arms[1][1] * h, arms[1][2] * h, arms[1][3] * h, 0.72)
@@ -189,11 +202,30 @@ export function drawPerson (ctx, o) {
     [sx - 0.035 * h, sy + 0.08 * h], [-0.02 * h, -0.05 * h]])
   profileHead(ctx, hx, hy, h * HEAD * 0.44, look, o)
   arm(ctx, look, o, h, sx - h * 0.008, sy + h * 0.035, sx * 0.6 + arms[0][0] * h, arms[0][1] * h, arms[0][2] * h, arms[0][3] * h, 1.1)
-  if (o.sip) {
+  if (o.drink) coldCoffee(ctx, arms[0][2] * h + h * 0.012, arms[0][3] * h + h * 0.02, h * 0.115)
+  else if (o.sip && !o.snack) {
     ctx.fillStyle = 'rgba(236,228,214,0.98)'
     ctx.fillRect(arms[0][2] * h - h * 0.004, arms[0][3] * h - h * 0.04, h * 0.036, h * 0.046)
   }
   ctx.restore()
+}
+
+/** A tall glass of cold coffee, foam and straw and all. (x, y) is its foot. */
+export function coldCoffee (ctx, x, y, s) {
+  const w = s * 0.46
+  ctx.strokeStyle = 'rgb(232,76,82)'
+  ctx.lineWidth = s * 0.07
+  ctx.beginPath(); ctx.moveTo(x + w * 0.05, y - s * 0.5); ctx.lineTo(x + w * 0.36, y - s * 1.32); ctx.stroke()
+  const g = ctx.createLinearGradient(0, y - s, 0, y)
+  g.addColorStop(0, 'rgb(222,184,142)'); g.addColorStop(0.5, 'rgb(182,128,84)'); g.addColorStop(1, 'rgb(134,84,52)')
+  ctx.fillStyle = g
+  ctx.beginPath()
+  ctx.moveTo(x - w * 0.5, y - s); ctx.lineTo(x + w * 0.5, y - s); ctx.lineTo(x + w * 0.36, y); ctx.lineTo(x - w * 0.36, y)
+  ctx.closePath(); ctx.fill()
+  ctx.fillStyle = 'rgb(255,246,230)'
+  for (const [dx, r] of [[-0.28, 0.24], [0.26, 0.24], [0, 0.32]]) { ctx.beginPath(); ctx.arc(x + dx * w, y - s * 1.0, r * w, 0, Math.PI * 2); ctx.fill() }
+  ctx.fillStyle = 'rgba(255,255,255,0.35)'
+  ctx.fillRect(x - w * 0.34, y - s * 0.86, w * 0.12, s * 0.66)
 }
 
 function lerpArm (a, b, k) { return a.map((v, i) => lerp(v, b[i], k)) }
