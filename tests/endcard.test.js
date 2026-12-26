@@ -1,6 +1,6 @@
 import { test, expect } from 'vitest'
 import { THOUGHTS, JOKES } from '../src/thoughts.js'
-import { drawEndCard, endLayout, curtainAt, wrapText, balance, END_LINES, END_THANKS } from '../src/layers/endcard.js'
+import { drawEndCard, endLayout, curtainAt, foldAt, sealAt, wrapText, balance, END_LINES, END_THANKS } from '../src/layers/endcard.js'
 import { fakeCtx } from './helpers/fakeCtx.js'
 
 const draw = (epilogue) => {
@@ -78,4 +78,27 @@ test('the credits are the last thing on the page, and give credit where it is du
     expect(roll).toMatch(/Writer :- Sai Phapale.*Director :- Claude.*DOP :- Claude.*Light Man :- Claude.*Everything Else :- Claude/)
     expect(roll).toMatch(/😂|🤣/u)
   }
+})
+
+test('the words are on a letter, inside its edges and clear of the seal', () => {
+  for (const [w, h] of [[1366, 768], [420, 900], [360, 640], [320, 568], [280, 653], [844, 390], [568, 320]]) for (const thought of THOUGHTS) {
+    const ctx = fakeCtx()
+    const { rows, bottom, paper } = endLayout(ctx, { w, h, thought, joke: JOKES[0], name: 'Sai' })
+    expect(paper.x).toBeGreaterThan(0)
+    expect(paper.x + paper.w).toBeLessThan(w)
+    expect(paper.y + paper.h).toBeLessThanOrEqual(h)
+    expect(rows[0].top).toBeGreaterThan(paper.y)
+    expect(bottom).toBeLessThanOrEqual(sealAt(h).top)
+    for (const r of rows) { ctx.font = r.font; expect(ctx.measureText(r.text).width).toBeLessThan(paper.w) }
+  }
+})
+
+test('the letter folds shut, and once it is shut nothing on it can be read but the seal', () => {
+  expect(foldAt(0)).toEqual({ bottom: 0, top: 0 })
+  expect(foldAt(1)).toEqual({ bottom: 1, top: 1 })
+  expect(foldAt(0.25).bottom).toBeGreaterThan(foldAt(0.25).top)       // one fold, then the other
+  const ctx = fakeCtx()
+  drawEndCard(ctx, { w: 420, h: 900, reduced: true, finaleState: { epilogue: 1 }, closing: 1 })
+  expect(ctx.texts.join(' ')).not.toMatch(/Joke|Writer/)
+  expect(ctx.texts.join(' ')).toMatch(/2027/)
 })

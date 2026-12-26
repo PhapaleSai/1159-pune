@@ -267,31 +267,20 @@ body.ending .mute {
 
 /* ...and the one thing that does: a way back to the beginning. It fades
    up well after the message, so it never competes with it. */
-.replay {
+.replay {                                /* the seal on the last letter; endcard.js sealAt() knows its size */
   position: fixed;
   left: 50%;
-  bottom: 9vh;
-  transform: translateX(-50%);
+  bottom: 4vh;
+  width: 76px;
+  height: 76px;
+  margin-left: -38px;
   z-index: 6;
-  padding: 0.62rem 1.5rem;
-  border: 1px solid rgba(236, 230, 218, 0.34);
-  border-radius: 999px;
-  background: rgba(10, 10, 16, 0.5);
-  color: rgba(242, 238, 230, 0.86);
-  font: 400 0.95rem/1 'EB Garamond', Georgia, serif;
-  letter-spacing: 0.04em;
-  cursor: pointer;
-  opacity: 0;
-  transition: opacity 1.6s ease;
-  pointer-events: none;
+  font-size: 1rem;
+  animation: seal-in 0.9s ease both;
 }
-@media (max-height: 500px) { .replay { bottom: 2.5vh; padding: 0.45rem 1.2rem; font-size: 0.85rem; } }
-body.ending .replay {
-  opacity: 1;
-  pointer-events: auto;
-  transition-delay: 2.2s;
-}
-.replay:hover { background: rgba(22, 22, 30, 0.72); }
+@media (max-height: 500px) { .replay { width: 54px; height: 54px; margin-left: -27px; font-size: 0.76rem; } }
+body.closing .replay { visibility: hidden; }
+@keyframes seal-in { from { opacity: 0 } to { opacity: 1 } }
 
 
 /* ---- the house curtain ---------------------------------------------- */

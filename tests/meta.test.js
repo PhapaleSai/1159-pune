@@ -25,6 +25,7 @@ test('there is one way in, and it is a letter with a named box', () => {
   expect(html).not.toMatch(/start-silent/)
   expect(html).toMatch(/id="start"/)
   expect(html).toMatch(/class="letter"/)
+  expect(html).toMatch(/id="replay"[^>]*>Close<br \/>card/)       // opened like a letter, closed like one
   expect(html).toMatch(/<label for="name">/)
 })
 

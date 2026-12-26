@@ -17,11 +17,17 @@ const canvas = document.getElementById('film')
 const titleCard = document.getElementById('title')
 const muteBtn = document.getElementById('mute')
 const replayBtn = document.getElementById('replay')
+/** How long the last letter takes to fold up, and when that began. */
+const CLOSE_S = 2.2
+let closedAt = null
 replayBtn?.addEventListener('click', () => {
-  // Straight back to the first frame, behind the curtain, rather than a
-  // page reload: the audio graph is already running and tearing it down
-  // would cost the viewer the browser's sound permission all over again.
-  location.reload()
+  // The letter folds itself up, is sealed, and is back on the desk where it
+  // was found: the first page again, ready to be opened.
+  if (closedAt !== null) return
+  closedAt = performance.now() / 1000
+  document.body.classList.add('closing')
+  try { audio.playFor?.('shut') } catch { /* silent film */ }
+  setTimeout(() => location.reload(), reduced ? 300 : (CLOSE_S + 0.9) * 1000)
 })
 
 const renderer = createRenderer(canvas)
@@ -58,7 +64,7 @@ function safeStorage (kind) {
   try { return window[kind] } catch { return undefined }
 }
 const nameBox = document.getElementById('name')
-// "watch it again" should not have to ask twice
+// opening it again should not have to ask twice
 try { nameBox.value = cleanName(safeStorage('sessionStorage')?.getItem('name')) } catch { /* never mind */ }
 
 /** Who it is for, and what the last page will say to them. */
@@ -197,6 +203,7 @@ function frame (now) {
     card: cardAt(s),
     finaleState: finale,
     clock: seconds,
+    closing: closedAt === null ? 0 : Math.min(1, Math.max(0, (seconds - closedAt) / CLOSE_S)),
     askTap,
     heldFor: projector.heldFor
   })
