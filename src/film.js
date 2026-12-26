@@ -28,7 +28,7 @@ export const SHOTS = [
   { at: 0.080, until: 0.110, trans: 'cut',      scale: 1.72, x: 0.66, y: 0.60, to: 1.68, tx: 0.67, ty: 0.60 , secs: 5, endsScene: false }, // the ticket
   { at: 0.110, until: 0.135, trans: 'cut',      scale: 1.64, x: 0.58, y: 0.27, to: 1.62, tx: 0.59, ty: 0.27 , secs: 4, endsScene: false }, // the clock
   { at: 0.135, until: 0.175, trans: 'cut',      scale: 1.46, x: 0.24, y: 0.66, to: 1.30, tx: 0.30, ty: 0.60 , secs: 6, endsScene: false }, // he wakes
-  { at: 0.175, until: 0.205, trans: 'cut',      scale: 1.15, x: 0.34, y: 0.40, to: 1.06, tx: 0.33, ty: 0.34 , secs: 5, endsScene: true }, // to the window
+  { at: 0.175, until: 0.205, trans: 'cut',      scale: 1.15, x: 0.34, y: 0.40, to: 1.06, tx: 0.33, ty: 0.34 , secs: 5, endsScene: true }, // the last of the night: TAP 1
 
   // --- the morning of the 31st, indoors ---
   //
@@ -38,7 +38,7 @@ export const SHOTS = [
   // framings swapped; the shot lengths did not.
   { at: 0.205, until: 0.300, trans: 'dip',      scale: 1.30, x: 0.34, y: 0.60, to: 1.22, tx: 0.36, ty: 0.58 , secs: 10, endsScene: false }, // sun on the bed, he wakes
   { at: 0.300, until: 0.380, trans: 'dissolve', scale: 1.86, x: 0.72, y: 0.46, to: 1.90, tx: 0.72, ty: 0.46 , secs: 8, endsScene: false }, // in on the television
-  { at: 0.380, until: 0.440, trans: 'cut',      scale: 1.34, x: 0.40, y: 0.58, to: 1.28, tx: 0.41, ty: 0.57 , secs: 7, endsScene: true }, // his face full of it
+  { at: 0.380, until: 0.440, trans: 'cut',      scale: 1.34, x: 0.40, y: 0.58, to: 1.28, tx: 0.41, ty: 0.57 , secs: 7, endsScene: true }, // he reaches the door: TAP 2
 
   // --- the balcony, evening into night ---
   { at: 0.440, until: 0.530, trans: 'dip',      scale: 1.00, x: 0.50, y: 0.50, to: 1.04, tx: 0.50, ty: 0.49 , secs: 10, endsScene: false }, // the city, revealed

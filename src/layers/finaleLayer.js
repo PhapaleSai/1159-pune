@@ -49,6 +49,35 @@ export function sweepAt (clock, x) {
   return Math.exp(-d * d)
 }
 
+/**
+ * Where the block of text sits inside the frame.
+ *
+ * The sparks' own mapping, pulled out so the solid words can use exactly
+ * the same one. They are the same source -- the canvas the points were
+ * sampled from -- so if the box matches, the registration is perfect and
+ * there is no double image.
+ */
+export function greetingBox (frame) {
+  return {
+    x: frame.x + frame.w * 0.08,
+    y: frame.y + frame.h * 0.19,
+    w: frame.w * 0.84,
+    h: frame.h * 0.42
+  }
+}
+
+/**
+ * How strongly the solid letterforms are drawn over the sparks.
+ *
+ * Zero while they are still flying -- the whole point of the animation is
+ * that the words are not there yet. It comes up as the last of them
+ * arrive, and it is what finally makes the greeting readable rather than
+ * decodable.
+ */
+export function wordsAlphaAt (p) {
+  return Math.max(0, Math.min(1, (p - 0.55) / 0.38)) * 0.94
+}
+
 export function sparkRadius (frameW, frameH, count, viewMin) {
   if (!count) return 1
   // Mean distance between neighbouring sparks. The 0.18 matters: the
@@ -235,21 +264,76 @@ export function drawFinale (ctx, env) {
   ctx.restore()
   }
 
+  // --- and the words themselves, over the sparks ---
+  //
+  // Two goes at this fixed the spark SIZE and then the FONT, and it was
+  // still hard to read, because a sentence rendered as a field of dots is
+  // a sentence you have to DECODE. This is the very canvas the points
+  // were sampled from, drawn back over them: real letterforms, in exact
+  // register, with the sparks around them as the fire they are made of.
+  const img = fin.image
+  const wa = wordsAlphaAt(p)
+  if (img && wa > 0.01) {
+    const box = greetingBox(frame)
+    ctx.save()
+    // the heat around the letters first
+    ctx.globalCompositeOperation = 'lighter'
+    ctx.globalAlpha = wa * 0.34
+    const bleed = Math.max(2, Math.min(w, h) * 0.010)
+    for (const k of [2.0, 1.0]) {
+      const o = bleed * k
+      ctx.drawImage(img, box.x - o, box.y - o, box.w + o * 2, box.h + o * 2)
+    }
+    // then the letters themselves. Still 'lighter': the glyphs are white
+    // on transparent, so they add light and the transparent part adds
+    // nothing. Tinting them with source-atop painted the whole BOX --
+    // that composite applies to everything already under it, which here
+    // is the entire night.
+    ctx.globalAlpha = wa
+    ctx.drawImage(img, box.x, box.y, box.w, box.h)
+    ctx.restore()
+  }
+
   // --- the night goes on celebrating behind the words ---
   for (const b of skyBursts(env.clock || 0, env.reduced)) {
     const sx = frame.x + frame.w * b.x
     const sy = frame.y + frame.h * b.y
+
+    if (b.rising) {
+      // --- the shell on its way up ---
+      // A burst that simply appears in the sky is a flash. The climb is
+      // what makes it a firework, and the trail is what you actually
+      // follow with your eyes.
+      const tr = Math.max(1.0, dot * 0.9)
+      for (let k = 0; k < 7; k++) {
+        const u = k / 7
+        const ty2 = sy + frame.h * 0.035 * u
+        ctx.fillStyle = `rgba(255,${206 - k * 8},${150 - k * 12},${b.life * 0.55 * (1 - u)})`
+        ctx.beginPath()
+        ctx.arc(sx + (seededAt(b.seed * 5 + k, 318) - 0.5) * tr * 2, ty2, tr * (1 - u * 0.7), 0, Math.PI * 2)
+        ctx.fill()
+      }
+      const hg = ctx.createRadialGradient(sx, sy, 0, sx, sy, tr * 9)
+      hg.addColorStop(0, `rgba(255,238,200,${0.42 * b.life})`)
+      hg.addColorStop(1, 'rgba(255,200,130,0)')
+      ctx.fillStyle = hg
+      ctx.fillRect(sx - tr * 9, sy - tr * 9, tr * 18, tr * 18)
+      continue
+    }
+
+    // --- the burst ---
     const sr = Math.min(w, h) * 0.13 * b.size
-    const halo = ctx.createRadialGradient(sx, sy, 0, sx, sy, sr * 1.5)
-    halo.addColorStop(0, `rgba(255,236,196,${0.18 * b.life})`)
-    halo.addColorStop(1, 'rgba(255,190,110,0)')
+    const hue = b.hue ?? 38
+    const halo = ctx.createRadialGradient(sx, sy, 0, sx, sy, sr * 1.6)
+    halo.addColorStop(0, `hsla(${hue}, 92%, 74%, ${0.20 * b.life})`)
+    halo.addColorStop(1, `hsla(${hue}, 92%, 60%, 0)`)
     ctx.fillStyle = halo
-    ctx.fillRect(sx - sr * 1.5, sy - sr * 1.5, sr * 3, sr * 3)
+    ctx.fillRect(sx - sr * 1.6, sy - sr * 1.6, sr * 3.2, sr * 3.2)
     // A shell of embers, NOT a wheel of symmetric spokes. Eleven straight
     // lines radiating from a point is a spider, and it read as one.
     // A real burst is a lot of individual sparks at uneven angles and
     // uneven speeds, slowing and falling as they go.
-    const n = 34
+    const n = 38
     for (let k = 0; k < n; k++) {
       const jitter = (seededAt(k + b.seed * 7, 311) - 0.5) * 0.30
       const a = (k / n) * Math.PI * 2 + b.spin + jitter
@@ -258,9 +342,12 @@ export function drawFinale (ctx, env) {
       // gravity takes them before the light goes
       const py = sy + Math.sin(a) * reach + sr * 0.55 * b.open * b.open
       const fade = b.life * (0.45 + seededAt(k + b.seed * 7, 313) * 0.55)
-      ctx.fillStyle = `rgba(255,${212 - Math.floor(b.open * 40)},${150 - Math.floor(b.open * 60)},${fade})`
+      // They cool as they fall: an ember that keeps its colour to the end
+      // reads as a dot of paint rather than as something burning out.
+      const cool = Math.min(1, b.open * 0.8)
+      ctx.fillStyle = `hsla(${hue + cool * 10}, ${Math.round(94 - cool * 34)}%, ${Math.round(78 - cool * 18)}%, ${fade})`
       ctx.beginPath()
-      ctx.arc(px, py, Math.max(0.9, dot * (0.85 - b.open * 0.35)), 0, Math.PI * 2)
+      ctx.arc(px, py, Math.max(0.9, dot * (0.9 - b.open * 0.35)), 0, Math.PI * 2)
       ctx.fill()
     }
   }
@@ -273,25 +360,64 @@ export function drawFinale (ctx, env) {
  * A pure function of the wall clock, so it never accumulates state and
  * never stops while the last frame is held.
  */
+/**
+ * Everything in the sky at the end of the film.
+ *
+ * At midnight the whole city is letting them off, and two faint puffs at
+ * a time is a quiet Tuesday. Three shells go up on every period now, at
+ * their own heights, in their own colours, and each one is THROWN from
+ * the rooftops first -- a burst that simply appears in the sky is a
+ * flash; one that rises, slows and then opens is a firework.
+ */
 export function skyBursts (clock, reduced) {
   if (reduced) return []
   const out = []
-  const PERIOD = 1.9
-  for (let n = -2; n <= 0; n++) {
-    const idx = Math.floor(clock / PERIOD) + n
-    if (idx < 0) continue
-    const age = clock - idx * PERIOD
-    if (age < 0 || age > 2.6) continue
-    const life = Math.pow(1 - age / 2.6, 1.6)
-    out.push({
-      x: 0.12 + seededAt(idx, 311) * 0.76,
-      y: 0.08 + seededAt(idx, 312) * 0.34,
-      size: 0.7 + seededAt(idx, 313) * 0.8,
-      spin: seededAt(idx, 314) * Math.PI,
-      open: 0.35 + 0.65 * Math.min(1, age / 0.5),
-      seed: idx,
-      life
-    })
+  const PERIOD = 1.15
+  const RISE = 0.85          // how long it spends climbing
+  const LIFE = 2.9           // and burning afterwards
+  // Four colours, warm-biased: a sky of evenly spread hues reads as a
+  // colour chart rather than as fireworks.
+  const HUES = [38, 14, 322, 196, 48, 268]
+  for (let n = -4; n <= 0; n++) {
+    const slot = Math.floor(clock / PERIOD) + n
+    if (slot < 0) continue
+    for (let k = 0; k < 3; k++) {
+      const idx = slot * 3 + k
+      const stagger = seededAt(idx, 315) * PERIOD * 0.9
+      const age = clock - (slot * PERIOD + stagger)
+      if (age < 0 || age > RISE + LIFE) continue
+      const peakY = 0.07 + seededAt(idx, 312) * 0.33
+      const x = 0.07 + seededAt(idx, 311) * 0.86
+      if (age < RISE) {
+        // climbing: fast at first, almost stalled at the top
+        const u = age / RISE
+        const ease = 1 - Math.pow(1 - u, 2.4)
+        out.push({
+          rising: true,
+          x,
+          y: 0.98 + (peakY - 0.98) * ease,
+          size: 0.16,
+          spin: 0,
+          open: 0,
+          hue: HUES[idx % HUES.length],
+          seed: idx,
+          life: 0.35 + 0.65 * (1 - u)
+        })
+        continue
+      }
+      const burn = age - RISE
+      out.push({
+        rising: false,
+        x,
+        y: peakY,
+        size: 0.7 + seededAt(idx, 313) * 0.9,
+        spin: seededAt(idx, 314) * Math.PI,
+        open: 0.30 + 0.70 * Math.min(1, burn / 0.45),
+        hue: HUES[idx % HUES.length],
+        seed: idx,
+        life: Math.pow(1 - burn / LIFE, 1.6)
+      })
+    }
   }
   return out
 }

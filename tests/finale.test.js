@@ -1,4 +1,4 @@
-import { skyBursts, sparkRadius, emberLabelAt, lineDelayAt, sweepAt } from '../src/layers/finaleLayer.js'
+import { skyBursts, sparkRadius, emberLabelAt, lineDelayAt, sweepAt, greetingBox, wordsAlphaAt } from '../src/layers/finaleLayer.js'
 import { readFileSync } from 'node:fs'
 import { test, expect } from 'vitest'
 import { createFinale, emberAt, sampleTextPoints, ASSEMBLE_S, HOLD_S, FADE_S } from '../src/finale.js'
@@ -171,4 +171,59 @@ test('the settled words keep moving', () => {
       expect(sweepAt(t, x)).toBeLessThanOrEqual(1)
     }
   }
+})
+
+test('the words are also drawn as words, registered on the sparks', () => {
+  // Two goes at this fixed the spark SIZE and then the FONT, and it was
+  // still hard to read, because a sentence rendered as a field of dots
+  // is a sentence you have to decode. The offscreen canvas the points
+  // were sampled from is composited back over them -- so the letterforms
+  // are real, and they line up exactly, because they are the same source.
+  const box = greetingBox({ x: 10, y: 20, w: 800, h: 400 })
+  // the same mapping the sparks use for pt.x = 0..1 and pt.y = 0..1
+  expect(box.x).toBeCloseTo(10 + 800 * 0.08, 5)
+  expect(box.y).toBeCloseTo(20 + 400 * 0.19, 5)
+  expect(box.w).toBeCloseTo(800 * 0.84, 5)
+  expect(box.h).toBeCloseTo(400 * 0.42, 5)
+})
+
+test('the solid words wait for the sparks to arrive', () => {
+  expect(wordsAlphaAt(0.2)).toBe(0)       // still flying
+  expect(wordsAlphaAt(0.75)).toBeGreaterThan(0)
+  expect(wordsAlphaAt(1)).toBeGreaterThan(0.75)
+  expect(wordsAlphaAt(1)).toBeLessThanOrEqual(1)
+})
+
+test('the words are added as light, never as a panel', () => {
+  // Tinting the glyphs with source-atop painted the whole BOX: that
+  // composite applies to everything already underneath it, which at that
+  // moment is the entire night. It came out as a pale rectangle with the
+  // greeting on it, hung over the city like a signboard.
+  const src = readFileSync(new URL('../src/layers/finaleLayer.js', import.meta.url), 'utf8')
+  expect(src).not.toMatch(/globalCompositeOperation\s*=\s*'source-atop'/)
+})
+
+test('the sky over the ending is actually busy', () => {
+  // At the end of the film the whole city is letting off fireworks. Two
+  // or three faint puffs at a time is a quiet Tuesday, not midnight.
+  let most = 0
+  let everColoured = false
+  for (let t = 0; t < 30; t += 0.07) {
+    const b = skyBursts(t, false)
+    most = Math.max(most, b.length)
+    if (b.some(x => x.hue !== undefined)) everColoured = true
+  }
+  expect(most).toBeGreaterThanOrEqual(5)
+  expect(everColoured).toBe(true)
+})
+
+test('fireworks go up before they go off', () => {
+  // A burst that simply appears in the sky is a flash. One that is
+  // thrown up from the rooftops, slows, and then opens is a firework.
+  const seen = new Set()
+  for (let t = 0; t < 30; t += 0.03) {
+    for (const b of skyBursts(t, false)) if (b.rising !== undefined) seen.add(b.rising)
+  }
+  expect(seen.has(true)).toBe(true)
+  expect(seen.has(false)).toBe(true)
 })

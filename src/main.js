@@ -41,6 +41,7 @@ renderer.setReduced(reduced)
 // The message is sampled into particles once, from an offscreen canvas. Resize
 // re-samples so the sparks always spell it at the right size.
 let points = []
+let greetingImage = null     // the very canvas the points came from
 function resample () {
   try {
     // Sample at a fixed high resolution, independent of the viewport: the
@@ -57,8 +58,13 @@ function resample () {
       // can tell IS writing without being able to read it.
       max: window.innerWidth < 500 ? 1250 : 1750
     })
+    // Kept, not thrown away: it is drawn back over the sparks at the end
+    // so the greeting is made of real letterforms in exact register, and
+    // not of dots you have to decode.
+    greetingImage = off
   } catch {
     points = []
+    greetingImage = null
   }
 }
 resample()
@@ -143,6 +149,7 @@ function tap () {
   if (projector.advance()) return
   if (finale.touch()) {
     finale.points = points
+    finale.image = greetingImage
     try { audio.burst?.() } catch { /* silent film */ }
   }
 }

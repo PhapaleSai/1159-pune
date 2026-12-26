@@ -74,3 +74,11 @@ test('the end of the film is not black', () => {
   expect(transitionAt(0.999)).toBeLessThan(0.05)
   expect(edgeFade(0.999)).toBe(0)
 })
+
+test('there are exactly three taps in the whole film', () => {
+  // Two scene breaks and the firecracker at the end. More than that and
+  // it stops being a film you watch and becomes a thing you operate.
+  const breaks = SHOTS.filter(s => s.endsScene).length
+  expect(breaks).toBe(2)
+  expect(breaks + 1).toBe(3)   // + the ember
+})
