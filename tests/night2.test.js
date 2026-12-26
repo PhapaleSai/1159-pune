@@ -6,7 +6,7 @@ import { cleanName } from '../src/name.js'
 import { greetingLines, drawGreeting } from '../src/layers/greeting.js'
 import { drawEndCard } from '../src/layers/endcard.js'
 import { drawBedroom, bedroomFocus } from '../src/layers/bedroom.js'
-import { drawCafe } from '../src/layers/cafe.js'
+import { drawCafe, cafeLayout, SIGN, GLYPHS } from '../src/layers/cafe.js'
 import { drawPune, puneLayout } from '../src/layers/pune.js'
 import { captionAt } from '../src/layers/words.js'
 import { hillLayout } from '../src/layers/hilltop.js'
@@ -79,12 +79,21 @@ test('they stop at Neha Cafe, and there the riding stops', () => {
   for (const [w, h] of SIZES) {
     const c = fakeCtx()
     drawCafe(c, { ...makeEnv(mid, w, h), clock: 2 })
-    expect(c.texts).toContain('NEHA CAFE')
+    expect(c.texts).toContain('NC')            // the badge beside the name
+    const { sign, shop, floor } = cafeLayout(w, h)
+    expect(sign.y).toBeGreaterThan(h * 0.03)   // under the canopy, in the picture
+    expect(sign.y + sign.h).toBeLessThanOrEqual(shop.top + 1)
+    expect(shop.top).toBeLessThan(floor)
     expect(finite(c)).toBe(true)
   }
   expect(captionAt(makeEnv(mid, 420, 900)).line).toContain('Neha Cafe')
   const secs = SHOTS.filter(x => x.at >= CAFE[0] && x.until <= CAFE[1]).reduce((a, x) => a + x.secs, 0)
   expect(secs).toBeGreaterThanOrEqual(10)
+})
+
+test('the sign spells the real name in its own letters', () => {
+  expect(SIGN).toBe('NEHA CAFÉ')
+  for (const ch of SIGN.replace(' ', '')) expect(GLYPHS[ch]?.strokes.length, ch).toBeGreaterThan(0)
 })
 
 test('the city is Pune: Parvati and Shaniwar Wada, clear of the three of them', () => {
