@@ -40,17 +40,19 @@
     <canvas id="film" aria-hidden="true"></canvas>
     <div id="text"></div>
 
-    <!-- Plain on purpose: nobody should guess what is behind it. -->
+    <!-- An old letter on a desk. Nobody should guess what is inside it. -->
     <div id="title" class="title">
-      <form id="door" class="title__inner" autocomplete="off">
+      <form id="door" class="letter" autocomplete="off">
+        <div class="letter__stamp" aria-hidden="true"><b>पुणे</b><i>2027</i></div>
+        <div class="letter__postmark" aria-hidden="true"><span>PUNE</span><span>31 DEC</span></div>
         <h1 class="title__text">Welcome to Greeting Card</h1>
-        <p class="title__line">
-          <label for="name">Your name:</label>
+        <p class="letter__rule" aria-hidden="true">❦</p>
+        <p class="letter__date">Pune, 31st December 2026</p>
+        <p class="letter__name">
+          <label for="name">Your name</label>
           <input id="name" name="viewer" type="text" maxlength="24" autocomplete="off" autocapitalize="words" spellcheck="false" enterkeyhint="go" />
         </p>
-        <p class="title__line">
-          <button id="start" type="submit">Open card</button>
-        </p>
+        <button id="start" class="letter__seal" type="submit">Open<br />card</button>
       </form>
     </div>
 

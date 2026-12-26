@@ -99,19 +99,118 @@ html, body {
   position: fixed;
   inset: 0;
   z-index: 5;
-  background: #fff;
-  color: #000;
-  font: 16px/1.5 "Times New Roman", Times, serif;
+  display: grid;
+  place-items: center;
   padding: 1rem;
+  overflow: auto;
+  /* a wooden desk, lamp-lit */
+  background:
+    radial-gradient(ellipse at 50% 40%, rgba(255, 206, 130, 0.38), rgba(30, 12, 4, 0.55) 85%),
+    repeating-linear-gradient(92deg, rgba(50, 22, 8, 0.28) 0 2px, transparent 2px 9px, rgba(255, 190, 120, 0.06) 9px 11px, transparent 11px 23px),
+    #7a4a2a;
+  color: #4a2c17;
+  font: 400 1.15rem/1.4 var(--serif);
 }
 .title--gone { opacity: 0; pointer-events: none; transition: opacity 0.12s linear; }
 /* without this an author display rule would beat the UA's [hidden] rule and
    the form would stay in the tab order for the rest of the film */
 .title[hidden] { display: none; }
-.title__text { margin: 0 0 1rem; font-size: 1.5rem; font-weight: bold; }
-.title__line { margin: 0 0 1rem; }
-.title__line input { font: inherit; width: 11rem; max-width: 55vw; padding: 0.2rem 0.3rem; }
-.title__line button { font: 14px/1.2 Arial, sans-serif; padding: 0.55rem 0.8rem; margin: 0 0.4rem 0.5rem 0; cursor: pointer; }
+
+/* the letter: old paper, foxed at the edges, folded twice in the post */
+.letter {
+  position: relative;
+  width: min(34rem, 100%);
+  padding: clamp(5.6rem, 17vh, 7rem) clamp(1.4rem, 6vw, 3.4rem) 2.2rem;
+  text-align: center;
+  background:
+    linear-gradient(180deg, transparent 33.2%, rgba(120, 78, 36, 0.20) 33.4%, rgba(255, 250, 226, 0.5) 33.7%, transparent 34.4%, transparent 66.2%, rgba(120, 78, 36, 0.20) 66.4%, rgba(255, 250, 226, 0.5) 66.7%, transparent 67.4%),
+    radial-gradient(circle at 12% 82%, rgba(150, 96, 40, 0.24), transparent 16%),
+    radial-gradient(circle at 90% 58%, rgba(150, 96, 40, 0.18), transparent 12%),
+    radial-gradient(ellipse at center, #f8ecca 45%, #ecd6a2 82%, #cfa968 100%);
+  box-shadow: 0 0 46px rgba(120, 70, 24, 0.45) inset, 0 1.4rem 3rem rgba(24, 8, 0, 0.6), 0 2px 5px rgba(24, 8, 0, 0.5);
+}
+.letter::before {                        /* the letterhead's printed border */
+  content: '';
+  position: absolute;
+  inset: 0.8rem;
+  border: 3px double rgba(122, 66, 30, 0.6);
+  pointer-events: none;
+}
+.title__text { margin: 0; font-size: clamp(1.7rem, 7.2vw, 2.7rem); font-weight: 400; line-height: 1.1; color: #6b2415; text-wrap: balance; }
+.letter__rule { display: flex; align-items: center; gap: 0.8rem; margin: 0.7rem 0 0.3rem; color: #9a4a26; font-size: 1.4rem; line-height: 1; }
+.letter__rule::before, .letter__rule::after { content: ''; flex: 1; height: 1px; background: linear-gradient(90deg, transparent, #9a4a26); }
+.letter__rule::after { transform: scaleX(-1); }
+.letter__date { margin: 0; font-size: 1.05rem; color: #7d5a3a; }
+.letter__name { margin: 1.7rem 0 1.6rem; }
+.letter__name label { display: block; font: 600 1.6rem/1 var(--hand); color: #5a3218; }
+.letter__name input {
+  display: block;
+  width: min(18rem, 100%);
+  margin: 0.5rem auto 0;
+  padding: 0.25rem 0.6rem;
+  text-align: center;
+  font: 600 1.9rem/1.2 var(--hand);
+  color: #1f2f6b;                        /* fountain-pen blue */
+  background: rgba(255, 252, 236, 0.6);
+  border: 1px solid rgba(122, 66, 30, 0.45);
+  border-bottom: 2px solid #7a421e;
+  border-radius: 3px;
+}
+.letter__name input:focus { outline: 2px solid rgba(154, 74, 38, 0.65); outline-offset: 2px; }
+.letter__seal {                          /* sealing wax, and it is the button */
+  position: relative;
+  width: 6.2rem;
+  height: 6.2rem;
+  border: 0;
+  border-radius: 47% 53% 50% 50% / 52% 47% 53% 48%;
+  font: 400 1.2rem/1.1 var(--serif);
+  color: #ffe9d2;
+  text-shadow: 0 -1px 1px rgba(60, 0, 0, 0.8);
+  background: radial-gradient(circle at 36% 30%, #e2564a, #ab1d1f 52%, #780f15);
+  box-shadow: 0 0 0 0.45rem #9c191d inset, 0 0 0 0.55rem rgba(255, 170, 150, 0.35) inset, 0 5px 10px rgba(60, 10, 0, 0.5);
+  cursor: pointer;
+  transition: transform 0.18s ease;
+}
+.letter__seal:hover { transform: scale(1.06) rotate(-3deg); }
+.letter__seal:active { transform: scale(0.95); }
+.letter__seal:focus-visible { outline: 3px solid #6b2415; outline-offset: 4px; }
+.letter__stamp {
+  position: absolute;
+  top: 1.5rem;
+  right: 1.6rem;
+  width: 3.5rem;
+  height: 4.2rem;
+  display: grid;
+  place-content: center;
+  color: #fff3d8;
+  line-height: 1.15;
+  background: linear-gradient(160deg, #c4552f, #8e2a3c);
+  border: 4px dotted #f8ecca;
+  outline: 4px solid #f8ecca;
+  outline-offset: -2px;
+  box-shadow: 0 2px 6px rgba(60, 24, 4, 0.5);
+  transform: rotate(3deg);
+}
+.letter__stamp b { font-size: 1.15rem; font-weight: 400; }
+.letter__stamp i { font-style: normal; font-size: 0.95rem; }
+.letter__postmark {
+  position: absolute;
+  top: 2rem;
+  right: 4.3rem;
+  width: 4.1rem;
+  height: 4.1rem;
+  display: grid;
+  place-content: center;
+  font-size: 0.72rem;
+  line-height: 1.25;
+  letter-spacing: 0.08em;
+  color: rgba(52, 40, 60, 0.75);
+  border: 2px solid rgba(52, 40, 60, 0.55);
+  border-radius: 50%;
+  outline: 1px solid rgba(52, 40, 60, 0.45);
+  outline-offset: -6px;
+  transform: rotate(-16deg);
+}
 
 .mute {
   position: fixed;

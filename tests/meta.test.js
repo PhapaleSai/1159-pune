@@ -21,9 +21,11 @@ test('the static first frame needs no JavaScript', () => {
   expect(html).not.toMatch(/without sound/i)
 })
 
-test('the title card offers a soundless way through', () => {
+test('there is one way in, and it is a letter with a named box', () => {
   expect(html).not.toMatch(/start-silent/)
   expect(html).toMatch(/id="start"/)
+  expect(html).toMatch(/class="letter"/)
+  expect(html).toMatch(/<label for="name">/)
 })
 
 test('the curtain is scenery, not content', () => {
