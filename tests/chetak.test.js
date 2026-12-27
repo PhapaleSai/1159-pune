@@ -40,9 +40,9 @@ test('Mom has long plaited hair, lipstick, earrings, bangles and a necklace', ()
   const draw = (id) => { const c = fakeCtx(); drawPerson(c, { x: 200, y: 300, h: 300, pose: 'stand', look: CAST[id], clock: 1 }); return c }
   expect(CAST.mom.lady).toBe(true)
   const mom = draw('mom').styles.join(' ')
-  const boy = draw('boy').styles.join(' ')
+  const boy = draw('sai').styles.join(' ')
   for (const c of ['rgb(196,34,62)', 'rgb(255,204,84)', 'rgb(255,250,236)']) { expect(mom).toContain(c); expect(boy).not.toContain(c) }
-  expect(draw('mom').ellipses.length).toBeGreaterThan(draw('boy').ellipses.length + 6)
+  expect(draw('mom').ellipses.length).toBeGreaterThan(draw('sai').ellipses.length + 6)
 })
 
 test('it has the parts a Chetak has, and its number, from the side too', () => {

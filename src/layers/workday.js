@@ -187,19 +187,18 @@ export function drawWorkday (ctx, env) {
   // --- the two of them, arriving ---
   const come = clamp01((shut - 0.30) / 0.42)
   const ease = 1 - Math.pow(1 - come, 2)
-  const friendY = floor - H * 0.44
   const lampLight = mix(day.room, [1.04, 0.86, 0.66], night * 0.75)
   const spots = L.tall ? [w * 0.64, w * 0.88] : [desk.x + desk.w + H * 0.12, desk.x + desk.w + H * 0.42]
   const going = leave * (w * 0.62 + H)
   const pace = leave > 0 && leave < 1
   if (come > 0) {
-    ['asha', 'veer'].forEach((id, i) => {
+    ['vishal', 'gunesh'].forEach((id, i) => {
       const from = w + H * (0.2 + i * 0.3)
       const x = from + (spots[i] - from) * ease + going * 1.05
       const walking = come < 1 || pace
       shadow(ctx, x, floor, H)
       drawPerson(ctx, {
-        x, y: friendY, h: H * 0.94, dir: pace ? 1 : -1, look: CAST[id], light: lampLight, clock: ck + i * 2,
+        x, y: floor - H * CAST[id].size / CAST.sai.size * 0.468, h: H * CAST[id].size / CAST.sai.size, dir: pace ? 1 : -1, look: CAST[id], light: lampLight, clock: ck + i * 2,
         pose: walking ? 'walk' : 'stand', phase: walking ? (pace ? leave * 4.2 : come * 2.4) + i * 0.4 : 0,
         wave: come >= 1 && !pace && i === 0 ? 1 : 0, smile: 1
       })
@@ -215,7 +214,7 @@ export function drawWorkday (ctx, env) {
   if (!standing) {
     shadow(ctx, hip.x + H * 0.08, floor, H)
     drawPerson(ctx, {
-      ...hip, h: H, pose: 'type', look: CAST.boy, light: lampLight, clock: ck,
+      ...hip, h: H, pose: 'type', look: CAST.sai, light: lampLight, clock: ck,
       slump: clamp01((work - 0.35) / 0.65) * (1 - shut * 2 > 0 ? 1 - shut * 2 : 0), rest: shut > 0.05 || work < 0.03,
       sip: Math.min(1, sip), smile: shut > 0.30 ? 1 : 0.15, joy
     })
@@ -229,7 +228,7 @@ export function drawWorkday (ctx, env) {
     const hop = H * (0.075 * jump * Math.abs(Math.sin((shut - 0.43) / 0.135 * Math.PI)) + 0.010 * joy * (1 - jump) * Math.abs(Math.sin(ck * 5)))
     shadow(ctx, x, floor, H)
     drawPerson(ctx, {
-      x, y: floor - H * 0.462 - hop, h: H, pose: pace ? 'walk' : 'stand', phase: leave * 4.2, look: CAST.boy, light: lampLight, clock: ck, smile: 1, joy, hooray: jump, wave: joy * (1 - jump) * 0.9
+      x, y: floor - H * 0.462 - hop, h: H, pose: pace ? 'walk' : 'stand', phase: leave * 4.2, look: CAST.sai, light: lampLight, clock: ck, smile: 1, joy, hooray: jump, wave: joy * (1 - jump) * 0.9
     })
   }
 
@@ -252,7 +251,7 @@ export function drawWorkday (ctx, env) {
   const hey = clamp01((shut - 0.38) / 0.05) * (1 - clamp01((shut - 0.70) / 0.05))
   if (hey > 0) bubble(ctx, w, h, hip.x + H * 0.06, floor - H * 1.12, H, 'Arre, tum log! 🤩', hey)
   const say = clamp01((shut - 0.76) / 0.12) * (1 - clamp01(leave * 6))
-  if (say > 0) bubble(ctx, w, h, spots[0], friendY - H * 0.56, H, 'Taljai chalein? 🛵', say)
+  if (say > 0) bubble(ctx, w, h, spots[0], (floor - H * 0.47) - H * 0.56, H, 'Taljai chalein? 🛵', say)
 }
 
 /** How happy he is to see them, 0..1: nothing until they are in the room. */

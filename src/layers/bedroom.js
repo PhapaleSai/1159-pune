@@ -7,8 +7,9 @@
  */
 import { seededAt } from '../core/rand.js'
 import { drawPerson, drawSleeper, CAST } from './people.js'
+import { drawPopcorn, tub } from './popcorn.js'
 import { drawStandupInto } from './standup.js'
-import { bubble, mood } from './words.js'
+import { bubble, mood, nameTag } from './words.js'
 import { nightAt } from '../timeline.js'
 import { drawFeatureInto, flashAt } from './feature.js'
 
@@ -48,6 +49,9 @@ export function bedroomFocus (w, h) {
     window: pad(L.win, 0.10)
   }
 }
+
+/** Popcorn keeps its own colour: under the blue of the television it only looked like snow. */
+const buttery = (c) => `rgb(${c.map((v, i) => Math.round(v * [0.97, 0.92, 0.86][i])).join(',')})`
 
 export function drawBedroom (ctx, env) {
   if (!env.room || env.workday) return
@@ -171,13 +175,13 @@ export function drawBedroom (ctx, env) {
     ctx.closePath(); ctx.fill()
     const q = clamp01((env.morningQ || 0) * 5.6)
     const stretch = Math.min(1, clamp01((q - 0.28) / 0.16), clamp01((0.86 - q) / 0.16))
-    drawPerson(ctx, { x: bed.x + H * 0.50, y: bed.y - H * 0.035, h: H, pose: 'sit', look: CAST.boy, light, clock: ck, stretch, asleep: q < 0.24 || stretch > 0.6, smile: 0.6 })
+    drawPerson(ctx, { x: bed.x + H * 0.50, y: bed.y - H * 0.035, h: H, pose: 'sit', look: CAST.sai, light, clock: ck, stretch, asleep: q < 0.24 || stretch > 0.6, smile: 0.6 })
   } else if (env.musing) {
     // on the edge of the bed, thanking whoever is on duty up there
     const q = env.musing
     const me = { x: bed.x + H * 0.50, y: bed.y - H * 0.035 }
     const pray = between(q, 0.05, 0.38, 0.04)
-    drawPerson(ctx, { ...me, h: H, pose: 'sit', look: CAST.boy, light: onHim, clock: ck, pray, asleep: pray > 0.5, smile: 1, joy: q > 0.70 ? 1 : 0 })
+    drawPerson(ctx, { ...me, h: H, pose: 'sit', look: CAST.sai, light: onHim, clock: ck, pray, asleep: pray > 0.5, smile: 1, joy: q > 0.70 ? 1 : 0 })
     for (const [a, b, line] of [
       [0.06, 0.36, 'Thanks Bhagwan! 🙏 Aaj toh bach gaya 😅'],
       [0.40, 0.62, 'Abhi toh neend nahi aa rahi hai... 🥱'],
@@ -194,7 +198,7 @@ export function drawBedroom (ctx, env) {
     const me = { x: bed.x + H * 0.24, y: bed.y - H * (0.045 + 0.007 * haha * Math.abs(Math.sin(ck * 13))) }
     const wow = off || env.comedy ? 0 : Math.max(0, Math.sin(ck * 0.9 + 0.6) - 0.55) * 1.6
     const eat = off || night.yawn > 0 ? 0 : Math.max(0, Math.sin(ck * 1.5)) * (wow > 0 || env.comedy ? 0 : 1)
-    drawPerson(ctx, { ...me, h: H, pose: 'lounge', look: CAST.boy, light: onHim, clock: ck, snack: true, sip: eat, stretch: night.yawn, asleep: night.yawn > 0.4 || off, gape: Math.max(wow, night.yawn), smile: 0.7, joy: haha })
+    drawPerson(ctx, { ...me, h: H, pose: 'lounge', look: CAST.sai, light: onHim, clock: ck, snack: true, popcorn: true, sip: eat, stretch: night.yawn, asleep: night.yawn > 0.4 || off, gape: Math.max(wow, night.yawn), smile: 0.7, joy: haha })
     if (haha > 0.05) bubble(ctx, w, h, me.x + H * 0.10, me.y - H * 0.56, H, 'Hahaha! 😂', haha)
     // the blanket over his legs, the bowl on top of it
     ctx.fillStyle = lit([92, 112, 168])
@@ -205,14 +209,10 @@ export function drawBedroom (ctx, env) {
     ctx.quadraticCurveTo(me.x + H * 0.70, bed.y - H * 0.08, me.x + H * 0.76, bed.y + H * 0.06)
     ctx.closePath(); ctx.fill()
     const bowl = { x: me.x + H * 0.175, y: bed.y - H * 0.185 }
-    ctx.fillStyle = lit([255, 246, 214], 1.15)
-    for (let i = 0; i < 12; i++) { ctx.beginPath(); ctx.arc(bowl.x + H * (seededAt(i, 97) - 0.5) * 0.11, bowl.y - H * (0.045 + seededAt(i, 98) * 0.022), H * 0.014, 0, Math.PI * 2); ctx.fill() }
-    ctx.fillStyle = lit([222, 78, 70], 1.1)
-    ctx.beginPath(); ctx.moveTo(bowl.x - H * 0.072, bowl.y - H * 0.045); ctx.lineTo(bowl.x + H * 0.072, bowl.y - H * 0.045)
-    ctx.quadraticCurveTo(bowl.x + H * 0.060, bowl.y + H * 0.022, bowl.x, bowl.y + H * 0.022); ctx.quadraticCurveTo(bowl.x - H * 0.060, bowl.y + H * 0.022, bowl.x - H * 0.072, bowl.y - H * 0.045)
-    ctx.closePath(); ctx.fill()
+    tub(ctx, bowl.x, bowl.y - H * 0.060, H * 0.160, buttery)
+    if (env.s < 0.05 && !env.coda) nameTag(ctx, w, me.x + H * 0.03, me.y - H * 0.60, H, 'Sai', Math.min(clamp01((env.s - 0.004) / 0.003), clamp01((0.044 - env.s) / 0.004)))
   } else {
-    drawSleeper(ctx, { x: bed.x + H * 0.16, y: bed.y - H * 0.028, h: H, look: CAST.boy, light: onHim, clock: ck, blanket: [66, 98, 178] })
+    drawSleeper(ctx, { x: bed.x + H * 0.16, y: bed.y - H * 0.028, h: H, look: CAST.sai, light: onHim, clock: ck, blanket: [66, 98, 178] })
     for (let i = 0; i < 3; i++) {
       const u = ((ck * 0.28 + i / 3) % 1)
       ctx.fillStyle = `rgba(226,234,255,${0.85 * Math.sin(u * Math.PI)})`
@@ -258,12 +258,7 @@ function drawDozing (ctx, env, { w, h, ck, H, bed, onHim, lit }) {
   const bowlAt = (x, y, turn) => {
     ctx.save()
     ctx.translate(x, y); ctx.rotate(turn)
-    ctx.fillStyle = lit([222, 78, 70], 1.1)
-    ctx.beginPath(); ctx.moveTo(-H * 0.080, -H * 0.045); ctx.lineTo(H * 0.080, -H * 0.045)
-    ctx.quadraticCurveTo(H * 0.066, H * 0.030, 0, H * 0.030); ctx.quadraticCurveTo(-H * 0.066, H * 0.030, -H * 0.080, -H * 0.045)
-    ctx.closePath(); ctx.fill()
-    ctx.fillStyle = lit([255, 236, 214], 1.1)
-    ctx.fillRect(-H * 0.080, -H * 0.050, H * 0.160, H * 0.012)
+    tub(ctx, 0, -H * 0.050, H * 0.160, buttery, !turn)
     ctx.restore()
   }
   if (q < FALL + 0.05) {
@@ -273,7 +268,7 @@ function drawDozing (ctx, env, { w, h, ck, H, bed, onHim, lit }) {
     const me = { x: bed.x + H * 0.24, y: bed.y - H * 0.045 }
     ctx.save()
     ctx.translate(me.x, me.y); ctx.rotate(nod - over * over * 1.1); ctx.translate(-me.x, -me.y)
-    drawPerson(ctx, { ...me, h: H, pose: 'lounge', look: CAST.boy, light: onHim, clock: ck, snack: true, asleep: awake < 0.5, gape: awake < 0.5 ? 0.4 : 0.8, smile: 0.2 })
+    drawPerson(ctx, { ...me, h: H, pose: 'lounge', look: CAST.sai, light: onHim, clock: ck, snack: true, asleep: awake < 0.5, gape: awake < 0.5 ? 0.4 : 0.8, smile: 0.2 })
     ctx.restore()
     ctx.fillStyle = lit([92, 112, 168])
     ctx.beginPath()
@@ -287,7 +282,7 @@ function drawDozing (ctx, env, { w, h, ck, H, bed, onHim, lit }) {
   } else {
     // the snore lifts the blanket, and the bubble at his nose with it
     const breath = 0.5 + 0.5 * Math.sin(ck * 2.2)
-    drawSleeper(ctx, { x: bed.x + H * 0.16, y: bed.y - H * 0.028, h: H, look: CAST.boy, light: onHim, clock: ck * 1.7, blanket: [66, 98, 178] })
+    drawSleeper(ctx, { x: bed.x + H * 0.16, y: bed.y - H * 0.028, h: H, look: CAST.sai, light: onHim, clock: ck * 1.7, blanket: [66, 98, 178] })
     bowlAt(bed.x + H * 0.075, bed.y - H * (0.105 + 0.006 * breath), -1.35)
     ctx.fillStyle = 'rgba(190,226,255,0.55)'
     ctx.strokeStyle = 'rgba(240,250,255,0.9)'
@@ -305,8 +300,7 @@ function drawDozing (ctx, env, { w, h, ck, H, bed, onHim, lit }) {
   if (u > 0) for (let i = 0; i < 22; i++) {
     const x = bed.x + H * (0.30 + seededAt(i, 481) * 0.60 * u)
     const y = bed.y - H * (0.12 + Math.sin(u * Math.PI) * (0.12 + 0.30 * seededAt(i, 482)))
-    ctx.fillStyle = lit([255, 246, 214], 1.15)
-    ctx.beginPath(); ctx.arc(x, y + H * 0.02 * seededAt(i, 483), H * 0.013, 0, Math.PI * 2); ctx.fill()
+    drawPopcorn(ctx, x, y + H * 0.02 * seededAt(i, 483), H * 0.017, i, buttery)
   }
 }
 

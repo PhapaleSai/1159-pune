@@ -120,10 +120,10 @@ export function drawHome (ctx, env) {
     ctx.fillStyle = 'rgba(20,10,30,0.28)'
     ctx.beginPath(); ctx.ellipse(x, pave + H * 0.05, H * 0.16, H * 0.02, 0, 0, Math.PI * 2); ctx.fill()
     const laugh = between(q, 0.68, 0.90)
-    drawPerson(ctx, { x, y: pave + H * 0.05 - H * 0.465, h: H, dir: off < 1 ? 1 : -1, pose: off < 1 ? 'walk' : 'stand', phase: off * 1.6, look: CAST.boy, light, clock: ck, smile: 1, wave: between(q, 0.44, 0.62) + between(q, 0.84, 1.2), gape: laugh * 0.8 })
+    drawPerson(ctx, { x, y: pave + H * 0.05 - H * CAST.sai.size * 0.465, h: H * CAST.sai.size, dir: off < 1 ? 1 : -1, pose: off < 1 ? 'walk' : 'stand', phase: off * 1.6, look: CAST.sai, light, clock: ck, smile: 1, wave: between(q, 0.44, 0.62) + between(q, 0.84, 1.2), gape: laugh * 0.8 })
   }
   const moving = arrive < 1 || go > 0
-  machine(ctx, { ...CHETAK, x: sx, ground: road, H, ck, light, riders: off > 0 ? ['veer', null, 'asha'] : ['veer', 'boy', 'asha'], parked: !moving, laugh: between(q, 0.64, 1) > 0.5 })
+  machine(ctx, { ...CHETAK, x: sx, ground: road, H, ck, light, riders: off > 0 ? ['gunesh', null, 'vishal'] : ['gunesh', 'sai', 'vishal'], parked: !moving, laugh: between(q, 0.64, 1) > 0.5 })
 
   const say = (a, b, x, y, line) => { const on = between(q, a, b); if (on > 0) bubble(ctx, w, h, x, y, H * 1.1, line, on) }
   say(0.22, 0.42, sx, road - H * 1.12, 'Utar ja hero, ghar aa gaya! 😄')

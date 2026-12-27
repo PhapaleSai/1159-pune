@@ -8,6 +8,7 @@ import { seededAt } from '../core/rand.js'
 import { drawPerson, coldCoffee, CAST } from './people.js'
 import { machine, CHETAK } from './ride.js'
 import { bubble } from './words.js'
+import { drawCrowd } from './crowd.js'
 
 const clamp01 = (x) => Math.max(0, Math.min(1, x))
 const between = (q, a, b, e = 0.03) => Math.min(clamp01((q - a) / e), clamp01((b - q) / e))
@@ -258,12 +259,14 @@ export function drawCafe (ctx, env) {
     machine(ctx, { ...CHETAK, x: w * 0.93, ground: floor + H * 0.05, H: H * 0.90, ck: 0.8, light, riders: [], parked: true })
   }
 
+  drawCrowd(ctx, 'cafe', { w, h, H, feet: floor + H * 0.012, ck, light })
+
   // --- the three of them ---
   const cheers = between(q, 0.62, 0.76)
   const feet = floor + H * 0.045
   L.spots.forEach((x, i) => {
-    const id = ['boy', 'asha', 'veer'][i]
-    const k = [1, 0.94, 0.97][i]
+    const id = ['sai', 'vishal', 'gunesh'][i]
+    const k = CAST[id].size
     const sip = Math.max(between(q, 0.34 + i * 0.05, 0.50 + i * 0.03), between(q, 0.80 + i * 0.03, 1.2))
     ctx.fillStyle = 'rgba(40,16,30,0.30)'
     ctx.beginPath(); ctx.ellipse(x, feet, H * 0.17, H * 0.022, 0, 0, Math.PI * 2); ctx.fill()

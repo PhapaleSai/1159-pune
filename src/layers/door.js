@@ -4,7 +4,7 @@
  */
 import { seededAt } from '../core/rand.js'
 import { drawPerson, CAST } from './people.js'
-import { bubble, mood } from './words.js'
+import { bubble, mood, nameTag } from './words.js'
 
 const clamp01 = (x) => Math.max(0, Math.min(1, x))
 const ease = (k) => k * k * (3 - 2 * k)
@@ -19,9 +19,9 @@ export function doorLayout (w, h) {
   return { tall, H, floor, door, mom: door.x - H * (tall ? 0.24 : 0.30) }
 }
 
-/** How the telling-off goes: she scolds, he is upset, she relents. */
+/** How the telling-off goes: she scolds, he is upset, his father has an opinion, she relents. */
 export function scoldAt (q) {
-  return q < 0.46 ? 'scold' : q < 0.62 ? 'upset' : q < 0.75 ? 'cone' : 'wish'
+  return q < 0.33 ? 'scold' : q < 0.46 ? 'upset' : q < 0.68 ? 'dad' : q < 0.82 ? 'cone' : 'wish'
 }
 
 export function drawDoor (ctx, env) {
@@ -33,7 +33,7 @@ export function drawDoor (ctx, env) {
   const ck = env.reduced ? 0 : (env.clock || 0)
   const L = doorLayout(w, h)
   const { H, floor, door, tall } = L
-  const open = ease(clamp01((q - (late ? 0.07 : 0.24)) / (late ? 0.05 : 0.14)))
+  const open = ease(clamp01((q - (late ? 0.05 : 0.24)) / (late ? 0.035 : 0.14)))
 
   // --- the hall: a warm wall, a skirting, a tiled floor ---
   const wall = ctx.createLinearGradient(0, 0, 0, floor)
@@ -105,13 +105,13 @@ export function drawDoor (ctx, env) {
   ctx.restore()
 
   const light = [1.06, 0.95, 0.84]
-  const step = late ? clamp01((q - 0.60) / 0.05) : 0             // called in, for something
+  const step = late ? clamp01((q - 0.47) / 0.05) : 0             // called in, for something
   const inside = late ? 0 : clamp01((q - 0.76) / 0.24)
   const friends = (clip) => {
     ctx.save()
     if (clip) { ctx.beginPath(); ctx.rect(dx, door.top, door.w, dh); ctx.clip() }
-    ;(late ? ['boy'] : ['veer', 'asha']).forEach((id, i) => {
-      const k = [0.97, 0.94][i]
+    ;(late ? ['sai'] : ['gunesh', 'vishal']).forEach((id, i) => {
+      const k = CAST[id].size
       const fx = late
         ? dx + door.w * 0.50 + (L.mom + H * 0.47 - dx - door.w * 0.50) * step
         : dx + door.w * [0.74, 0.32][i] - inside * (H * 1.0 + dx * 0.8)
@@ -119,7 +119,7 @@ export function drawDoor (ctx, env) {
       drawPerson(ctx, {
         x: fx, y: floor + H * 0.02 - H * k * 0.465, h: H * k, dir: -1, look: CAST[id], light, clock: ck + i * 2, smile: 1,
         pose: inside > 0 || (step > 0 && step < 1) ? 'walk' : 'stand', phase: inside * 2.6 + step * 1.1 + i * 0.4, wave: i ? between(q, 0.36, 0.62) : 0, gape: i || late ? 0 : between(q, 0.40, 0.46),
-        ...(late ? { sorry: between(q, 0.24, 0.36), sad: q > 0.355 && scoldAt(q) !== 'cone' && q < 0.62, slump: between(q, 0.45, 0.63, 0.04) * 1.6, smile: q > 0.65 ? 1 : scoldAt(q) === 'upset' ? -2 : -0.4, joy: q > 0.71 ? 1 : 0, cone: q > 0.72 ? 1 : 0 } : {})
+        ...(late ? { sorry: between(q, 0.17, 0.255), sad: q > 0.255 && q < 0.53, slump: between(q, 0.32, 0.54, 0.04) * 1.6, smile: q > 0.72 ? 1 : q > 0.32 && q < 0.53 ? -2 : -0.4, joy: q > 0.77 ? 1 : 0, cone: q > 0.77 ? 1 : 0 } : {})
       })
     })
     ctx.restore()
@@ -167,17 +167,32 @@ export function drawDoor (ctx, env) {
   }
 
   // --- Mom, from the kitchen ---
-  const walk = clamp01(q / (late ? 0.06 : 0.20))
-  const mx = -H * 0.25 + (L.mom + H * 0.25) * (1 - (1 - walk) ** 2)
+  // on the late one she storms off, and comes back with ice cream
+  const went = late ? clamp01((q - 0.415) / 0.055) : 0
+  const back = late ? clamp01((q - 0.66) / 0.06) : 0
+  const walk = back || (went ? 1 - went : clamp01(q / (late ? 0.045 : 0.20)))
+  const spot = back ? L.mom - H * (tall ? 0.40 : 0.46) : L.mom
+  const mx = -H * 0.25 + (spot + H * 0.25) * (went && !back ? 1 - went : 1 - (1 - walk) ** 2)
+  const dadIn = late ? clamp01((q - 0.465) / 0.06) : 0
+  if (dadIn > 0) {                                     // and now his father, off the sofa, glasses still on
+    const dad = CAST.dad
+    const fx = -H * 0.25 + (L.mom + H * 0.25) * (1 - (1 - dadIn) ** 2)
+    const tells = between(q, 0.54, 0.665)
+    const shakes = Math.sin(ck * 12) * H * 0.004 * tells
+    ctx.fillStyle = 'rgba(60,24,30,0.24)'
+    ctx.beginPath(); ctx.ellipse(fx, floor + H * 0.02, H * 0.17, H * 0.022, 0, 0, Math.PI * 2); ctx.fill()
+    drawPerson(ctx, { x: fx + shakes, y: floor + H * 0.02 - H * dad.size * 0.465, h: H * dad.size, pose: dadIn < 1 ? 'walk' : 'stand', phase: dadIn * 2.6, look: dad, light, clock: ck, smile: 1,
+      wag: tells, joy: q > 0.60 ? 1 : 0, gape: tells * (0.4 + 0.4 * Math.sin(ck * 11)), cone: q > 0.80 ? 1 : 0 })
+  }
   ctx.fillStyle = 'rgba(60,24,30,0.24)'
   ctx.beginPath(); ctx.ellipse(mx, floor + H * 0.02, H * 0.17, H * 0.022, 0, 0, Math.PI * 2); ctx.fill()
   drawPerson(ctx, {
-    x: mx, y: floor + H * 0.02 - H * 0.90 * 0.465, h: H * 0.90, pose: walk < 1 ? 'walk' : 'stand', phase: walk * 2.6,
-    look: late && q > 0.36 && q < 0.48 ? { ...CAST.mom, skin: [228, 128, 100] } : CAST.mom, light, clock: ck, smile: 1, ...(late
-      ? { cheers: between(q, 0.05, 0.10), cross: q < 0.52, smile: q < 0.52 ? -1.6 : 1, wag: Math.max(between(q, 0.11, 0.24), between(q, 0.36, 0.46)), hips: between(q, 0.24, 0.36) + between(q, 0.46, 0.56), cone: q > 0.62 && q <= 0.72 ? 1 : 0, offer: between(q, 0.62, 0.75), wave: between(q, 0.77, 0.88) * 0.8 }
+    x: mx, y: floor + H * 0.02 - H * 0.90 * 0.465, h: H * 0.90, pose: (went && !back) || walk < 1 ? 'walk' : 'stand', phase: walk * 2.6,
+    dir: went && !back ? -1 : 1, look: late && q > 0.255 && q < 0.345 ? { ...CAST.mom, skin: [228, 128, 100] } : CAST.mom, light, clock: ck, smile: 1, ...(late
+      ? { cheers: between(q, 0.035, 0.072), cross: q < 0.60, smile: q < 0.60 ? -1.6 : 1, wag: Math.max(between(q, 0.08, 0.17), between(q, 0.255, 0.33)), hips: between(q, 0.17, 0.255) + between(q, 0.33, 0.42), cone: back ? 1 : 0, cones: back && q < 0.80, offer: between(q, 0.72, 0.80) }
       : { cheers: between(q, 0.21, 0.40), wave: between(q, 0.58, 0.76) * 0.9 })
   })
-  const rage = late ? between(q, 0.36, 0.48) : 0       // the word "police" did it
+  const rage = late ? between(q, 0.255, 0.345) : 0       // the word "police" did it
   for (let i = 0; i < 8 && rage > 0; i++) {
     const u = (ck * 1.1 + i / 8) % 1
     const side = i % 2 ? 1 : -1
@@ -218,18 +233,24 @@ export function drawDoor (ctx, env) {
     const herX = L.mom - H * 0.25
     const hisX = (step > 0 ? L.mom + H * 0.47 : dx + door.w * 0.50) + H * 0.23
     for (const [a, b, x, face] of [
-      [0.10, 0.35, herX, '😡'], [0.25, 0.36, hisX, '😰'], [0.36, 0.50, herX, '🤬'],
-      [0.46, 0.60, hisX, '😭'], [0.62, 0.99, herX, '🥰'], [0.72, 0.99, hisX, '🤩']
+      [0.07, 0.25, herX, '😡'], [0.18, 0.26, hisX, '😰'], [0.26, 0.41, herX, '🤬'],
+      [0.33, 0.47, hisX, '😭'], [0.54, 0.67, L.mom - H * 0.25, '😂'], [0.72, 0.99, L.mom - H * (tall ? 0.20 : 0.26), '🥰'], [0.77, 0.99, hisX, '🤩']
     ]) mood(ctx, x, floor - H * 0.86, H * 0.17, face, between(q, a, b), ck)
-    say(0.11, 0.24, L.mom, floor - H * 1.02, 'Yeh koi time hai ghar aane ka?! 😡')
-    say(0.26, 0.35, dx + door.w * 0.50, floor - H * 1.06, 'Sorry Mummy, police ne pakad liya tha 😰')
-    say(0.37, 0.46, L.mom, floor - H * 1.02, 'POLICE?! Teen log, ek scooter pe?! 🤬')
-    say(0.48, 0.59, dx + door.w * 0.50, floor - H * 1.06, 'Naye saal pe bhi daant... 🥺')
-    say(0.62, 0.74, L.mom, floor - H * 1.02, 'Achha... yeh le, Cornetto 🍦')
-    say(0.76, 0.87, L.mom, floor - H * 1.02, 'Happy New Year, beta! ❤️')
-    say(0.89, 0.99, L.mom + H * 0.47, floor - H * 1.06, 'Happy New Year, Mummy! 🤗')
+    say(0.08, 0.17, L.mom, floor - H * 1.02, 'Yeh koi time hai ghar aane ka?! 😡')
+    say(0.18, 0.255, dx + door.w * 0.50, floor - H * 1.06, 'Sorry Mummy, police ne pakad liya tha 😰')
+    say(0.265, 0.335, L.mom, floor - H * 1.02, 'POLICE?! Teen log, ek scooter pe?! 🤬')
+    say(0.345, 0.43, dx + door.w * 0.50, floor - H * 1.06, 'Naye saal pe bhi daant... 🥺')
+    say(0.54, 0.665, L.mom, floor - H * 1.10, 'Yeh nahi sudhrega! 🤣')
+    say(0.70, 0.80, spot, floor - H * 1.02, 'Achha... yeh lo, teeno ke liye Cornetto! 🍦')
+    say(0.82, 0.895, spot, floor - H * 1.02, 'Happy New Year, Sai beta! ❤️')
+    say(0.905, 0.99, L.mom + H * 0.47, floor - H * 1.06, 'Happy New Year, Mummy Papa! 🤗')
+    nameTag(ctx, w, L.mom, floor + H * (tall ? 0.11 : 0.075), H, "Sai's Mom", between(q, 0.07, 0.40))
+    nameTag(ctx, w, L.mom, floor + H * (tall ? 0.11 : 0.075), H, "Sai's Dad", between(q, 0.53, 0.70))
     return
   }
+  nameTag(ctx, w, L.mom, floor + H * (tall ? 0.11 : 0.075), H, "Sai's Mom", between(q, 0.18, 0.96))
+  nameTag(ctx, w, dx + door.w * 0.76, floor + H * (tall ? 0.21 : 0.075), H, 'Gunesh', between(q, 0.38, 0.78))
+  nameTag(ctx, w, dx + door.w * 0.32, floor + H * (tall ? 0.11 : 0.075), H, 'Vishal', between(q, 0.38, 0.78))
   say(0.39, 0.57, dx + door.w * 0.34, floor - H * 1.06, 'Namaste Aunty! 🙏')
   say(0.59, 0.80, L.mom, floor - H * 1.02, 'Arre, andar aao! 😊')
 }

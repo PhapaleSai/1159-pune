@@ -16,6 +16,7 @@ import { drawPune, sheets } from './layers/pune.js'
 import { drawCafe } from './layers/cafe.js'
 import { drawPanipuri } from './layers/panipuri.js'
 import { drawTea } from './layers/tea.js'
+import { drawTvTime } from './layers/tvtime.js'
 import { drawHome } from './layers/home.js'
 import { drawDoor } from './layers/door.js'
 import { drawCaption } from './layers/words.js'
@@ -47,7 +48,7 @@ import { filmT, prologueAt, finaleAt, roomAt, morningAt, morningProgress, walkAt
  */
 export const LAYER_ORDER = [
   'sky', 'moon', 'crackers', 'pune', 'crackers-glow',
-  'ride', 'panipuri', 'cafe', 'fog', 'hilltop', 'finale', 'bedroom', 'workday', 'door', 'home', 'tea'
+  'ride', 'panipuri', 'cafe', 'fog', 'hilltop', 'finale', 'bedroom', 'workday', 'door', 'home', 'tea', 'tvtime'
 ]
 
 const OUTSIDE = new Set(['sky', 'moon', 'crackers', 'pune', 'crackers-glow', 'fog', 'hilltop', 'finale'])
@@ -62,6 +63,7 @@ const LAYERS = {
   door: drawDoor,
   home: drawHome,
   tea: drawTea,
+  tvtime: drawTvTime,
   'crackers-glow': drawCrackerGlow,
   fog: drawFog,
   ride: drawRideLayer,
@@ -77,7 +79,7 @@ export function registerLayer (name, fn) { LAYERS[name] = fn }
 export function drawScene (ctx, env) {
   // One place at a time. Indoors and on the road the outside is not merely
   // covered, it is not drawn: anything drawn can be seen by accident.
-  const outside = !env.room && !env.ride && !env.cafe && !env.pani && !env.drop && !env.late && !env.tea
+  const outside = !env.room && !env.ride && !env.cafe && !env.pani && !env.drop && !env.late && !env.tea && !env.tv
   for (const name of LAYER_ORDER) {
     if (name === 'hilltop' && env.coda && outside) drawSkyBursts(ctx, env)   // the city is not going home
     if (!outside && OUTSIDE.has(name)) continue
@@ -129,6 +131,7 @@ export function codaEnv (coda, w, h, reduced = false, extra = {}) {
     room: bed ? 1 : 0,
     ride: on('fcroad') * 0.1,
     tea: on('tea'),
+    tv: on('tv'),
     leg: 'home',
     drop: on('drop'),
     door: on('scold'),
@@ -136,7 +139,7 @@ export function codaEnv (coda, w, h, reduced = false, extra = {}) {
     comedy: scene === 'comedy' || (scene === 'room' && q > 0.90),
     musing: on('room'),
     dozing: on('sleep'),
-    night: bed ? { hour: scene === 'room' ? 25 + q * 0.1 : scene === 'comedy' ? 25.25 + q * 0.5 : 26 + q * 0.1, off: scene === 'sleep' || (scene === 'room' ? q <= 0.90 : q > 0.95), asleep: scene === 'sleep', yawn: scene === 'comedy' ? Math.min(clamp01((q - 0.86) / 0.03), clamp01((0.96 - q) / 0.02)) : 0 } : null
+    night: bed ? { hour: scene === 'room' ? 25.5 + q * 0.1 : scene === 'comedy' ? 25.75 + q * 0.3 : 26.25 + q * 0.1, off: scene === 'sleep' || (scene === 'room' ? q <= 0.90 : q > 0.95), asleep: scene === 'sleep', yawn: scene === 'comedy' ? Math.min(clamp01((q - 0.86) / 0.03), clamp01((0.96 - q) / 0.02)) : 0 } : null
   })
   return env
 }

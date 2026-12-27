@@ -6,6 +6,7 @@ import { seededAt } from '../core/rand.js'
 import { drawPerson, CAST } from './people.js'
 import { machine, CHETAK } from './ride.js'
 import { bubble } from './words.js'
+import { drawCrowd } from './crowd.js'
 import { PANI, MASALA } from '../timeline.js'
 import { table, tag, popIn, vessel } from './food.js'
 
@@ -97,6 +98,8 @@ export function drawPanipuri (ctx, env) {
     ctx.beginPath(); ctx.moveTo(a + (mid - a) * 0.10, roof - H * 0.12); ctx.lineTo(a + sw + (mid - a - sw) * 0.10, roof - H * 0.12)
     ctx.lineTo(a + sw + 0.6, roof + H * 0.03); ctx.arc(a + sw / 2, roof + H * 0.03, sw / 2, 0, Math.PI); ctx.closePath(); ctx.fill()
   }
+  drawCrowd(ctx, 'pani', { w, h, H, feet: floor - H * 0.01, ck, light: [1, 0.9, 0.86] })
+
   // --- the cart ---
   for (const k of [0.20, 0.80]) {
     const wx = cx + cw * k
@@ -171,13 +174,13 @@ export function drawPanipuri (ctx, env) {
   const hot = between(q, 0.38, 0.55)
   const feet = floor + H * 0.055
   spots.forEach((x, i) => {
-    const id = ['boy', 'asha', 'veer'][i]
-    const k = [1, 0.94, 0.97][i]
+    const id = ['sai', 'vishal', 'gunesh'][i]
+    const k = CAST[id].size
     const bite = q < 0.14 ? 0 : Math.max(0, Math.sin(ck * 2.3 + i * 2.2))
     const chilli = i === 0 ? hot : 0
     ctx.fillStyle = 'rgba(40,16,30,0.30)'
     ctx.beginPath(); ctx.ellipse(x, feet, H * 0.17, H * 0.022, 0, 0, Math.PI * 2); ctx.fill()
-    const look = chilli ? { ...CAST.boy, skin: CAST.boy.skin.map((v, c) => v + [30, -44, -40][c] * chilli) } : CAST[id]
+    const look = chilli ? { ...CAST.sai, skin: CAST.sai.skin.map((v, c) => v + [30, -44, -40][c] * chilli) } : CAST[id]
     drawPerson(ctx, {
       x, y: feet - H * k * 0.465, h: H * k, dir: i === 0 || (second && i === 1) ? 1 : -1, pose: 'stand', look, light, clock: ck + i * 2.1, smile: 1,
       ...(second && i === 1 ? { sip: bite, snack: true, offer: 1 - bite } : { bowl: second ? 'plate' : true }), bite: chilli ? 0 : bite, joy: second && bite < 0.3 ? 1 : 0, gape: chilli ? 0.75 + 0.25 * Math.sin(ck * 9) : clamp01((bite - 0.55) * 2.4), wave: chilli * 0.9

@@ -19,8 +19,8 @@ export function hillLayout (w, h) {
     H,
     brow,
     boy,
-    asha: { x: boy.x - H * 0.48, y: brow - H * 0.02 },
-    veer: { x: boy.x + H * 0.62, y: brow - H * 0.02 },
+    vishal: { x: boy.x - H * 0.48, y: brow - H * 0.02 },
+    gunesh: { x: boy.x + H * 0.62, y: brow - H * 0.02 },
     hand: { x: boy.x + H * 0.175, y: boy.y - H * 0.352 }
   }
 }
@@ -81,14 +81,14 @@ export function drawHilltop (ctx, env) {
   const hour = fin?.burst ? 1 : 0
   const light = [0.80 + hour * 0.22, 0.70 + hour * 0.14, 0.78]
   const common = { light, rim: 1 }
-  drawPersonBack(ctx, { ...common, ...L.asha, h: H * 0.95, look: CAST.asha, seated: true, raise: cheer, clock: ck + 2.4 })
-  drawPersonBack(ctx, { ...common, ...L.veer, h: H * 0.98, look: CAST.veer, seated: true, raise: cheer, clock: ck + 5.1 })
-  drawPersonBack(ctx, { ...common, ...L.boy, h: H, look: CAST.boy, raise: cheer, reach, clock: ck })
+  drawPersonBack(ctx, { ...common, ...L.vishal, h: H * CAST.vishal.size, look: CAST.vishal, seated: true, raise: cheer, clock: ck + 2.4 })
+  drawPersonBack(ctx, { ...common, ...L.gunesh, h: H * CAST.gunesh.size, look: CAST.gunesh, seated: true, raise: cheer, clock: ck + 5.1 })
+  drawPersonBack(ctx, { ...common, ...L.boy, h: H, look: CAST.sai, raise: cheer, reach, clock: ck })
   if (env.coda) {                        // five past twelve
     const q = env.coda.q
     const say = (a, b, p, up, line) => { const on = Math.min(clamp01((q - a) / 0.05), clamp01((b - q) / 0.05)); if (on > 0) bubble(ctx, env.w, env.h, p.x, p.y - H * up, H, line, on) }
     say(0.10, 0.48, L.boy, 0.56, 'Arre, 12:05 ho gaye! 😳')
-    say(0.52, 0.92, L.veer, 0.50, 'Chalo, Pune ka ek round maarte hai! 🛵')
+    say(0.52, 0.92, L.gunesh, 0.50, 'Chalo, Pune ka ek round maarte hai! 🛵')
   }
 
   // --- the brow, in front of their feet ---

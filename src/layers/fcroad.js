@@ -4,7 +4,8 @@
  * gate goes by early, so nobody has to ask which road it is.
  */
 import { seededAt } from '../core/rand.js'
-import { drawPerson, CAST } from './people.js'
+import { drawPerson } from './people.js'
+import { FOLK } from './crowd.js'
 
 const SHOPS = [
   ['MOMOS', [206, 76, 70]], null, ['VAISHALI', [62, 126, 96]], ['BOOKS', [70, 92, 160]],
@@ -64,18 +65,29 @@ export function drawFcRoad (ctx, { w, h, ck, went, roadTop, u }) {
     ctx.fillStyle = [`rgba(255,224,140,${on})`, `rgba(255,140,150,${on})`, `rgba(150,230,255,${on})`][(i + k) % 3]
     ctx.beginPath(); ctx.arc(w * at, foot - sh * (2.0 + k * 0.26) + sh * 0.20 * Math.abs(Math.sin(at * Math.PI * (3 + k) - drift / w * 3)), u * 0.0042, 0, Math.PI * 2); ctx.fill()
   }
+  // the banner, one after another across the road
+  const bw = w * (tall ? 0.74 : 0.36)
+  const every = w * (tall ? 1.05 : 0.70)
+  for (let i = 0; i < 9; i++) {
+    const x = w * 0.13 + i * every - drift
+    if (x > w || x + bw < 0) continue
+    const y = foot - sh * (tall ? 2.12 : 2.02)
+    const bh = Math.min(sh * 0.30, bw * 0.13)
+    ctx.fillStyle = 'rgb(196,52,84)'
+    ctx.beginPath(); ctx.moveTo(x, y); ctx.quadraticCurveTo(x + bw / 2, y + bh * 0.35, x + bw, y); ctx.lineTo(x + bw, y + bh); ctx.quadraticCurveTo(x + bw / 2, y + bh * 1.35, x, y + bh); ctx.closePath(); ctx.fill()
+    ctx.fillStyle = 'rgb(255,236,170)'
+    sign('HAPPY NEW YEAR 2027', x + bw / 2, y + bh * 0.68, bw * 0.88, bh * 0.70)
+  }
   ctx.fillStyle = 'rgb(160,134,146)'
   ctx.fillRect(0, foot - h * 0.004, w, h * 0.012)
   // the crowd
-  const ids = ['asha', 'veer', 'dada', 'bhaiya', 'boy']
-  for (let i = 0; i < (tall ? 5 : 8); i++) {
+  for (let i = 0; i < (tall ? 9 : 15); i++) {
     const right = i % 3 === 0
     const span = w * 1.3
     const base = seededAt(i, 463) * span + (right ? 1 : -1) * went * w * 0.030 - drift
     const x = ((base % span) + span) % span - w * 0.15
     const ph = sh * (0.50 + seededAt(i, 464) * 0.07)
-    const tint = [[96, 150, 190], [226, 120, 110], [240, 236, 226], [140, 110, 170], [110, 160, 120]][i % 5]
-    drawPerson(ctx, { x, y: foot + h * 0.004 - ph * 0.465, h: ph, dir: right ? 1 : -1, pose: 'walk', phase: ck * 0.9 + i, look: { ...CAST[ids[i % 5]], top: tint }, light: [1, 0.9, 0.84], clock: ck + i, smile: 1 })
+    drawPerson(ctx, { x, y: foot + h * 0.004 - ph * 0.465, h: ph, dir: right ? 1 : -1, pose: 'walk', phase: ck * 0.9 + i, look: FOLK[i % FOLK.length], light: [0.94, 0.84, 0.80], clock: ck + i, smile: 1, wave: i % 4 === 1 ? 1 : 0, joy: i % 3 === 1 ? 1 : 0 })
   }
   ctx.restore()
 }

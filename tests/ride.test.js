@@ -44,6 +44,8 @@ test('one scooter, two wheels, and all three of them on it', () => {
   drawRide(ctx, { w: 420, h: 900, ride: 0.5, clock: 3, reduced: false })
   const L = rideLayout(420, 900)
   expect(ctx.arcs.filter(a => Math.abs(a.r - L.near.H * WHEEL) < 0.01).length).toBe(2)
-  for (const who of ['boy', 'asha', 'veer']) expect(worn(ctx.styles, CAST[who].helmet), who).toBe(true)
+  expect(worn(ctx.styles, CAST.gunesh.helmet)).toBe(true)          // the one driving, and nobody else
+  for (const who of ['sai', 'vishal']) expect(CAST[who].helmet, who).toBeUndefined()
+  for (const who of ['sai', 'vishal', 'gunesh']) expect(worn(ctx.styles, CAST[who].top), who).toBe(true)
   for (const [x, y] of ctx.pathPoints) expect(Number.isFinite(x) && Number.isFinite(y)).toBe(true)
 })

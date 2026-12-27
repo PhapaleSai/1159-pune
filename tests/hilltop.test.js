@@ -11,7 +11,7 @@ test('all three of them are on screen and big enough to see', () => {
   for (const [w, h] of [[1850, 960], [420, 900], [1366, 768]]) {
     const L = hillLayout(w, h)
     expect(L.H).toBeGreaterThan(Math.min(w, h) * 0.3)
-    for (const p of [L.asha, L.boy, L.veer]) {
+    for (const p of [L.vishal, L.boy, L.gunesh]) {
       expect(p.x - L.H * 0.2).toBeGreaterThan(0)
       expect(p.x + L.H * 0.2).toBeLessThan(w)
     }

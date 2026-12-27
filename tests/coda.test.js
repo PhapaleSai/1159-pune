@@ -28,8 +28,8 @@ const said = (scene) => SIZES.map(([w, h]) => {
 })
 
 test('it goes hill, FC Road, tea, home, Mom, his room, comedy, bed, in that order', () => {
-  expect(CODA.map(c => c.scene)).toEqual(['hill', 'fcroad', 'tea', 'drop', 'scold', 'room', 'comedy', 'sleep'])
-  expect(CODA_S).toBeLessThan(112)
+  expect(CODA.map(c => c.scene)).toEqual(['hill', 'fcroad', 'tea', 'drop', 'scold', 'tv', 'room', 'comedy', 'sleep'])
+  expect(CODA_S).toBeLessThan(142)
   expect(codaAt(-1)).toBe(null)
   expect(codaAt(CODA_S + 99).scene).toBe('sleep')      // he stays asleep under the last page
 })
@@ -52,13 +52,13 @@ test('every scene draws something finite, and only its own place', () => {
     expect(c.pathPoints.length, scene).toBeGreaterThan(60)
     for (const [x, y] of c.pathPoints) expect(Number.isFinite(x) && Number.isFinite(y), scene).toBe(true)
     if (scene !== 'hill') expect(c.layerOrder).not.toContain('pune')
-    expect([env.room, env.tea, env.ride, env.drop, env.door, env.cafe, env.pani, env.workday].filter(v => v > 0).length).toBe(scene === 'hill' ? 0 : 1)
+    expect([env.room, env.tv, env.tea, env.ride, env.drop, env.door, env.cafe, env.pani, env.workday].filter(v => v > 0).length).toBe(scene === 'hill' ? 0 : 1)
   }
 })
 
 test('what is said, and what the corner says', () => {
   for (const t of said('hill')) expect(t).toMatch(/12:05.*Pune/)
-  for (const t of said('fcroad')) expect(t).toMatch(/FERGUSSON COLLEGE.*Thand.*chai/i)
+  for (const t of said('fcroad')) expect(t).toMatch(/FERGUSSON COLLEGE.*Poora Pune.*Thand.*chai/i)
   for (const t of said('tea')) {
     expect(t).toMatch(/इराणी चहा/)
     expect(t).toMatch(/AMRUTTULYA/)
@@ -67,12 +67,14 @@ test('what is said, and what the corner says', () => {
   }
   for (const t of said('tea')) expect(t).toMatch(/SARAS BAUG/)
   for (const t of said('drop')) expect(t).toMatch(/Good night/)
-  for (const t of said('scold')) expect(t).toMatch(/time hai ghar aane ka.*Sorry Mummy.*yeh le.*Happy New Year, beta/)
+  for (const t of said('scold')) expect(t).toMatch(/time hai ghar aane ka.*Sorry Mummy.*nahi sudhrega.*teeno.*Cornetto.*Happy New Year, Sai beta/)
+  for (const t of said('tv')) expect(t).toMatch(/Taarak Mehta.*Haha.*sone jaata/)
   for (const t of said('room')) expect(t).toMatch(/Thanks Bhagwan.*bach gaya.*neend nahi.*[Ss]tandup comedy dekh leta/)
   for (const t of said('sleep')) expect(t).toMatch(/jaag raha hoon.*Khrr.*Cornetto/)
   for (const t of said('comedy')) expect(t).toMatch(/Haha/)
   const cap = (scene) => { const { env } = play(scene, 0.5, 1366, 768); return captionAt(env) }
   expect(cap('hill').time).toBe('12:05 AM')
+  expect(cap('tv').line).toMatch(/Taarak Mehta Ka Ooltah Chashmah/)
   expect(cap('drop').time).toBe('12:45 AM')
   expect(cap('comedy').line).toMatch(/Anubhav Singh Bassi/)
   expect(cap('sleep').line).toMatch(/night/i)
@@ -101,7 +103,7 @@ test('the music goes home with them', () => {
 
 test('the tune feels what they feel: happy riding, angry, sad, then happy again', () => {
   expect(at('fcroad', 0.5).tune).toBe('ride')
-  const feels = { scold: 'angry', upset: 'sad', cone: 'joy', wish: 'joy' }
+  const feels = { scold: 'angry', upset: 'sad', dad: 'comic', cone: 'joy', wish: 'joy' }
   for (let q = 0.01; q < 1; q += 0.03) expect(at('scold', q).tune, `q ${q}`).toBe(feels[scoldAt(q)])
   expect(at('sleep', 0.5).tune).toBe('lullaby')
 })
@@ -120,7 +122,7 @@ test('she scolds, he is upset, and only then is there an ice cream', () => {
   const order = (q) => scoldAt(q)
   const seen = []
   for (let q = 0; q <= 1; q += 0.005) { const m = order(q); if (m !== seen.at(-1)) seen.push(m) }
-  expect(seen).toEqual(['scold', 'upset', 'cone', 'wish'])
+  expect(seen).toEqual(['scold', 'upset', 'dad', 'cone', 'wish'])
   const t = said('scold')[0]
   expect(t.indexOf('police ne pakad')).toBeLessThan(t.indexOf('POLICE?!'))
   expect(t.indexOf('POLICE?!')).toBeLessThan(t.indexOf('🥺'))

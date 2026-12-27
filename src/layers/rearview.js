@@ -118,7 +118,8 @@ function scooterBack (ctx, H, ck) {
   // the driver, then him in the middle with his arms up, then the last one
   const rider = (id, x, y, k, extra) => {
     const hh = H * k
-    drawPersonBack(ctx, { x: m(x), y: m(y), h: hh, look: CAST[id], light, clock: ck, seated: true, ...extra })
+    drawPersonBack(ctx, { x: m(x), y: m(y), h: hh, look: CAST[id], light, clock: ck, seated: true, wind: 1, ...extra })
+    if (!CAST[id].helmet) return
     const r = hh * HEAD * 0.44
     const hx = m(x) + Math.sin(ck * 0.8) * hh * 0.004
     const hy = m(y) - hh * 0.423
@@ -129,10 +130,10 @@ function scooterBack (ctx, H, ck) {
     ctx.fillStyle = 'rgba(20,16,30,0.22)'
     ctx.beginPath(); ctx.ellipse(hx, hy + r * 0.72, r * 1.05, r * 0.24, 0, 0, Math.PI * 2); ctx.fill()
   }
-  for (const s of [-1, 1]) line(`rgb(${CAST.veer.top.join(',')})`, 0.050, [[s * 0.07 - 0.10, -0.27], [s * 0.22, -0.20], [s * 0.285, -0.165]])
-  rider('veer', -0.105, -0.045, 0.90, {})
-  rider('boy', 0.105, -0.030, 0.94, { raise: 0.75 + 0.25 * Math.sin(ck * 1.5) })
-  rider('asha', 0, 0, 1, {})
+  for (const s of [-1, 1]) line(`rgb(${CAST.gunesh.top.join(',')})`, 0.050, [[s * 0.07 - 0.10, -0.27], [s * 0.22, -0.20], [s * 0.285, -0.165]])
+  rider('gunesh', -0.105, -0.045, 1.0, {})
+  rider('sai', 0.105, -0.030, 0.92, { raise: 0.75 + 0.25 * Math.sin(ck * 1.5) })
+  rider('vishal', 0, 0, 0.93, {})
 
   // wheel and mudguard
   ctx.fillStyle = 'rgb(16,16,20)'
@@ -141,8 +142,9 @@ function scooterBack (ctx, H, ck) {
   for (let i = 0; i < 5; i++) { const y = 0.345 + ((ck * 0.9 + i / 5) % 1) * 0.105; ctx.fillRect(m(-0.036), m(y), m(0.072), m(0.006)) }
   // her knees and shoes, either side
   for (const s of [-1, 1]) {
-    line('rgb(104,92,124)', 0.072, [[s * 0.17, 0.02], [s * 0.262, 0.13], [s * 0.255, 0.28]])
-    line(`rgb(${CAST.asha.shoe.join(',')})`, 0.046, [[s * 0.245, 0.312], [s * 0.272, 0.314]])
+    line(`rgb(${CAST.vishal.skin.join(',')})`, 0.046, [[s * 0.258, 0.16], [s * 0.255, 0.28]])
+    line(`rgb(${CAST.vishal.leg.join(',')})`, 0.076, [[s * 0.17, 0.02], [s * 0.262, 0.13], [s * 0.258, 0.18]])
+    line(`rgb(${CAST.vishal.shoe.join(',')})`, 0.046, [[s * 0.245, 0.312], [s * 0.272, 0.314]])
   }
   // the haunches: black, wide, and polished, with the tail standing proud between them
   const path = (...p) => { ctx.beginPath(); ctx.moveTo(m(p[0][0]), m(p[0][1])); for (const c of p.slice(1)) c.length === 2 ? ctx.lineTo(m(c[0]), m(c[1])) : c.length === 4 ? ctx.quadraticCurveTo(...c.map(m)) : ctx.bezierCurveTo(...c.map(m)); ctx.closePath() }

@@ -135,11 +135,11 @@ test('the sign spells the real name in its own letters', () => {
 test('the city is Pune: Parvati and Shaniwar Wada, clear of the three of them', () => {
   for (const [w, h] of SIZES) {
     const { parvati, wada } = puneLayout(w, h)
-    const { boy, veer, H } = hillLayout(w, h)
+    const { boy, gunesh, H } = hillLayout(w, h)
     expect(parvati.x).toBeLessThan(boy.x - H * 0.2)
     expect(wada.x - wada.w / 2).toBeGreaterThan(boy.x + H * 0.12)
     // behind the seated friend is fine only above his head
-    if (wada.x - wada.w / 2 < veer.x + H * 0.2) expect(wada.base).toBeLessThan(veer.y - H * 0.45)
+    if (wada.x - wada.w / 2 < gunesh.x + H * 0.2) expect(wada.base).toBeLessThan(gunesh.y - H * 0.45)
     expect(wada.x + wada.w / 2).toBeLessThanOrEqual(w)
     const c = fakeCtx()
     drawPune(c, { ...makeEnv(0.59, w, h), clock: 3 })

@@ -16,13 +16,14 @@ export function timeLabel (hour) {
 
 const CODA_LINES = {
   hill: ['12:05 AM', 'Happy New Year! Nobody is sleepy 🎉'],
-  fcroad: ['12:15 AM', 'Fergusson College Road ✨'],
+  fcroad: ['12:15 AM', 'FC Road, full of Pune 🎉'],
   tea: ['12:30 AM', 'Irani Chai Amruttulya ☕'],
   drop: ['12:45 AM', 'Dropped home, safe and sound'],
-  scold: ['12:50 AM', 'Mom was awake. Of course 😬'],
-  room: ['1:00 AM', 'Safe in his room 🙏'],
-  comedy: ['1:15 AM', 'Anubhav Singh Bassi 🎤😂'],
-  sleep: ['2:00 AM', 'Good night, 2027 😴']
+  scold: ['12:50 AM', "Sai's Mom was awake. Of course 😬"],
+  tv: ['1:00 AM', 'Taarak Mehta Ka Ooltah Chashmah'],
+  room: ['1:30 AM', 'Safe in his room 🙏'],
+  comedy: ['1:45 AM', 'Anubhav Singh Bassi 🎤😂'],
+  sleep: ['2:15 AM', 'Good night, 2027 😴']
 }
 
 /** What the corner says at a moment, or null. */
@@ -32,7 +33,7 @@ export function captionAt (env) {
     const [time, line] = CODA_LINES[env.coda.scene]
     return { time, line, a: clamp01(env.coda.q / 0.06) }
   }
-  if (doorAt(s) > 0) return { time: '8:10 PM', line: 'Mom opens the door 🚪', a: clamp01(doorAt(s) / 0.10) }
+  if (doorAt(s) > 0) return { time: '8:10 PM', line: "Sai's Mom opens the door 🚪", a: clamp01(doorAt(s) / 0.10) }
   if (env.workday) {
     const a = (1 - clamp01((env.shutdown - 0.05) / 0.2)) * clamp01(env.work / 0.03)
     return a > 0 ? { time: timeLabel(10 + env.work * 10), line: 'Working from home 💻', a } : null
@@ -82,6 +83,23 @@ export function mood (ctx, x, y, size, emoji, a, ck = 0) {
   ctx.textAlign = 'center'; ctx.textBaseline = 'middle'
   ctx.fillStyle = 'rgb(44,34,40)'
   ctx.fillText(emoji, 0, 0)
+  ctx.restore()
+}
+
+/** Who this is, on a small dark label. Centred on (x, y), kept inside the picture. */
+export function nameTag (ctx, w, x, y, H, name, a) {
+  if (!(a > 0)) return
+  const fs = Math.max(14, H * 0.060)
+  ctx.save()
+  ctx.globalAlpha = Math.min(1, a)
+  ctx.font = `bold ${Math.round(fs)}px 'EB Garamond', Georgia, serif`
+  ctx.textAlign = 'center'; ctx.textBaseline = 'middle'
+  const half = ctx.measureText(name).width / 2 + fs * 0.55
+  const cx = Math.max(half + 4, Math.min(w - half - 4, x))
+  ctx.fillStyle = 'rgba(48,20,44,0.88)'
+  ctx.beginPath(); ctx.arc(cx - half + fs * 0.72, y, fs * 0.72, Math.PI / 2, Math.PI * 1.5); ctx.arc(cx + half - fs * 0.72, y, fs * 0.72, -Math.PI / 2, Math.PI / 2); ctx.closePath(); ctx.fill()
+  ctx.fillStyle = 'rgb(255,222,120)'
+  ctx.fillText(name, cx, y)
   ctx.restore()
 }
 

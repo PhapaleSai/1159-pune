@@ -26,8 +26,8 @@ export function puneLayout (w, h) {
   const ww = Math.min(w * 0.33, h * 0.30)
   const wx = w - ww * 0.5 - w * (tall ? 0.03 : 0.10)
   // never behind the head of whoever is sitting on that side
-  const { veer, H } = hillLayout(w, h)
-  const hidden = wx - ww / 2 < veer.x + H * 0.2
+  const { gunesh, H } = hillLayout(w, h)
+  const hidden = wx - ww / 2 < gunesh.x + H * 0.2
   const mark = (x, base, mw, mh) => ({ x, base, w: mw, h: mh })
   return {
     tall,
@@ -37,7 +37,7 @@ export function puneLayout (w, h) {
     stadium: tall ? null : mark(w * 0.535, h * 0.585, Math.min(w * 0.10, h * 0.18), h * 0.024),
     glass: mark(w * (tall ? 0.945 : 0.925), h * 0.532, w * (tall ? 0.10 : 0.12), h * 0.085),
     parvati: { x: w * (tall ? 0.21 : 0.15), top: h * 0.494, base: h * 0.606, half: tall ? w * 0.27 : w * 0.17 },
-    wada: { x: wx, base: hidden ? Math.min(h * 0.708, veer.y - H * 0.46) : h * 0.708, w: ww, h: h * 0.062 },
+    wada: { x: wx, base: hidden ? Math.min(h * 0.708, gunesh.y - H * 0.46) : h * 0.708, w: ww, h: h * 0.062 },
     sinhagad: { x: w * 0.60, top: h * 0.394 },
     bridge: { x: w * 0.80, y: h * 0.560 }
   }

@@ -3,6 +3,7 @@ import { seededAt } from '../core/rand.js'
 import { drawPerson, CAST } from './people.js'
 import { machine, CHETAK } from './ride.js'
 import { bubble } from './words.js'
+import { drawCrowd } from './crowd.js'
 import { table, tag, popIn, vessel } from './food.js'
 
 const clamp01 = (x) => Math.max(0, Math.min(1, x))
@@ -116,12 +117,14 @@ export function drawTea (ctx, env) {
   pot(ctx, tall ? w * 0.355 : x + sw * 0.40, ct - H * 0.03, H * 0.15, ck)
   if (!tall) machine(ctx, { ...CHETAK, x: w * 0.965, ground: floor + H * 0.05, H: H * 0.90, ck: 0.4, light, riders: [], parked: true })
 
+  drawCrowd(ctx, 'tea', { w, h, H, feet: floor + H * 0.012, ck, light })
+
   // --- the three of them: they order, it comes, they eat ---
   const served = q > ORDER[1] - 0.02
   const feet = floor + H * 0.055
   spots.forEach((sx, i) => {
-    const id = ['boy', 'asha', 'veer'][i]
-    const k = [1, 0.94, 0.97][i]
+    const id = ['sai', 'vishal', 'gunesh'][i]
+    const k = CAST[id].size
     const sip = served ? Math.max(0, Math.sin(ck * 0.9 + i * 2.1) - 0.35) * 1.5 : 0
     const talks = i === 0 ? q < 0.31 : i === 1 ? between(q, 0.83, 0.98) : between(q, 0.65, 0.80)
     ctx.fillStyle = 'rgba(40,16,30,0.30)'

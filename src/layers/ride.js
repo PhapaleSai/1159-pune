@@ -1,13 +1,15 @@
 /**
  * The ride out to Taljai: the evening of the 31st, all three of them on the
- * one round electric scooter. Veer drives, he is squashed in the middle with
- * an arm in the air, Asha is on the back. Shapes only: no badges.
+ * one round electric scooter. Gunesh drives, he is squashed in the middle with
+ * an arm in the air, Vishal is on the back. Shapes only: no badges.
  *
  * They ride left to right, so EVERYTHING else goes right to left, nearer
  * things faster. That is the whole illusion.
  */
 import { drawFcRoad } from './fcroad.js'
+import { drawTraffic } from './traffic.js'
 import { bubble } from './words.js'
+import { CODA } from '../coda.js'
 import { chetakBack, chetakFront } from './chetak.js'
 import { seededAt } from '../core/rand.js'
 import { drawPerson, CAST } from './people.js'
@@ -48,15 +50,17 @@ export const CHETAK = { body: [26, 27, 34] }
 
 /** Who says what on the road: [from, to, who, line], each leg on its own 0..1. */
 const TALK = {
-  out: [[0.34, 0.62, 'asha', 'Bhai thoda aage khisak! 😩'], [0.65, 0.93, 'veer', 'Aage toh handle hai! 😂']],
-  hop: [[0.42, 0.68, 'asha', 'Muh abhi tak jal raha hai 🥵'], [0.71, 0.97, 'veer', 'Toh chalo, cold coffee! 🥤']],
-  up: [[0.36, 0.63, 'boy', 'Itna khaya, scooter ro raha hai 😂'], [0.66, 0.93, 'veer', 'Battery bhi 2% hai bhai! 😱']],
+  out: [[0.34, 0.62, 'vishal', 'Bhai thoda aage khisak! 😩'], [0.65, 0.93, 'gunesh', 'Aage toh handle hai! 😂']],
+  hop: [[0.42, 0.68, 'vishal', 'Muh abhi tak jal raha hai 🥵'], [0.71, 0.97, 'gunesh', 'Toh chalo, cold coffee! 🥤']],
+  up: [[0.36, 0.63, 'sai', 'Itna khaya, scooter ro raha hai 😂'], [0.66, 0.93, 'gunesh', 'Battery bhi 2% hai bhai! 😱']],
   home: [
-    [0.06, 0.22, 'veer', 'Kal se gym, pakka! 💪'], [0.24, 0.41, 'asha', 'Pichhle saal bhi yahi bola tha 😂'],
-    [0.43, 0.59, 'boy', 'Main 2028 se shuru karunga 😴'], [0.62, 0.76, 'asha', 'Thand lag rahi hai yaar 🥶'], [0.78, 0.95, 'veer', 'Chalo, Irani chai peete hain! ☕']
+    [0.03, 0.17, 'sai', 'Poora Pune aaj FC Road pe hai! 🎉'],
+    [0.19, 0.32, 'gunesh', 'Kal se gym, pakka! 💪'], [0.34, 0.49, 'vishal', 'Pichhle saal bhi yahi bola tha 😂'],
+    [0.51, 0.65, 'sai', 'Main 2028 se shuru karunga 😴'], [0.67, 0.80, 'vishal', 'Thand lag rahi hai yaar 🥶'], [0.82, 0.97, 'gunesh', 'Chalo, Irani chai peete hain! ☕']
   ]
 }
-const SEAT = { veer: 0, boy: -0.210, asha: -0.415 }
+const FC_S = CODA.find(c => c.scene === 'fcroad').secs
+const SEAT = { gunesh: 0, sai: -0.210, vishal: -0.415 }
 
 export function rideTalk (leg, q) {
   return TALK[leg].filter(([a, b]) => q > a && q < b)
@@ -148,7 +152,7 @@ export function drawRide (ctx, env) {
   if (env.leg === 'home') {
     ctx.fillStyle = 'rgb(62,50,88)'
     ctx.fillRect(0, horizon, w, roadTop - horizon + 1)
-    drawFcRoad(ctx, { w, h, ck, went: (env.coda?.q || 0) * 18, roadTop, u })
+    drawFcRoad(ctx, { w, h, ck, went: (env.coda?.q || 0) * FC_S, roadTop, u })
   } else backdrop(ctx, { w, h, ck, ride, horizon, roadTop, u })
 
   // --- the road ---
@@ -163,6 +167,8 @@ export function drawRide (ctx, env) {
   for (let i = 0; i < 8; i++) {
     ctx.fillRect(beltX(i, 8, w * 0.24, ck * w * 0.75), lineY, w * 0.12, h * 0.008)
   }
+
+  if (env.leg === 'home') drawTraffic(ctx, { w, h, ck, went: (env.coda?.q || 0) * FC_S, roadTop, ground: L.near.ground, H: L.near.H })
 
   // street lights, and the pool each one drags over the road
   const lampSp = w * 0.62
@@ -193,7 +199,7 @@ export function drawRide (ctx, env) {
   const light = [0.92, 0.82, 0.86].map((v, i) => v + Math.max(0, overhead) * [0.16, 0.12, 0.02][i])
   const leg = env.leg || (ride < 0.355 ? 'out' : ride < 0.445 ? 'hop' : 'up')
   const [talk] = rideTalk(leg, leg === 'home' ? ride / 0.1 : leg === 'out' ? ride / 0.35 : leg === 'hop' ? (ride - 0.36) / 0.08 : (ride - 0.45) / 0.55)
-  machine(ctx, { ...L.near, ...CHETAK, ck, light, riders: ['veer', 'boy', 'asha'], laugh: !!talk?.reply, speaker: talk?.who })
+  machine(ctx, { ...L.near, ...CHETAK, ck, light, riders: ['gunesh', 'sai', 'vishal'], laugh: !!talk?.reply, speaker: talk?.who })
   if (talk) bubble(ctx, w, h, L.near.x + SEAT[talk.who] * L.near.H + L.near.H * 0.04, L.near.ground - L.near.H * 1.12, L.near.H * 1.1, talk.line, talk.a)
 }
 
@@ -217,7 +223,7 @@ export function machine (ctx, { x, ground, H, ck, light, riders, parked = false,
   }
 
   chetakBack(ctx, { x, hip, H, ck, parked })
-  const at = (id, dx, pose, extra) => drawPerson(ctx, { x: x + dx * H, y: hip, h: H, look: CAST[id], light, clock: ck, helmet: true, smile: 1, pose, joy: laugh && id !== speaker ? 1 : 0, gape: id === speaker ? 0.3 + 0.3 * Math.sin(ck * 11) : 0, ...extra })
+  const at = (id, dx, pose, extra) => drawPerson(ctx, { x: x + dx * H, y: hip, h: H * CAST[id].size, look: CAST[id], light, clock: ck, helmet: !!CAST[id].helmet, wind: parked ? 0 : 1, smile: 1, pose, joy: laugh && id !== speaker ? 1 : 0, gape: id === speaker ? 0.3 + 0.3 * Math.sin(ck * 11) : 0, ...extra })
   if (riders[2]) at(riders[2], -0.415, 'pillion')
   if (riders[1]) at(riders[1], -0.210, 'pillion', { wave: 0.5 + 0.5 * Math.sin(ck * 0.9) })
   if (riders[0]) at(riders[0], 0, 'ride')
