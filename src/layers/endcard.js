@@ -22,6 +22,22 @@ export const CREDITS = [
   'Light Man :- Claude 💡🤣', 'Everything Else :- Claude 🤖😭😂'
 ]
 
+const DOT = '   ·   '
+/** A line of credits in pieces, each with its place: names get room for the colour behind them. */
+function creditParts (ctx, str, size) {
+  const parts = []
+  let x = 0
+  for (const text of str.split(/(Sai Phapale|Claude)/)) {
+    if (!text) continue
+    const name = text === 'Claude' || text === 'Sai Phapale'
+    const pad = name ? size * 0.34 : 0
+    const tw = ctx.measureText(text).width
+    parts.push({ text, name, x: x + pad, w: tw })
+    x += tw + pad * 2
+  }
+  return { parts, width: x }
+}
+
 /** Break a line to fit. Returns as few lines as it can. */
 export function wrapText (ctx, str, max) {
   const out = []
@@ -43,6 +59,7 @@ export function balance (ctx, str, max) {
 
 const LEAD = 1.34
 const serif = (n) => `${Math.round(n)}px 'EB Garamond', Georgia, serif`
+const bold = (n) => `bold ${serif(n)}`
 const hand = (n) => `${Math.round(n)}px 'Caveat', cursive`
 
 /** Where the seal is: the button in style.css (.replay), which is not ours to draw. */
@@ -56,7 +73,8 @@ export function endLayout (ctx, { w, h, name, thought, joke }) {
   const unit = Math.min(w, h)
   const tall = h > w
   const max = Math.min(w * 0.80, unit * 1.32)
-  const paper = { w: Math.min(w * 0.95, max + unit * 0.24), y: h * 0.07 + 20 }
+  const wide = tall ? w * 0.86 : Math.min(w * 0.86, unit * 1.85)       // the credits get the whole width of the letter
+  const paper = { w: Math.min(w * 0.95, (tall ? max : wide) + unit * (tall ? 0.24 : 0.14)), y: h * 0.07 + 20 }
   paper.x = (w - paper.w) / 2
   paper.h = h * 0.985 - paper.y
   const stamped = tall ? h / w > 1.9 : true       // a short phone has no room for it
@@ -68,7 +86,8 @@ export function endLayout (ctx, { w, h, name, thought, joke }) {
     const rows = []
     const add = (kind, font, size, str, style, at, gap, one) => {
       ctx.font = font(size)
-      if (one) { size = Math.max(11, Math.floor(size * Math.min(1, 0.97 * max / Math.max(1, ctx.measureText(str).width)))); ctx.font = font(size) }
+      const credit = kind === 'credit'
+      if (one) { size = Math.max(11, Math.floor(size * Math.min(1, 0.97 * (credit ? wide : max) / Math.max(1, credit ? creditParts(ctx, str, size).width : ctx.measureText(str).width)))); ctx.font = font(size) }
       ;(one ? [str] : balance(ctx, str, max * (kind === 'thought' ? 0.90 : 0.94))).forEach((text, i) =>
         rows.push({ kind, text, font: font(size), size, style, at: at + (kind === 'thought' ? i * 0.03 : 0), gap: i ? 0 : gap }))
     }
@@ -79,8 +98,8 @@ export function endLayout (ctx, { w, h, name, thought, joke }) {
     add('head', hand, u * 0.048, JOKE_HEAD, 'rgb(154,58,30)', 0.73, u * 0.050, true)
     add('joke', serif, u * 0.043, joke || JOKES[0], 'rgb(74,44,23)', 0.76, 0)
     add('sign', serif, u * 0.024, END_SIGN, 'rgb(125,90,58)', 0.78, u * 0.018, true)
-    const roll = tall ? CREDITS : [CREDITS.slice(0, 3).join('   ·   '), CREDITS.slice(3).join('   ·   ')]
-    roll.forEach((line, i) => add('credit', serif, u * (tall ? 0.036 : 0.031), line, 'rgb(90,50,24)', 0.80, i ? 0 : u * 0.018, true))
+    const roll = tall ? CREDITS : [CREDITS.slice(0, 3).join(DOT), CREDITS.slice(3).join(DOT)]
+    roll.forEach((line, i) => add('credit', bold, u * (tall ? 0.054 : 0.049), line, 'rgb(84,38,16)', 0.80, i ? u * 0.004 : u * 0.020, true))
     const total = rows.reduce((a, r) => a + r.size * LEAD + r.gap, 0)
     let y = head + Math.max(0, (room - total) / 2)
     for (const r of rows) { y += r.gap; r.top = y; y += r.size * LEAD; r.mid = y - r.size * LEAD / 2 }
@@ -416,7 +435,8 @@ function drawPage (ctx, { page, w, unit, e, ck, still }) {
       ctx.globalAlpha = base * on
       ctx.translate(0, (1 - on) * unit * 0.018)     // each rises as it arrives
     }
-    if (r.name) drawThanks(ctx, w / 2, r.mid, r)
+    if (r.kind === 'credit') drawCredit(ctx, w / 2, r.mid, r)
+    else if (r.name) drawThanks(ctx, w / 2, r.mid, r)
     else ctx.fillText(r.text, w / 2, r.mid)
     ctx.restore()
   }
@@ -442,4 +462,24 @@ function drawThanks (ctx, cx, y, r) {
     ctx.fillText(p, x, y)
     x += ws[i] + gap
   })
+}
+
+/** "Director :- Claude": the job in ink, the name on a bright label. */
+function drawCredit (ctx, cx, y, r) {
+  const { parts, width } = creditParts(ctx, r.text, r.size)
+  const left = cx - width / 2
+  ctx.textAlign = 'left'
+  for (const p of parts) {
+    const x = left + p.x
+    if (p.name) {
+      const g = ctx.createLinearGradient(x, 0, x + p.w, 0)
+      const [a, b] = p.text === 'Claude' ? ['rgb(92,52,214)', 'rgb(30,116,232)'] : ['rgb(236,34,98)', 'rgb(240,104,20)']
+      g.addColorStop(0, a); g.addColorStop(1, b)
+      const R = r.size * 0.57
+      ctx.fillStyle = g
+      ctx.beginPath(); ctx.arc(x + R * 0.45, y, R, Math.PI / 2, Math.PI * 1.5); ctx.arc(x + p.w - R * 0.45, y, R, -Math.PI / 2, Math.PI / 2); ctx.closePath(); ctx.fill()
+    }
+    ctx.fillStyle = p.name ? 'rgb(255,255,255)' : r.style
+    ctx.fillText(p.text, x, y)
+  }
 }

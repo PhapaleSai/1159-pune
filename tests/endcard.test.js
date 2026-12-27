@@ -102,3 +102,15 @@ test('the letter folds shut, and once it is shut nothing on it can be read but t
   expect(ctx.texts.join(' ')).not.toMatch(/Joke|Writer/)
   expect(ctx.texts.join(' ')).toMatch(/2027/)
 })
+
+test('the credits are bigger than the joke, and every name in them is marked', () => {
+  for (const [w, h] of [[1366, 768], [420, 900], [360, 640]]) {
+    const ctx = fakeCtx()
+    const { rows } = endLayout(ctx, { w, h, thought: THOUGHTS[0], joke: JOKES[0], name: 'Sai' })
+    const size = (kind) => rows.find(r => r.kind === kind).size
+    expect(size('credit')).toBeGreaterThan(size('joke'))
+    drawEndCard(ctx, { w, h, reduced: true, finaleState: { epilogue: 1 } })
+    expect(ctx.texts.filter(t => t === 'Claude').length).toBe(4)
+    expect(ctx.texts.filter(t => t === 'Sai Phapale').length).toBe(1)
+  }
+})
