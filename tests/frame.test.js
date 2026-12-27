@@ -1,5 +1,5 @@
 import { test, expect } from 'vitest'
-import { barHeight, FRAME_ASPECT, drawFrame, promptAlpha } from '../src/layers/frame.js'
+import { barHeight, FRAME_ASPECT, drawFrame, promptAlpha, tapSpot } from '../src/layers/frame.js'
 import { fakeCtx } from './helpers/fakeCtx.js'
 import { transitionAt, edgeFade, fogSpan, SHOTS } from '../src/film.js'
 
@@ -83,4 +83,16 @@ test('once the tap prompt is up, it stays readable', () => {
   }
   expect(promptAlpha(0.5, false)).toBe(0)     // not before the film has settled
   expect(promptAlpha(8, true)).toBeGreaterThan(0.6)  // and no flicker if motion is reduced
+})
+
+test('the tap prompt is big enough to notice on a phone, on screen, and clear of the caption', () => {
+  for (const [w, h] of [[280, 653], [360, 640], [420, 900], [844, 390], [1366, 768]]) {
+    const ctx = fakeCtx()
+    const sizes = []
+    ctx.fillText = (str) => { if (/tap to continue/i.test(str)) sizes.push(parseFloat(ctx.font)) }
+    drawFrame(ctx, { w, h, s: 0.5, reduced: true, askTap: true, heldFor: 3 })
+    expect(sizes[0], `${w}x${h}`).toBeGreaterThanOrEqual(Math.min(22, w * 0.07))
+    const spot = tapSpot(w, h)
+    expect(spot.y + spot.fs).toBeLessThan(h * (h > w ? 0.86 : 0.93))
+  }
 })

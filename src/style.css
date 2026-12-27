@@ -158,6 +158,19 @@ html, body {
   border-radius: 3px;
 }
 .letter__name input:focus { outline: 2px solid rgba(154, 74, 38, 0.65); outline-offset: 2px; }
+.letter__sound {                         /* the film is half music: say so before it starts */
+  width: fit-content;
+  max-width: 100%;
+  margin: 0 auto 1.4rem;
+  padding: 0.5rem 0.9rem;
+  font-size: clamp(0.95rem, 4.6vw, 1.15rem);
+  line-height: 1.35;
+  text-wrap: balance;
+  color: #6b2415;
+  background: rgba(255, 206, 110, 0.5);
+  border: 1px dashed rgba(154, 74, 38, 0.75);
+  border-radius: 0.5rem;
+}
 .letter__seal {                          /* sealing wax, and it is the button */
   position: relative;
   width: 6.2rem;
@@ -213,10 +226,18 @@ html, body {
   transform: rotate(-16deg);
 }
 
+/* a small phone, upright: everything a little closer together */
+@media (max-height: 660px) {
+  .letter { padding-top: 5.9rem; padding-bottom: 1.3rem; }
+  .letter__rule { margin-top: 0.4rem; }
+  .letter__name { margin: 0.9rem 0; }
+  .letter__sound { margin-bottom: 0.9rem; padding: 0.35rem 0.7rem; }
+  .letter__seal { width: 5.4rem; height: 5.4rem; }
+}
 /* a phone on its side, or one with its keyboard up: the same letter, shorter */
 @media (max-height: 500px) {
   .title { padding-top: 0.6rem; padding-bottom: 0.6rem; }
-  .letter { padding-top: 1.5rem; padding-bottom: 1.3rem; }
+  .letter { padding-top: 1.2rem; padding-bottom: 1rem; }
   .letter::before { inset: 0.5rem; }
   .title__text { font-size: 1.6rem; }
   .letter__rule { display: none; }
@@ -224,6 +245,7 @@ html, body {
   .letter__name { margin: 0.6rem 0 0.8rem; }
   .letter__name label { font-size: 1.3rem; }
   .letter__name input { margin-top: 0.2rem; font-size: 1.5rem; }
+  .letter__sound { margin-bottom: 0.6rem; padding: 0.2rem 0.7rem; font-size: 0.92rem; line-height: 1.25; }
   .letter__seal { width: 4.8rem; height: 4.8rem; font-size: 1rem; }
   .letter__stamp { top: 1.1rem; right: 1.1rem; width: 2.7rem; height: 3.3rem; font-size: 0.8rem; }
   .letter__postmark { display: none; }

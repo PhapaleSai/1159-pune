@@ -54,6 +54,54 @@ function grainTile (make, size = 128) {
   return c
 }
 
+/** Where the prompt goes, and how big: above the caption on a phone. */
+export function tapSpot (w, h) {
+  const tall = h > w
+  return { x: w / 2, y: h * (tall ? 0.79 : 0.80), fs: tall ? Math.min(w * 0.078, 44) : Math.max(22, h * 0.046) }
+}
+
+/** A bright button that beats like a heart: nobody should wonder whether to tap. */
+export function tapPill (ctx, x, y, fs, label, ck) {
+  const beat = 1 + 0.05 * Math.sin(ck * 4)
+  ctx.save()
+  ctx.translate(x, y)
+  ctx.scale(beat, beat)
+  ctx.font = `${Math.round(fs)}px 'EB Garamond', Georgia, serif`
+  ctx.textAlign = 'center'
+  ctx.textBaseline = 'middle'
+  const half = ctx.measureText(label).width / 2 + fs * 0.35
+  const r = fs * 0.95
+  const shape = (grow) => {
+    ctx.beginPath()
+    ctx.arc(half, 0, r + grow, -Math.PI / 2, Math.PI / 2)
+    ctx.arc(-half, 0, r + grow, Math.PI / 2, Math.PI * 1.5)
+    ctx.closePath()
+  }
+  // a ring going out from it, again and again
+  const u = (ck * 0.7) % 1
+  ctx.strokeStyle = `rgba(255,226,120,${0.9 * (1 - u)})`
+  ctx.lineWidth = Math.max(2, fs * 0.12)
+  shape(fs * 0.7 * u)
+  ctx.stroke()
+  const g = ctx.createLinearGradient(0, -r, 0, r)
+  g.addColorStop(0, 'rgb(255,238,96)'); g.addColorStop(1, 'rgb(255,152,24)')
+  ctx.fillStyle = g
+  ctx.shadowColor = 'rgba(255,176,40,0.95)'
+  ctx.shadowBlur = fs * 0.9
+  shape(0)
+  ctx.fill()
+  ctx.shadowBlur = 0
+  ctx.strokeStyle = 'rgb(255,255,255)'
+  ctx.lineWidth = Math.max(2, fs * 0.09)
+  ctx.stroke()
+  ctx.fillStyle = 'rgb(70,16,20)'
+  ctx.strokeStyle = 'rgb(70,16,20)'
+  ctx.lineWidth = fs * 0.028                    // a little weight
+  ctx.strokeText(label, 0, fs * 0.04)
+  ctx.fillText(label, 0, fs * 0.04)
+  ctx.restore()
+}
+
 export function drawFrame (ctx, env) {
   const { w, h, s, reduced } = env
   ctx._layer?.('frame')
@@ -141,53 +189,10 @@ export function drawFrame (ctx, env) {
   if (env.askTap) {
     const alpha = promptAlpha(env.heldFor || 0, reduced)
     if (alpha > 0.01) {
-      const bar2 = barHeight(w, h)
-      const cx = w / 2
-      const cy = h - bar2 - Math.min(w, h) * 0.105
-      const r = Math.min(w, h) * 0.020
-      const label = 'tap to continue'
+      const at = tapSpot(w, h)
       ctx.save()
       ctx.globalAlpha = alpha
-      ctx.font = `${Math.round(Math.min(w, h) * 0.034)}px 'EB Garamond', Georgia, serif`
-      ctx.textAlign = 'center'
-      ctx.textBaseline = 'middle'
-
-      // A plate behind it. The prompt sits over a city made of small
-      // bright lights, and pale text on that is pale text on noise --
-      // you could not pick it out, which is why it went unseen.
-      const tw = (ctx.measureText ? ctx.measureText(label).width : Math.min(w, h) * 0.26)
-      const padX = Math.min(w, h) * 0.055
-      const padY = Math.min(w, h) * 0.028
-      const pw = tw + padX * 2 + r * 2.4
-      const ph = padY * 2
-      const px = cx - pw / 2
-      const py = cy - ph / 2
-      const rad = ph / 2
-      ctx.fillStyle = 'rgba(8,8,14,0.62)'
-      ctx.beginPath()
-      ctx.moveTo(px + rad, py)
-      ctx.lineTo(px + pw - rad, py)
-      ctx.arc(px + pw - rad, py + rad, rad, -Math.PI / 2, Math.PI / 2)
-      ctx.lineTo(px + rad, py + ph)
-      ctx.arc(px + rad, py + rad, rad, Math.PI / 2, -Math.PI / 2)
-      ctx.closePath()
-      ctx.fill()
-
-      // the ring, breathing
-      const breathe = reduced ? 1 : 1 + 0.13 * Math.sin((env.heldFor || 0) * 2.2)
-      const rx = px + padX * 0.75 + r
-      ctx.strokeStyle = 'rgba(244,240,232,0.92)'
-      ctx.lineWidth = Math.max(1.2, r * 0.16)
-      ctx.beginPath()
-      ctx.arc(rx, cy, r * breathe, 0, Math.PI * 2)
-      ctx.stroke()
-      ctx.fillStyle = 'rgba(244,240,232,0.34)'
-      ctx.beginPath()
-      ctx.arc(rx, cy, r * 0.42, 0, Math.PI * 2)
-      ctx.fill()
-
-      ctx.fillStyle = 'rgba(248,245,238,0.96)'
-      ctx.fillText(label, rx + r + padX * 0.55 + tw / 2, cy)
+      tapPill(ctx, at.x, at.y, at.fs, '👆🏾 Tap to continue', reduced ? 0 : env.heldFor || 0)
       ctx.restore()
     }
   }

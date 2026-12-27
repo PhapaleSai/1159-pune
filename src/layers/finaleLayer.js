@@ -1,5 +1,6 @@
 // The spark that comes to his hand, and the sky it sets off. The words it
 // writes are in greeting.js.
+import { tapPill } from './frame.js'
 import { FIREWORK_HUES } from './crackers.js'
 import { clamp01 } from '../core/ease.js'
 import { emberAt } from '../finale.js'
@@ -80,34 +81,13 @@ export function drawFinale (ctx, env) {
     const lab = emberLabelAt(e, e.drift ?? 1)
     if (lab > 0.01) {
       ctx.globalCompositeOperation = 'source-over'
-      const fs = Math.max(16, Math.min(w, h) * 0.044)
-      ctx.font = `${Math.round(fs)}px 'EB Garamond', Georgia, serif`
-      ctx.textAlign = 'center'
-      ctx.textBaseline = 'middle'
-      const label = 'tap the spark'
-      const tw = ctx.measureText ? ctx.measureText(label).width : fs * 6
-      const padX = fs * 0.85
-      // Above and to the right, in clear sky. Directly under the ember
-      // it landed on top of the friend sitting there -- the ember comes
-      // to his shoulder now, and his shoulder has people around it.
-      const lx = ex + Math.min(w * 0.17, tw * 0.5 + fs * 2.2)
-      const ly = ey - fs * 2.0
+      const fs = h > w ? Math.min(w * 0.070, 42) : Math.max(20, h * 0.046)
+      // Above and to the right, in clear sky, and never off the edge.
+      const half = fs * 6.6
+      const lx = Math.max(half, Math.min(w - half, ex + fs * 5))
+      const ly = ey - fs * 2.6
       ctx.globalAlpha = lab
-      // a plate, because this sits over a city made of lights
-      ctx.fillStyle = 'rgba(8,8,14,0.58)'
-      const pw = tw + padX * 2
-      const ph = fs * 1.9
-      const rad = ph / 2
-      ctx.beginPath()
-      ctx.moveTo(lx - pw / 2 + rad, ly - ph / 2)
-      ctx.lineTo(lx + pw / 2 - rad, ly - ph / 2)
-      ctx.arc(lx + pw / 2 - rad, ly, rad, -Math.PI / 2, Math.PI / 2)
-      ctx.lineTo(lx - pw / 2 + rad, ly + ph / 2)
-      ctx.arc(lx - pw / 2 + rad, ly, rad, Math.PI / 2, -Math.PI / 2)
-      ctx.closePath()
-      ctx.fill()
-      ctx.fillStyle = 'rgba(252,246,232,0.95)'
-      ctx.fillText(label, lx, ly)
+      tapPill(ctx, lx, ly, fs, '👆🏾 Tap the spark 🎆', env.reduced ? 0 : env.clock || 0)
       ctx.globalAlpha = 1
     }
 
