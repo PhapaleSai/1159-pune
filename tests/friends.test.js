@@ -8,7 +8,7 @@ import { codaAt, CODA } from '../src/coda.js'
 import { makeEnv, codaEnv, drawScene } from '../src/scene.js'
 import { DOOR } from '../src/timeline.js'
 import { crowdAt } from '../src/layers/crowd.js'
-import { tvLayout } from '../src/layers/tvtime.js'
+import { familyLayout } from '../src/layers/family.js'
 import { fakeCtx } from './helpers/fakeCtx.js'
 
 const SIZES = [[390, 844], [320, 568], [1366, 768]]
@@ -21,9 +21,9 @@ test('only Gunesh is tall', () => {
   expect(Math.abs(CAST.sai.size - CAST.vishal.size)).toBeLessThan(0.04)
 })
 
-test('hair: silky, curly, short; and a beard each, the fullest on Gunesh', () => {
+test('hair: silky, curly, short; and only a light beard on each', () => {
   expect(['sai', 'vishal', 'gunesh'].map(id => CAST[id].style)).toEqual(['silky', 'curly', 'short'])
-  for (const id of ['sai', 'vishal']) { expect(CAST[id].beard).toBeGreaterThan(0); expect(CAST.gunesh.beard).toBeGreaterThan(CAST[id].beard) }
+  for (const id of ['sai', 'vishal', 'gunesh']) { expect(CAST[id].beard).toBeGreaterThan(0); expect(CAST[id].beard).toBeLessThan(0.45) }
 })
 
 test('the wind on the scooter moves his hair', () => {
@@ -41,10 +41,7 @@ test('what they wear', () => {
   for (const v of gunesh.top) expect(v).toBeLessThan(64)
   expect(gunesh.leg[2]).toBeGreaterThan(gunesh.leg[0] + 30)                            // jeans
   expect(gunesh.shoe[2]).toBeGreaterThan(150)                                         // blue sliders
-  expect(draw('sai').texts.join(' ')).toMatch(/PUMA/)
-  expect(draw('sai').texts.join(' ')).toMatch(/UNDER ARMOUR/)
-  expect(draw('vishal').texts).toContain('PUMA')
-  expect(draw('gunesh').texts.filter(t => t === 'PUMA').length).toBeGreaterThanOrEqual(2)
+  for (const id of Object.keys(CAST)) expect(draw(id).texts, id).toEqual([])           // no logos on anybody
   expect(mom.saree).toBeUndefined()
   expect(mom.suit[0][0]).toBeGreaterThan(180)                                          // red
   expect(Math.min(...mom.suit[1])).toBeGreaterThan(160)                                // a light dupatta
@@ -92,7 +89,7 @@ test('all of Pune is out on FC Road, in cars and on bikes, and behind the three 
 
 test("Sai's Dad: reading glasses, dark grey hoodie, black track pant", () => {
   const { dad } = CAST
-  expect(dad).toMatchObject({ glasses: true, hoodie: true, legText: 'PUMA' })
+  expect(dad).toMatchObject({ glasses: true, hoodie: true })
   expect(Math.max(...dad.top)).toBeLessThan(100)
   expect(Math.max(...dad.top) - Math.min(...dad.top)).toBeLessThan(20)
   for (const v of dad.leg) expect(v).toBeLessThan(60)
@@ -115,13 +112,12 @@ test('he comes out when Mom has gone in, and she comes back with three cones', (
   }
 })
 
-test('the three of them fit on the sofa, with the television clear of them', () => {
+test('they sit facing each other, all on screen, knees not touching', () => {
   for (const [w, h] of [...SIZES, [844, 390]]) {
-    const L = tvLayout(w, h)
-    for (const x of L.seats) { expect(x - L.H * 0.12).toBeGreaterThan(0); expect(x + L.H * 0.3).toBeLessThan(w) }
-    const head = L.floor - L.H * 0.96
-    expect(L.tv.y + L.tv.h < head || L.tv.x > L.seats[2] + L.H * 0.3).toBe(true)
-    expect(L.tv.x + L.tv.w).toBeLessThan(w)
+    const { seats: [mom, dad, sai], H } = familyLayout(w, h)
+    expect(mom - H * 0.2).toBeGreaterThan(0)
+    expect(sai + H * 0.2).toBeLessThan(w)
+    expect(sai - H * 0.29).toBeGreaterThan(dad + H * 0.29)
   }
 })
 

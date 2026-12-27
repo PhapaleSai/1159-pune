@@ -11,7 +11,7 @@ export const CODA = [
   { scene: 'tea', secs: 20, tune: 'cafe', cam: [1.00, 0.50, 0.50, 1.04, 0.52, 0.49] },
   { scene: 'drop', secs: 11, tune: 'cafe', cam: [1.00, 0.50, 0.50, 1.05, 0.52, 0.55] },
   { scene: 'scold', secs: 32, tune: [[0, 'angry'], [0.33, 'sad'], [0.46, 'comic'], [0.68, 'joy']], cam: [1.00, 0.50, 0.50, 1.08, 0.54, 0.54] },
-  { scene: 'tv', secs: 17, tune: 'comic', cam: [1.00, 0.50, 0.50, 1.04, 0.50, 0.52] },
+  { scene: 'family', secs: 20, tune: 'joy', cam: [1.00, 0.50, 0.50, 1.04, 0.50, 0.52] },
   { scene: 'room', secs: 11, tune: 'night', cam: [1.00, 0.50, 0.50, 1.10, 0.44, 0.56] },
   { scene: 'comedy', secs: 9, tune: 'comic', cam: [1.00, 0.50, 0.50, 1.07, 0.48, 0.52] },
   { scene: 'sleep', secs: 10, tune: 'lullaby', cam: [1.04, 0.48, 0.52, 1.14, 0.42, 0.56] }

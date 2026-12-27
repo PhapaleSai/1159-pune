@@ -16,7 +16,7 @@ import { drawPune, sheets } from './layers/pune.js'
 import { drawCafe } from './layers/cafe.js'
 import { drawPanipuri } from './layers/panipuri.js'
 import { drawTea } from './layers/tea.js'
-import { drawTvTime } from './layers/tvtime.js'
+import { drawFamily } from './layers/family.js'
 import { drawHome } from './layers/home.js'
 import { drawDoor } from './layers/door.js'
 import { drawCaption } from './layers/words.js'
@@ -48,7 +48,7 @@ import { filmT, prologueAt, finaleAt, roomAt, morningAt, morningProgress, walkAt
  */
 export const LAYER_ORDER = [
   'sky', 'moon', 'crackers', 'pune', 'crackers-glow',
-  'ride', 'panipuri', 'cafe', 'fog', 'hilltop', 'finale', 'bedroom', 'workday', 'door', 'home', 'tea', 'tvtime'
+  'ride', 'panipuri', 'cafe', 'fog', 'hilltop', 'finale', 'bedroom', 'workday', 'door', 'home', 'tea', 'family'
 ]
 
 const OUTSIDE = new Set(['sky', 'moon', 'crackers', 'pune', 'crackers-glow', 'fog', 'hilltop', 'finale'])
@@ -63,7 +63,7 @@ const LAYERS = {
   door: drawDoor,
   home: drawHome,
   tea: drawTea,
-  tvtime: drawTvTime,
+  family: drawFamily,
   'crackers-glow': drawCrackerGlow,
   fog: drawFog,
   ride: drawRideLayer,
@@ -79,7 +79,7 @@ export function registerLayer (name, fn) { LAYERS[name] = fn }
 export function drawScene (ctx, env) {
   // One place at a time. Indoors and on the road the outside is not merely
   // covered, it is not drawn: anything drawn can be seen by accident.
-  const outside = !env.room && !env.ride && !env.cafe && !env.pani && !env.drop && !env.late && !env.tea && !env.tv
+  const outside = !env.room && !env.ride && !env.cafe && !env.pani && !env.drop && !env.late && !env.tea && !env.family
   for (const name of LAYER_ORDER) {
     if (name === 'hilltop' && env.coda && outside) drawSkyBursts(ctx, env)   // the city is not going home
     if (!outside && OUTSIDE.has(name)) continue
@@ -131,7 +131,7 @@ export function codaEnv (coda, w, h, reduced = false, extra = {}) {
     room: bed ? 1 : 0,
     ride: on('fcroad') * 0.1,
     tea: on('tea'),
-    tv: on('tv'),
+    family: on('family'),
     leg: 'home',
     drop: on('drop'),
     door: on('scold'),

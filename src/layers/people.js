@@ -12,11 +12,11 @@ const lerp = (a, b, k) => a + (b - a) * k
 
 export const CAST = {
   // `size` is how tall they stand next to each other. Only one of them is tall.
-  sai: { size: 0.94, skin: [214, 160, 120], hair: [34, 24, 24], style: 'silky', beard: 0.50, top: [36, 96, 208], hoodie: true, chest: ['UNDER', 'ARMOUR'], leg: [38, 39, 48], stripe: true, legText: 'PUMA', shoe: [228, 230, 224], foot: 'croc' },
-  vishal: { size: 0.92, skin: [198, 142, 104], hair: [30, 22, 22], style: 'curly', beard: 0.62, top: [152, 155, 163], knit: true, leg: [38, 39, 48], shorts: true, legText: 'PUMA', shoe: [28, 28, 34], foot: 'slider' },
-  gunesh: { size: 1.06, skin: [186, 130, 94], hair: [24, 20, 22], style: 'short', beard: 0.96, top: [44, 46, 56], jacket: true, chest: ['PUMA'], back: 'PUMA', leg: [62, 86, 134], shoe: [36, 92, 208], foot: 'slider', helmet: [70, 160, 150] },
+  sai: { size: 0.94, skin: [214, 160, 120], hair: [34, 24, 24], style: 'silky', beard: 0.28, top: [36, 96, 208], hoodie: true, leg: [38, 39, 48], stripe: true, shoe: [228, 230, 224], foot: 'croc' },
+  vishal: { size: 0.92, skin: [198, 142, 104], hair: [30, 22, 22], style: 'curly', beard: 0.30, top: [152, 155, 163], knit: true, leg: [38, 39, 48], shorts: true, shoe: [28, 28, 34], foot: 'slider' },
+  gunesh: { size: 1.06, skin: [186, 130, 94], hair: [24, 20, 22], style: 'short', beard: 0.36, top: [44, 46, 56], jacket: true, leg: [62, 86, 134], shoe: [36, 92, 208], foot: 'slider', helmet: [70, 160, 150] },
   mom: { size: 0.90, skin: [206, 150, 112], hair: [44, 30, 32], top: [206, 26, 40], leg: [176, 18, 34], shoe: [222, 178, 96], lady: true, suit: [[206, 26, 40], [250, 214, 204], [214, 150, 60]] },
-  dad: { size: 0.98, skin: [192, 138, 102], hair: [92, 84, 86], style: 'short', moustache: true, glasses: true, top: [66, 71, 83], hoodie: true, leg: [38, 39, 48], stripe: true, legText: 'PUMA', shoe: [120, 78, 56], foot: 'slider' },
+  dad: { size: 0.98, skin: [192, 138, 102], hair: [92, 84, 86], style: 'short', moustache: true, glasses: true, top: [66, 71, 83], hoodie: true, leg: [38, 39, 48], stripe: true, shoe: [120, 78, 56], foot: 'slider' },
   bhaiya: { skin: [164, 110, 78], hair: [26, 22, 24], top: [120, 170, 212], leg: [70, 62, 78], shoe: [90, 60, 50], helmet: [80, 80, 80] },
   dada: { skin: [188, 132, 96], hair: [96, 90, 92], top: [246, 238, 222], leg: [80, 70, 78], shoe: [90, 60, 50], helmet: [80, 80, 80] }
 }
@@ -28,18 +28,6 @@ export const HEAD = 0.15
 function shade (c, light, k = 1) {
   const l = light || [1, 1, 1]
   return `rgb(${c.map((v, i) => Math.round(Math.min(255, v * l[i] * k))).join(',')})`
-}
-
-/** Writing on clothes. Reads left to right whichever way the wearer faces. */
-function print (ctx, o, str, x, y, size, color, turn = 0) {
-  ctx.save()
-  ctx.translate(x, y); ctx.rotate(turn)
-  if (o.dir < 0) ctx.scale(-1, 1)
-  ctx.font = `800 ${size}px system-ui, sans-serif`
-  ctx.textAlign = 'center'; ctx.textBaseline = 'middle'
-  ctx.fillStyle = color
-  ctx.fillText(str, 0, 0)
-  ctx.restore()
 }
 
 /** A tapered limb with round ends. */
@@ -225,7 +213,6 @@ function clothes (ctx, look, o, h, sx, sy) {
     ctx.strokeStyle = top(0.70); ctx.lineWidth = h * 0.014
     ctx.beginPath(); ctx.moveTo(-h * 0.052, h * 0.022); ctx.quadraticCurveTo(0, h * 0.034, h * 0.062, h * 0.020); ctx.stroke()
   }
-  look.chest?.forEach((word, i) => print(ctx, o, word, sx * 0.7 + h * 0.040, sy + h * (0.082 + i * 0.022), h * (look.chest.length > 1 ? 0.0195 : 0.027), 'rgb(255,255,255)'))
 }
 
 /** Three heads of hair. In the wind, the straight one goes everywhere. */
@@ -283,13 +270,12 @@ function beardSide (ctx, look, o, at) {
   const b = look.beard || 0
   const was = ctx.globalAlpha
   ctx.fillStyle = shade(look.hair, o.light, look.moustache && !b ? 1 : 1.05)
-  if (b) {
-    const low = b > 0.9 ? 0.20 : b > 0.6 ? 0.07 : 0.02
-    ctx.globalAlpha = was * (0.42 + 0.58 * b)
-    blob(ctx, at([[-0.10, 0.02], [0.06, 0.16], [0.14, 0.46], [0.42, 0.58], [0.60, 0.74], [0.80, 0.72], [0.90, 0.80], [0.88, 1.02 + low], [0.52, 1.12 + low], [0.12, 1.04 + low * 0.7], [-0.24, 0.74], [-0.30, 0.36]]))
+  if (b) {                                // a few days of it, close to the jaw
+    ctx.globalAlpha = was * (0.22 + 0.7 * b)
+    blob(ctx, at([[-0.10, 0.10], [0.02, 0.24], [0.08, 0.56], [0.36, 0.74], [0.58, 0.80], [0.86, 0.80], [0.87, 1.00], [0.52, 1.07], [0.12, 1.00], [-0.24, 0.72], [-0.28, 0.40]]))
   }
-  ctx.globalAlpha = was * Math.max(0.75, b)
-  blob(ctx, at([[1.00, 0.36], [0.80, 0.33], [0.50, 0.42], [0.36, 0.62], [0.52, 0.56], [0.78, 0.48], [0.98, 0.48]]))
+  ctx.globalAlpha = was * (b ? 0.36 + 0.8 * b : 0.85)
+  blob(ctx, at([[0.98, 0.38], [0.80, 0.36], [0.54, 0.43], [0.44, 0.56], [0.54, 0.53], [0.78, 0.46], [0.96, 0.46]]))
   ctx.globalAlpha = was
 }
 
@@ -342,7 +328,6 @@ function leg (ctx, look, o, h, x, y, kx, ky, fx, fy, k) {
     ctx.strokeStyle = shade([232, 234, 240], o.light); ctx.lineWidth = h * 0.007; ctx.lineCap = 'round'; ctx.lineJoin = 'round'
     ctx.beginPath(); ctx.moveTo(lerp(x, kx, 0.62), lerp(y, ky, 0.62)); ctx.lineTo(kx, ky); ctx.lineTo(lerp(kx, fx, 0.92), lerp(ky, fy, 0.92)); ctx.stroke()
   }
-  if (look.legText && k === 1) print(ctx, o, look.legText, lerp(x, kx, 0.40) + h * 0.008, lerp(y, ky, 0.40), h * 0.025, 'rgb(250,250,252)')
   const at = k * 0.92
   if (look.foot === 'croc') {
     ctx.fillStyle = shade(look.shoe, o.light, at)
@@ -362,7 +347,6 @@ function leg (ctx, look, o, h, x, y, kx, ky, fx, fy, k) {
     limb(ctx, fx - h * 0.026, fy + h * 0.044, fx + h * 0.074, fy + h * 0.045, h * 0.009, h * 0.008)
     ctx.fillStyle = shade(look.shoe, o.light, at * 1.15)
     limb(ctx, fx + h * 0.018, fy + h * 0.022, fx + h * 0.052, fy + h * 0.027, h * 0.024, h * 0.018)
-    if (k === 1) print(ctx, o, 'PUMA', fx + h * 0.034, fy + h * 0.024, h * 0.020, 'rgb(255,255,255)')
     return
   }
   ctx.fillStyle = shade(look.shoe, o.light, at)
@@ -722,7 +706,6 @@ export function drawPersonBack (ctx, o) {
     ctx.fillStyle = shade(look.top, o.light, 0.74)
     blob(ctx, [[-h * 0.072, sy - h * 0.012], [-h * 0.050, sy + h * 0.050], [0, sy + h * 0.082], [h * 0.050, sy + h * 0.050], [h * 0.072, sy - h * 0.012], [0, sy + h * 0.004]].map(([a, b]) => [a + sway, b]))
   }
-  if (look.back) print(ctx, {}, look.back, sway, sy + h * 0.085, h * 0.045, 'rgb(250,250,252)')
   // The city is in front of them, so its light lies along their outline.
   if (o.rim) {
     ctx.strokeStyle = o.rimColor || `rgba(255,206,140,${0.75 * o.rim})`

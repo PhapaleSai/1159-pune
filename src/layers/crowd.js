@@ -6,7 +6,7 @@ const man = (top, leg, style, more = {}) => ({ top, leg, style, hair: [34, 26, 2
 export const FOLK = [
   man([214, 120, 72], [70, 78, 110], 'short', { helmet: [226, 226, 232] }),
   suit([84, 128, 170], [236, 170, 96]),
-  man([118, 158, 124], [92, 80, 76], 'curly', { beard: 0.5 }),
+  man([118, 158, 124], [92, 80, 76], 'curly', { beard: 0.28 }),
   suit([214, 158, 66], [110, 160, 130]),
   man([232, 226, 212], [60, 66, 92], 'short', { moustache: true, glasses: true, hair: [150, 146, 148] }),
   man([150, 104, 156], [58, 60, 78], 'silky', { skin: [206, 156, 118], helmet: [200, 80, 74] }),

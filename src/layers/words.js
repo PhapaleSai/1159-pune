@@ -20,7 +20,7 @@ const CODA_LINES = {
   tea: ['12:30 AM', 'Irani Chai Amruttulya ☕'],
   drop: ['12:45 AM', 'Dropped home, safe and sound'],
   scold: ['12:50 AM', "Sai's Mom was awake. Of course 😬"],
-  tv: ['1:00 AM', 'Taarak Mehta Ka Ooltah Chashmah'],
+  family: ['1:00 AM', 'Family time ❤️'],
   room: ['1:30 AM', 'Safe in his room 🙏'],
   comedy: ['1:45 AM', 'Anubhav Singh Bassi 🎤😂'],
   sleep: ['2:15 AM', 'Good night, 2027 😴']
