@@ -29,7 +29,7 @@ const said = (scene) => SIZES.map(([w, h]) => {
 
 test('it goes hill, FC Road, tea, home, Mom, his room, comedy, bed, in that order', () => {
   expect(CODA.map(c => c.scene)).toEqual(['hill', 'fcroad', 'tea', 'drop', 'scold', 'family', 'room', 'comedy', 'sleep'])
-  expect(CODA_S).toBeLessThan(142)
+  expect(CODA_S).toBeLessThan(147)
   expect(codaAt(-1)).toBe(null)
   expect(codaAt(CODA_S + 99).scene).toBe('sleep')      // he stays asleep under the last page
 })
@@ -136,4 +136,12 @@ test('the feelings are on show: angry, then upset, then happy', () => {
     for (const i of at) expect(i).toBeGreaterThan(-1)
     expect(at).toEqual([...at].sort((a, b) => a - b))
   }
+})
+
+test('no popcorn at the end: he watches the comedy until he falls asleep in front of it', () => {
+  for (const scene of ['comedy', 'sleep']) for (const t of said(scene)) expect(t, scene).not.toMatch(/POPCORN/)
+  const on = (scene, q) => play(scene, q, 420, 900).c.texts.includes('Comedy Night')
+  for (const q of [0.05, 0.5, 0.97]) expect(on('comedy', q), `comedy ${q}`).toBe(true)
+  for (const q of [0.05, 0.3, 0.5]) expect(on('sleep', q), `sleep ${q}`).toBe(true)   // still playing to nobody
+  expect(on('sleep', 0.9)).toBe(false)                                               // and then the sleep timer
 })

@@ -16,20 +16,22 @@ export const END_THANKS = 'Thank you for watching'
 export const END_SIGN = 'Pune, 1st January 2027'
 export const JOKE_HEAD = '😂 Joke of the day 😂'
 
-/** Rolled at the very end, in the order of who did the least. */
+/** Rolled at the very end: the stars, then everybody else in the order of who did the least. */
 export const CREDITS = [
+  "Starring :- Sai's Family, Gunesh & Vishal 🌟",
   'Writer :- Sai Phapale ✍️😎', 'Director :- Claude 🎬😂', 'DOP :- Claude 🎥😅',
   'Light Man :- Claude 💡🤣', 'Everything Else :- Claude 🤖😭😂'
 ]
 
+const NAMES = ["Sai's Family", 'Sai Phapale', 'Gunesh', 'Vishal', 'Claude']
 const DOT = '   ·   '
 /** A line of credits in pieces, each with its place: names get room for the colour behind them. */
 function creditParts (ctx, str, size) {
   const parts = []
   let x = 0
-  for (const text of str.split(/(Sai Phapale|Claude)/)) {
+  for (const text of str.split(new RegExp(`(${NAMES.join('|')})`))) {
     if (!text) continue
-    const name = text === 'Claude' || text === 'Sai Phapale'
+    const name = NAMES.includes(text)
     const pad = name ? size * 0.34 : 0
     const tw = ctx.measureText(text).width
     parts.push({ text, name, x: x + pad, w: tw })
@@ -98,7 +100,7 @@ export function endLayout (ctx, { w, h, name, thought, joke }) {
     add('head', hand, u * 0.048, JOKE_HEAD, 'rgb(154,58,30)', 0.73, u * 0.050, true)
     add('joke', serif, u * 0.043, joke || JOKES[0], 'rgb(74,44,23)', 0.76, 0)
     add('sign', serif, u * 0.024, END_SIGN, 'rgb(125,90,58)', 0.78, u * 0.018, true)
-    const roll = tall ? CREDITS : [CREDITS.slice(0, 3).join(DOT), CREDITS.slice(3).join(DOT)]
+    const roll = tall ? CREDITS : [CREDITS[0], CREDITS.slice(1, 4).join(DOT), CREDITS.slice(4).join(DOT)]
     roll.forEach((line, i) => add('credit', bold, u * (tall ? 0.054 : 0.049), line, 'rgb(84,38,16)', 0.80, i ? u * 0.004 : u * 0.020, true))
     const total = rows.reduce((a, r) => a + r.size * LEAD + r.gap, 0)
     let y = head + Math.max(0, (room - total) / 2)

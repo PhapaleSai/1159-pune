@@ -136,10 +136,10 @@ export function codaEnv (coda, w, h, reduced = false, extra = {}) {
     drop: on('drop'),
     door: on('scold'),
     late: scene === 'scold',
-    comedy: scene === 'comedy' || (scene === 'room' && q > 0.90),
+    comedy: scene === 'comedy' || scene === 'sleep' || (scene === 'room' && q > 0.90),
     musing: on('room'),
     dozing: on('sleep'),
-    night: bed ? { hour: scene === 'room' ? 25.5 + q * 0.1 : scene === 'comedy' ? 25.75 + q * 0.3 : 26.25 + q * 0.1, off: scene === 'sleep' || (scene === 'room' ? q <= 0.90 : q > 0.95), asleep: scene === 'sleep', yawn: scene === 'comedy' ? Math.min(clamp01((q - 0.86) / 0.03), clamp01((0.96 - q) / 0.02)) : 0 } : null
+    night: bed ? { hour: scene === 'room' ? 25.5 + q * 0.1 : scene === 'comedy' ? 25.75 + q * 0.3 : 26.25 + q * 0.1, off: scene === 'sleep' ? q > 0.66 : scene === 'room' && q <= 0.90, asleep: scene === 'sleep', yawn: scene === 'comedy' ? Math.min(clamp01((q - 0.86) / 0.03), clamp01((0.96 - q) / 0.02)) : 0 } : null
   })
   return env
 }

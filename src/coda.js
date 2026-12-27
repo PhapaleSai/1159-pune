@@ -13,8 +13,8 @@ export const CODA = [
   { scene: 'scold', secs: 32, tune: [[0, 'angry'], [0.33, 'sad'], [0.46, 'comic'], [0.68, 'joy']], cam: [1.00, 0.50, 0.50, 1.08, 0.54, 0.54] },
   { scene: 'family', secs: 20, tune: 'joy', cam: [1.00, 0.50, 0.50, 1.04, 0.50, 0.52] },
   { scene: 'room', secs: 11, tune: 'night', cam: [1.00, 0.50, 0.50, 1.10, 0.44, 0.56] },
-  { scene: 'comedy', secs: 9, tune: 'comic', cam: [1.00, 0.50, 0.50, 1.07, 0.48, 0.52] },
-  { scene: 'sleep', secs: 10, tune: 'lullaby', cam: [1.04, 0.48, 0.52, 1.14, 0.42, 0.56] }
+  { scene: 'comedy', secs: 11, tune: 'comic', cam: [1.00, 0.50, 0.50, 1.07, 0.48, 0.52] },
+  { scene: 'sleep', secs: 12, tune: 'lullaby', cam: [1.04, 0.48, 0.52, 1.14, 0.42, 0.56] }
 ]
 export const CODA_S = CODA.reduce((a, c) => a + c.secs, 0)
 const FOG_S = 0.8

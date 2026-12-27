@@ -7,7 +7,7 @@
  */
 import { seededAt } from '../core/rand.js'
 import { drawPerson, drawSleeper, CAST } from './people.js'
-import { drawPopcorn, tub } from './popcorn.js'
+import { tub } from './popcorn.js'
 import { drawStandupInto } from './standup.js'
 import { bubble, mood, nameTag } from './words.js'
 import { nightAt } from '../timeline.js'
@@ -198,7 +198,7 @@ export function drawBedroom (ctx, env) {
     const me = { x: bed.x + H * 0.24, y: bed.y - H * (0.045 + 0.007 * haha * Math.abs(Math.sin(ck * 13))) }
     const wow = off || env.comedy ? 0 : Math.max(0, Math.sin(ck * 0.9 + 0.6) - 0.55) * 1.6
     const eat = off || night.yawn > 0 ? 0 : Math.max(0, Math.sin(ck * 1.5)) * (wow > 0 || env.comedy ? 0 : 1)
-    drawPerson(ctx, { ...me, h: H, pose: 'lounge', look: CAST.sai, light: onHim, clock: ck, snack: true, popcorn: true, sip: eat, stretch: night.yawn, asleep: night.yawn > 0.4 || off, gape: Math.max(wow, night.yawn), smile: 0.7, joy: haha })
+    drawPerson(ctx, { ...me, h: H, pose: 'lounge', look: CAST.sai, light: onHim, clock: ck, snack: true, popcorn: !env.coda, sip: eat, stretch: night.yawn, asleep: night.yawn > 0.4 || off, gape: Math.max(wow, night.yawn), smile: 0.7, joy: haha })
     if (haha > 0.05) bubble(ctx, w, h, me.x + H * 0.10, me.y - H * 0.56, H, 'Hahaha! 😂', haha)
     // the blanket over his legs, the bowl on top of it
     ctx.fillStyle = lit([92, 112, 168])
@@ -209,7 +209,7 @@ export function drawBedroom (ctx, env) {
     ctx.quadraticCurveTo(me.x + H * 0.70, bed.y - H * 0.08, me.x + H * 0.76, bed.y + H * 0.06)
     ctx.closePath(); ctx.fill()
     const bowl = { x: me.x + H * 0.175, y: bed.y - H * 0.185 }
-    tub(ctx, bowl.x, bowl.y - H * 0.060, H * 0.160, buttery)
+    if (!env.coda) tub(ctx, bowl.x, bowl.y - H * 0.060, H * 0.160, buttery)
     if (env.s < 0.05 && !env.coda) nameTag(ctx, w, me.x + H * 0.03, me.y - H * 0.60, H, 'Sai', Math.min(clamp01((env.s - 0.004) / 0.003), clamp01((0.044 - env.s) / 0.004)))
   } else {
     drawSleeper(ctx, { x: bed.x + H * 0.16, y: bed.y - H * 0.028, h: H, look: CAST.sai, light: onHim, clock: ck, blanket: [66, 98, 178] })
@@ -248,19 +248,10 @@ export function drawBedroom (ctx, env) {
   ctx.restore()
 }
 
-/**
- * How he actually goes to sleep: nods, insists he is awake, and goes over like
- * a tree, popcorn and all. The bowl ends up on his head and stays there.
- */
+/** How he actually goes to sleep: nods, insists he is awake, and goes over like a tree, with the comedy still on. */
 function drawDozing (ctx, env, { w, h, ck, H, bed, onHim, lit }) {
   const q = env.dozing
   const FALL = 0.42
-  const bowlAt = (x, y, turn) => {
-    ctx.save()
-    ctx.translate(x, y); ctx.rotate(turn)
-    tub(ctx, 0, -H * 0.050, H * 0.160, buttery, !turn)
-    ctx.restore()
-  }
   if (q < FALL + 0.05) {
     const awake = between(q, 0.20, 0.37, 0.012)
     const nod = Math.abs(Math.sin(q * 45)) * 0.20 * clamp01(q / 0.05) * (1 - awake)
@@ -277,13 +268,11 @@ function drawDozing (ctx, env, { w, h, ck, H, bed, onHim, lit }) {
     ctx.quadraticCurveTo(me.x + H * 0.34, bed.y - H * 0.13, me.x + H * 0.54, bed.y - H * 0.105)
     ctx.quadraticCurveTo(me.x + H * 0.70, bed.y - H * 0.08, me.x + H * 0.76, bed.y + H * 0.06)
     ctx.closePath(); ctx.fill()
-    if (!over) bowlAt(me.x + H * 0.175, bed.y - H * 0.185, 0)
     if (awake > 0) bubble(ctx, w, h, me.x + H * 0.10, me.y - H * 0.56, H, 'Main jaag raha hoon! 😳', awake)
   } else {
     // the snore lifts the blanket, and the bubble at his nose with it
     const breath = 0.5 + 0.5 * Math.sin(ck * 2.2)
     drawSleeper(ctx, { x: bed.x + H * 0.16, y: bed.y - H * 0.028, h: H, look: CAST.sai, light: onHim, clock: ck * 1.7, blanket: [66, 98, 178] })
-    bowlAt(bed.x + H * 0.075, bed.y - H * (0.105 + 0.006 * breath), -1.35)
     ctx.fillStyle = 'rgba(190,226,255,0.55)'
     ctx.strokeStyle = 'rgba(240,250,255,0.9)'
     ctx.lineWidth = Math.max(1, H * 0.004)
@@ -294,13 +283,6 @@ function drawDozing (ctx, env, { w, h, ck, H, bed, onHim, lit }) {
     if (snore > 0) bubble(ctx, w, h, bed.x + H * 0.30, bed.y - H * 0.30, H, 'Khrrrr... khrrrr... 😴', snore)
     if (talk > 0) bubble(ctx, w, h, bed.x + H * 0.30, bed.y - H * 0.30, H, 'Mummy... ek aur Cornetto... 🍦😴', talk)
     if (!talk && !snore) mood(ctx, bed.x + H * 0.34, bed.y - H * 0.30, H * 0.12, '💤', 1, ck * 0.5)
-  }
-  // popcorn: up when he lands, then wherever it likes
-  const u = clamp01((q - FALL - 0.02) / 0.10)
-  if (u > 0) for (let i = 0; i < 22; i++) {
-    const x = bed.x + H * (0.30 + seededAt(i, 481) * 0.60 * u)
-    const y = bed.y - H * (0.12 + Math.sin(u * Math.PI) * (0.12 + 0.30 * seededAt(i, 482)))
-    drawPopcorn(ctx, x, y + H * 0.02 * seededAt(i, 483), H * 0.017, i, buttery)
   }
 }
 

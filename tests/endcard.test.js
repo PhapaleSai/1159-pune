@@ -75,7 +75,7 @@ test('the credits are the last thing on the page, and give credit where it is du
     expect(first).toBeGreaterThan(rows.findIndex(r => r.kind === 'joke'))
     expect(rows.slice(first).every(r => r.kind === 'credit')).toBe(true)
     const roll = rows.slice(first).map(r => r.text).join(' ')
-    expect(roll).toMatch(/Writer :- Sai Phapale.*Director :- Claude.*DOP :- Claude.*Light Man :- Claude.*Everything Else :- Claude/)
+    expect(roll).toMatch(/Starring :- Sai's Family, Gunesh & Vishal.*Writer :- Sai Phapale.*Director :- Claude.*DOP :- Claude.*Light Man :- Claude.*Everything Else :- Claude/)
     expect(roll).toMatch(/😂|🤣/u)
   }
 })
