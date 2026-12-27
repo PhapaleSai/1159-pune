@@ -17,7 +17,7 @@ export function timeLabel (hour) {
 const CODA_LINES = {
   hill: ['12:05 AM', 'Happy New Year! Nobody is sleepy 🎉'],
   fcroad: ['12:15 AM', 'Fergusson College Road ✨'],
-  tea: ['12:30 AM', 'Chai at Diamond Cafe ☕'],
+  tea: ['12:30 AM', 'Irani Chai Amruttulya ☕'],
   drop: ['12:45 AM', 'Dropped home, safe and sound'],
   scold: ['12:50 AM', 'Mom was awake. Of course 😬'],
   room: ['1:00 AM', 'Safe in his room 🙏'],

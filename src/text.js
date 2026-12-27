@@ -22,10 +22,10 @@ export const BEAT_DESCRIPTIONS = {
   arrival: 'The 30th of December. He sits up in bed with popcorn, watching a superhero film, and falls asleep at about half past one.',
   lighting: 'The 31st. He wakes at nine and works from home at his desk from ten in the morning until eight at night while the sun crosses the window and sets.',
   neighbour: 'He shuts the laptop. The bell rings, his mother opens the door to two friends, and they ask him up to Taljai. All three ride through Pune on one scooter.',
-  quiet: 'They stop for panipuri, which is too hot for him, then at Neha Cafe for three cold coffees, and ride on up the hill.',
+  quiet: 'They stop for panipuri, which is too hot for him, ride on to Neha Cafe for three cold coffees, and ride on up the hill.',
   breath: 'The three of them on top of Taljai with all of Pune below: Parvati temple lit on its hill, Shaniwar Wada, the river, and the pink metro going by.',
   countdown: 'The last ten seconds of the year.',
-  midnight: `Midnight. Fireworks over the city, and a spark drifts up to his hand. ${FINAL_LINE} ${FINAL_YEAR}. At five past twelve they ride down Fergusson College Road, stop for tea at Diamond Cafe by Saras Baug, and drop him home. His mother scolds him for being late, then gives him an ice cream and wishes him a happy new year. In his room he gives thanks, laughs at a stand-up set, and falls asleep with the popcorn bowl on his head.`
+  midnight: `Midnight. Fireworks over the city, and a spark drifts up to his hand. ${FINAL_LINE} ${FINAL_YEAR}. At five past twelve they ride down Fergusson College Road, stop at Irani Chai Amruttulya by Saras Baug for three teas, two bun maska and one malai bread, and drop him home. His mother scolds him for being late, then gives him an ice cream and wishes him a happy new year. In his room he gives thanks, laughs at a stand-up set, and falls asleep with the popcorn bowl on his head.`
 }
 
 /**
@@ -37,6 +37,7 @@ export const CARDS = [
   [0.000, 0.026, '30 December'],
   [0.205, 0.224, '31 December. Morning.'],
   [0.440, 0.4465, 'Three friends, one scooter 🛵'],
+  [0.4882, 0.4915, 'Next: cold coffee at Neha Cafe 🥤'],
   [0.533, 0.5410, 'And up to Taljai 🌃']
 ]
 

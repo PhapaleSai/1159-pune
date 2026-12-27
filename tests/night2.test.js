@@ -75,7 +75,8 @@ test('they stop at Neha Cafe, and there the riding stops', () => {
   const mid = (CAFE[0] + CAFE[1]) / 2
   expect(cafeAt(mid)).toBeGreaterThan(0)
   expect(rideAt(mid)).toBe(0)
-  expect(paniAt(CAFE[0] - 0.001)).toBeGreaterThan(0)        // straight from the cart
+  expect(rideAt(CAFE[0] - 0.001)).toBeGreaterThan(0)        // a ride between the cart and the cafe
+  expect(rideAt(PANI[1] + 0.001)).toBeGreaterThan(rideAt(PANI[0] - 0.01))
   expect(rideAt(PANI[0] - 0.01)).toBeGreaterThan(0)
   expect(rideAt(CAFE[1] + 0.01)).toBeGreaterThan(rideAt(PANI[0] - 0.01))
   for (const [w, h] of SIZES) {
@@ -103,7 +104,7 @@ test('panipuri comes first, and it is too hot for him', () => {
       said.push(...c.texts)
     }
   }
-  expect(PANI[1]).toBeLessThanOrEqual(CAFE[0])
+  expect(PANI[1]).toBeLessThan(CAFE[0])
   expect(said).toContain('PANI PURI')
   expect(said.join(' ')).toMatch(/teekha.*Paani/)
 })

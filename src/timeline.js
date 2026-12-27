@@ -44,12 +44,13 @@ export const ROOM_TWO = [0.209, 0.4405]
 //   0.3705 - 0.392  Mom opens the door to his two friends
 //   0.392 - 0.414   they come over to him
 //   0.414 - 0.4405  down the stairs, and all three onto one scooter
-//   0.4405 - 0.560  the ride, stopping for panipuri and for coffee; then the hill
+//   0.4405 - 0.560  the ride, stopping for panipuri, riding on, stopping for coffee; then the hill
 export const WORK = [0.250, 0.350]
 export const SHUTDOWN = [0.350, 0.414]
 export const DOOR = [0.3705, 0.392]
 export const RIDE = [0.4405, 0.560]
-export const PANI = [0.461, 0.497]
+export const REAR = [0.4562, 0.461]      // the scooter from behind, for a breath
+export const PANI = [0.461, 0.488]
 export const CAFE = [0.497, 0.533]
 export const HILL_START = 0.560
 
@@ -90,6 +91,7 @@ export function clockLabel (s) {
   if (s < ROOM_TWO[0]) return label(Math.round((nightAt(s).hour % 24) * 60))
   if (cafeAt(s) > 0) return label(21 * 60 + 30 + Math.round(cafeAt(s) * 50))
   if (paniAt(s) > 0) return label(21 * 60 + Math.round(paniAt(s) * 25))
+  if (s >= PANI[1] && s < CAFE[0]) return label(21 * 60 + 25 + Math.round(5 * (s - PANI[1]) / (CAFE[0] - PANI[1])))
   if (rideAt(s) > 0) return label((s < PANI[0] ? 20 * 60 + 40 : 22 * 60 + 25) + Math.round(rideAt(s) * 50))
   if (morningAt(s)) {
     // Nine when he wakes, ten when he starts, eight when he stops, and
@@ -130,14 +132,20 @@ export function doorAt (s) {
 }
 
 /**
- * On the road, in two legs with something to eat between them. Never quite zero
+ * On the road, in three legs (out .00-.35, hop .36-.44, up .45-1) with something to eat between them. Never quite zero
  * while they are riding; exactly zero while they are stopped.
  */
 export function rideAt (s) {
   if (s < RIDE[0] || s >= RIDE[1] || paniAt(s) > 0 || cafeAt(s) > 0) return 0
-  return s < PANI[0]
-    ? Math.max(1e-6, 0.35 * (s - RIDE[0]) / (PANI[0] - RIDE[0]))
+  if (s < PANI[0]) return Math.max(1e-6, 0.35 * clamp01((s - RIDE[0]) / (REAR[0] - RIDE[0])))
+  return s < CAFE[0]
+    ? 0.36 + 0.08 * (s - PANI[1]) / (CAFE[0] - PANI[1])
     : 0.45 + 0.55 * (s - CAFE[1]) / (RIDE[1] - CAFE[1])
+}
+
+/** The shot from behind the scooter, 0..1. */
+export function rearAt (s) {
+  return s < REAR[0] || s >= REAR[1] ? 0 : Math.max(1e-6, (s - REAR[0]) / (REAR[1] - REAR[0]))
 }
 
 /** Stopped at the panipuri cart, 0..1. */

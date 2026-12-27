@@ -57,7 +57,7 @@ test('the shot list is a film, not a pan', () => {
   // enough shots to cut between, each held long enough to read
   expect(SHOTS.length).toBeGreaterThanOrEqual(12)
   // in seconds: how much of the scale a shot takes up is nobody's business
-  expect(Math.min(...SHOTS.map(s => s.secs))).toBeGreaterThanOrEqual(4)
+  expect(Math.min(...SHOTS.filter(s => !s.insert).map(s => s.secs))).toBeGreaterThanOrEqual(4)
 })
 
 test('the end of the film is not black', () => {

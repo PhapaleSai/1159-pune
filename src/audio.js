@@ -144,7 +144,7 @@ export function sectionAt (s, burst = false, tune = null) {
   if (s < 0.205) return 'night'
   if (s < 0.250) return 'morning'
   if (s < 0.372) return 'day'                  // until the doorbell, and his two favourite people
-  if (s >= 0.461 && s < 0.497) return 'panipuri'
+  if (s >= 0.461 && s < 0.488) return 'panipuri'
   if (s >= 0.497 && s < 0.533) return 'cafe'
   if (s < 0.560) return 'ride'
   if (s < 0.830) return 'hill'

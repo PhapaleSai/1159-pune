@@ -29,7 +29,7 @@ const said = (scene) => SIZES.map(([w, h]) => {
 
 test('it goes hill, FC Road, tea, home, Mom, his room, comedy, bed, in that order', () => {
   expect(CODA.map(c => c.scene)).toEqual(['hill', 'fcroad', 'tea', 'drop', 'scold', 'room', 'comedy', 'sleep'])
-  expect(CODA_S).toBeLessThan(105)
+  expect(CODA_S).toBeLessThan(112)
   expect(codaAt(-1)).toBe(null)
   expect(codaAt(CODA_S + 99).scene).toBe('sleep')      // he stays asleep under the last page
 })
@@ -59,7 +59,12 @@ test('every scene draws something finite, and only its own place', () => {
 test('what is said, and what the corner says', () => {
   for (const t of said('hill')) expect(t).toMatch(/12:05.*Pune/)
   for (const t of said('fcroad')) expect(t).toMatch(/FERGUSSON COLLEGE.*Thand.*chai/i)
-  for (const t of said('tea')) expect(t).toMatch(/DIAMOND CAFE/)
+  for (const t of said('tea')) {
+    expect(t).toMatch(/इराणी चहा/)
+    expect(t).toMatch(/AMRUTTULYA/)
+    expect(t).not.toMatch(/diamond/i)
+    expect(t).toMatch(/3 chai aur 2 bun maska.*malai bread.*3 Chai.*2 Bun Maska.*1 Malai Bread.*favourite/)
+  }
   for (const t of said('tea')) expect(t).toMatch(/SARAS BAUG/)
   for (const t of said('drop')) expect(t).toMatch(/Good night/)
   for (const t of said('scold')) expect(t).toMatch(/time hai ghar aane ka.*Sorry Mummy.*yeh le.*Happy New Year, beta/)
@@ -74,7 +79,7 @@ test('what is said, and what the corner says', () => {
 })
 
 test('they joke on every ride, one at a time, with a reply', () => {
-  for (const leg of ['out', 'up', 'home']) {
+  for (const leg of ['out', 'hop', 'up', 'home']) {
     const speakers = new Set()
     for (let q = 0; q <= 1; q += 0.01) {
       const on = rideTalk(leg, q)

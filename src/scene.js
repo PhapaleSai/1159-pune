@@ -21,6 +21,7 @@ import { drawDoor } from './layers/door.js'
 import { drawCaption } from './layers/words.js'
 import { drawHilltop, drawFog } from './layers/hilltop.js'
 import { drawRide } from './layers/ride.js'
+import { drawRear } from './layers/rearview.js'
 import { drawFinale, drawSkyBursts } from './layers/finaleLayer.js'
 import { drawGreeting } from './layers/greeting.js'
 
@@ -28,9 +29,10 @@ import { drawGreeting } from './layers/greeting.js'
 // it covers the whole frame: it is a different place, not an overlay.
 function drawRideLayer (ctx, env) {
   if (!env.ride) return
+  if (env.rear) return drawRear(ctx, env)
   drawRide(ctx, env)
 }
-import { filmT, prologueAt, finaleAt, roomAt, morningAt, morningProgress, walkAt, workAt, workdayAt, shutdownAt, rideAt, cafeAt, paniAt, doorAt, hillAt } from './timeline.js'
+import { filmT, prologueAt, finaleAt, roomAt, morningAt, morningProgress, walkAt, workAt, workdayAt, shutdownAt, rideAt, rearAt, cafeAt, paniAt, doorAt, hillAt } from './timeline.js'
 
 // Back to front. The moon and the cracker sparks are sky; the hills are behind
 // the city, not on top of it; the crackers' glow lands on the rooftops, so it
@@ -101,6 +103,7 @@ export function makeEnv (s, w, h, reduced = false, extra = {}) {
     work: workAt(s),
     shutdown: shutdownAt(s),
     ride: rideAt(s),
+    rear: rearAt(s),
     cafe: cafeAt(s),
     pani: paniAt(s),
     door: doorAt(s),
@@ -122,7 +125,7 @@ export function codaEnv (coda, w, h, reduced = false, extra = {}) {
   const bed = scene === 'room' || scene === 'comedy' || scene === 'sleep'
   Object.assign(env, {
     coda, fog: coda.fog, card: null,
-    morning: 0, workday: 0, work: 0, shutdown: 0, leave: 0, cafe: 0, pani: 0,
+    morning: 0, workday: 0, work: 0, shutdown: 0, leave: 0, rear: 0, cafe: 0, pani: 0,
     room: bed ? 1 : 0,
     ride: on('fcroad') * 0.1,
     tea: on('tea'),
