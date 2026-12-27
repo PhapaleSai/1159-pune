@@ -88,7 +88,7 @@ export function drawHilltop (ctx, env) {
     const q = env.coda.q
     const say = (a, b, p, up, line) => { const on = Math.min(clamp01((q - a) / 0.05), clamp01((b - q) / 0.05)); if (on > 0) bubble(ctx, env.w, env.h, p.x, p.y - H * up, H, line, on) }
     say(0.10, 0.48, L.boy, 0.56, 'Arre, 12:05 ho gaye! 😳')
-    say(0.52, 0.92, L.veer, 0.50, 'Chalo, ek Pune round maarte hain! 🛵')
+    say(0.52, 0.92, L.veer, 0.50, 'Chalo, Pune ka ek round maarte hai! 🛵')
   }
 
   // --- the brow, in front of their feet ---
