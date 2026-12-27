@@ -2,7 +2,8 @@
 import { test, expect } from 'vitest'
 import { SHOTS } from '../src/film.js'
 import { REAR, rearAt, rideAt } from '../src/timeline.js'
-import { CHETAK } from '../src/layers/ride.js'
+import { WHEEL, TAIL_RED } from '../src/layers/chetak.js'
+import { machine, CHETAK } from '../src/layers/ride.js'
 import { rearLayout } from '../src/layers/rearview.js'
 import { makeEnv, drawScene } from '../src/scene.js'
 import { drawPerson, CAST } from '../src/layers/people.js'
@@ -42,4 +43,16 @@ test('Mom has long plaited hair, lipstick, earrings, bangles and a necklace', ()
   const boy = draw('boy').styles.join(' ')
   for (const c of ['rgb(196,34,62)', 'rgb(255,204,84)', 'rgb(255,250,236)']) { expect(mom).toContain(c); expect(boy).not.toContain(c) }
   expect(draw('mom').ellipses.length).toBeGreaterThan(draw('boy').ellipses.length + 6)
+})
+
+test('it has the parts a Chetak has, and its number, from the side too', () => {
+  for (const H of [150, 400]) {
+    const c = fakeCtx()
+    machine(c, { ...CHETAK, x: 500, ground: 600, H, ck: 1, light: [1, 1, 1], riders: [], parked: true })
+    expect(c.texts).toContain('Chetak')
+    expect(c.texts).toContain('8512')
+    expect(c.styles.join(' ')).toContain(TAIL_RED)
+    expect(c.arcs.filter(a => Math.abs(a.r - H * WHEEL) < 0.01).length).toBe(2)
+    for (const [x, y] of c.pathPoints) { expect(Math.abs(x - 500)).toBeLessThan(H * 0.85); expect(y).toBeLessThan(600 + H * 0.05) }
+  }
 })

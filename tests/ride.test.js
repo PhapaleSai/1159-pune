@@ -1,6 +1,7 @@
 import { test, expect } from 'vitest'
 import { drawRide, beltX, hillAhead, rideLayout, HIP_ABOVE_GROUND } from '../src/layers/ride.js'
 import { CAST } from '../src/layers/people.js'
+import { WHEEL } from '../src/layers/chetak.js'
 import { fakeCtx } from './helpers/fakeCtx.js'
 
 test('the world goes by from right to left, and wraps out of sight', () => {
@@ -42,7 +43,7 @@ test('one scooter, two wheels, and all three of them on it', () => {
   const ctx = fakeCtx()
   drawRide(ctx, { w: 420, h: 900, ride: 0.5, clock: 3, reduced: false })
   const L = rideLayout(420, 900)
-  expect(ctx.arcs.filter(a => Math.abs(a.r - L.near.H * 0.115) < 0.01).length).toBe(2)
+  expect(ctx.arcs.filter(a => Math.abs(a.r - L.near.H * WHEEL) < 0.01).length).toBe(2)
   for (const who of ['boy', 'asha', 'veer']) expect(worn(ctx.styles, CAST[who].helmet), who).toBe(true)
   for (const [x, y] of ctx.pathPoints) expect(Number.isFinite(x) && Number.isFinite(y)).toBe(true)
 })

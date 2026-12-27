@@ -6,6 +6,8 @@ import { seededAt } from '../core/rand.js'
 import { drawPerson, CAST } from './people.js'
 import { machine, CHETAK } from './ride.js'
 import { bubble } from './words.js'
+import { PANI, MASALA } from '../timeline.js'
+import { table, tag, popIn, vessel } from './food.js'
 
 const clamp01 = (x) => Math.max(0, Math.min(1, x))
 const between = (q, a, b, e = 0.03) => Math.min(clamp01((q - a) / e), clamp01((b - q) / e))
@@ -33,6 +35,9 @@ export function drawPanipuri (ctx, env) {
   const { w, h } = env
   const q = env.pani
   const ck = env.reduced ? 0 : (env.clock || 0)
+  const [m0, m1] = MASALA.map(s => (s - PANI[0]) / (PANI[1] - PANI[0]))
+  if (q >= m0 - 1e-9 && q < m1 - 1e-9) return masala(ctx, w, h, (q - m0) / (m1 - m0), ck)
+  const second = q >= m1 - 1e-9                          // the masala puri has come: two plates, three people
   const L = panipuriLayout(w, h)
   const { tall, H, floor, cart, spots } = L
 
@@ -163,7 +168,7 @@ export function drawPanipuri (ctx, env) {
   ctx.fillRect(mid - H * 0.5, by - H * 0.65, H * 1.3, H * 1.3)
 
   // --- the three of them, eating as fast as he can fill ---
-  const hot = between(q, 0.70, 0.97)
+  const hot = between(q, 0.38, 0.55)
   const feet = floor + H * 0.055
   spots.forEach((x, i) => {
     const id = ['boy', 'asha', 'veer'][i]
@@ -174,8 +179,8 @@ export function drawPanipuri (ctx, env) {
     ctx.beginPath(); ctx.ellipse(x, feet, H * 0.17, H * 0.022, 0, 0, Math.PI * 2); ctx.fill()
     const look = chilli ? { ...CAST.boy, skin: CAST.boy.skin.map((v, c) => v + [30, -44, -40][c] * chilli) } : CAST[id]
     drawPerson(ctx, {
-      x, y: feet - H * k * 0.465, h: H * k, dir: i ? -1 : 1, pose: 'stand', look, light, clock: ck + i * 2.1, smile: 1,
-      bowl: true, bite: chilli ? 0 : bite, gape: chilli ? 0.75 + 0.25 * Math.sin(ck * 9) : clamp01((bite - 0.55) * 2.4), wave: chilli * 0.9
+      x, y: feet - H * k * 0.465, h: H * k, dir: i === 0 || (second && i === 1) ? 1 : -1, pose: 'stand', look, light, clock: ck + i * 2.1, smile: 1,
+      ...(second && i === 1 ? { sip: bite, snack: true, offer: 1 - bite } : { bowl: second ? 'plate' : true }), bite: chilli ? 0 : bite, joy: second && bite < 0.3 ? 1 : 0, gape: chilli ? 0.75 + 0.25 * Math.sin(ck * 9) : clamp01((bite - 0.55) * 2.4), wave: chilli * 0.9
     })
     if (chilli > 0.3) {                                // steam, from the ears
       for (let p = 0; p < 5; p++) {
@@ -187,7 +192,49 @@ export function drawPanipuri (ctx, env) {
   })
 
   const say = (a, b, x, line) => { const on = between(q, a, b); if (on > 0) bubble(ctx, w, h, x, feet - H * 1.12, H, line, on) }
-  say(0.10, 0.34, tall ? mid : spots[1], 'Bhaiya, ek dum teekha! 🌶️')
-  say(0.38, 0.51, mid, 'Pehle main! 😋')
-  say(0.70, 0.96, spots[0] + H * 0.12, 'Paani! Paani! 🥵')
+  say(0.05, 0.23, tall ? mid : spots[1], 'Bhaiya, ek dum teekha! 🌶️')
+  say(0.26, 0.37, mid, 'Pehle main! 😋')
+  say(0.39, 0.54, spots[0] + H * 0.12, 'Paani! Paani! 🥵')
+  say(0.555, 0.665, tall ? mid : spots[1], 'Bhaiya, ab 2 plate masala puri! 😋')
+  say(0.81, 0.955, spots[1], 'Do plate, teen log? Jaldi khao! 😂')
+}
+
+/** Close on the cart: both plates of it. */
+function masala (ctx, w, h, k, ck) {
+  const tall = h > w
+  const r = tall ? Math.min(w * 0.36, h * 0.17) : Math.min(w * 0.19, h * 0.36)
+  table(ctx, w, h, ck, ['rgb(236,140,84)', 'rgb(196,92,84)'], ['rgb(196,206,218)', 'rgb(128,138,158)'])
+  ctx.save()
+  const spots = tall ? [[w * 0.45, h * 0.29], [w * 0.55, h * 0.55]] : [[w * 0.28, h * 0.50], [w * 0.72, h * 0.50]]
+  spots.forEach(([x, y0], i) => {
+    const p = popIn(k, i * 0.16)
+    const y = y0 - r * 0.3 * p.up
+    ctx.globalAlpha = p.a
+    vessel(ctx, x, y, r, r * 0.46)
+    // six flat puris, each under potato, chutneys, onion, sev and coriander
+    for (const [a, b] of [[-0.40, -0.17], [0.02, -0.21], [0.43, -0.16], [-0.44, 0.11], [-0.01, 0.10], [0.42, 0.12]]) topped(ctx, x + a * r * 1.22, y + b * r * 1.12, r * 0.29, i * 10 + a * 7 + b * 3)
+  })
+  tag(ctx, w, tall ? w * 0.5 : w * 0.5, tall ? h * 0.74 : h * 0.795, Math.max(19, r * 0.20), '2 Plate Masala Puri 😋', popIn(k, 0.28).a)
+  ctx.restore()
+}
+
+function topped (ctx, x, y, r, seed) {
+  const spot = (c, a, b, rx, ry = rx, turn = 0) => { ctx.fillStyle = c; ctx.beginPath(); ctx.ellipse(x + a * r, y + b * r, rx * r, ry * r, turn, 0, Math.PI * 2); ctx.fill() }
+  spot('rgba(90,44,20,0.28)', 0.03, 0.14, 1.02, 0.62)
+  spot('rgb(188,112,42)', 0, 0.05, 1, 0.60); spot('rgb(232,164,76)', 0, 0, 0.96, 0.55)
+  spot('rgb(240,206,122)', 0, -0.10, 0.74, 0.42)                                  // potato
+  spot('rgb(146,52,34)', -0.24, -0.16, 0.36, 0.18, 0.3); spot('rgb(88,150,62)', 0.28, -0.08, 0.32, 0.16, -0.3)   // sweet, green
+  ctx.lineCap = 'round'
+  for (let i = 0; i < 26; i++) {                                                    // sev
+    const a = seededAt(i, 520 + Math.round(seed)) * Math.PI * 2
+    const d = Math.sqrt(seededAt(i, 540 + Math.round(seed))) * 0.60
+    const t = seededAt(i, 560) * Math.PI
+    const px = x + Math.cos(a) * d * r
+    const py = y + (-0.22 + Math.sin(a) * d * 0.52) * r
+    ctx.strokeStyle = i % 3 ? 'rgb(255,208,72)' : 'rgb(236,170,44)'
+    ctx.lineWidth = r * 0.065
+    ctx.beginPath(); ctx.moveTo(px - Math.cos(t) * r * 0.13, py - Math.sin(t) * r * 0.07); ctx.lineTo(px + Math.cos(t) * r * 0.13, py + Math.sin(t) * r * 0.07); ctx.stroke()
+  }
+  for (let i = 0; i < 5; i++) spot(i % 2 ? 'rgb(226,120,160)' : 'rgb(255,236,240)', seededAt(i, 581) - 0.5, -0.28 + 0.34 * (seededAt(i, 582) - 0.5), 0.085, 0.060)   // onion
+  for (let i = 0; i < 4; i++) spot('rgb(62,142,62)', 0.9 * (seededAt(i, 583) - 0.5), -0.30 + 0.30 * (seededAt(i, 584) - 0.5), 0.095, 0.050, i)                    // coriander
 }

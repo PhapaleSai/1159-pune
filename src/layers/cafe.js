@@ -233,11 +233,10 @@ export function drawCafe (ctx, env) {
   }
   for (let i = 0; i < (tall ? 6 : 11); i++) spot(ctx, w * (i + 0.5) / (tall ? 6 : 11), top + H * 0.012, H * 0.012)
 
-  // --- out in front, on a wide screen: more lights, chairs ---
+  // --- out in front, on a wide screen: more lights (the scooter stands under them) ---
   if (!tall) {
     const rx = sx + sw + H * 0.16
     for (let i = 0; i < 6; i++) spot(ctx, rx + (w - rx) * (0.22 + (i % 2) * 0.46), top + H * (0.14 + i * 0.075), H * 0.009)
-    for (const cx of [rx + H * 0.10, rx + H * 0.36]) chair(ctx, cx, floor, H)
   }
 
   // --- the pavement ---
@@ -294,13 +293,3 @@ export function drawCafe (ctx, env) {
   say(0.60, 0.80, 1, 'Cheers! 🎉')
 }
 
-/** One of the black slatted chairs outside. */
-function chair (ctx, x, floor, H) {
-  ctx.strokeStyle = 'rgb(30,30,40)'
-  ctx.lineCap = 'round'
-  ctx.lineWidth = H * 0.014
-  const p = (a, b) => [x + a * H, floor - b * H]
-  for (const [a, b] of [[[0, 0], [0.02, 0.44]], [[0.16, 0], [0.14, 0.44]], [[0, 0.22], [0.18, 0.22]], [[0.02, 0.44], [0.14, 0.44]], [[0.05, 0.24], [0.06, 0.43]], [[0.11, 0.24], [0.10, 0.43]]]) {
-    ctx.beginPath(); ctx.moveTo(...p(...a)); ctx.lineTo(...p(...b)); ctx.stroke()
-  }
-}

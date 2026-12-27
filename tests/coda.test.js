@@ -63,7 +63,7 @@ test('what is said, and what the corner says', () => {
     expect(t).toMatch(/इराणी चहा/)
     expect(t).toMatch(/AMRUTTULYA/)
     expect(t).not.toMatch(/diamond/i)
-    expect(t).toMatch(/3 chai aur 2 bun maska.*malai bread.*3 Chai.*2 Bun Maska.*1 Malai Bread.*favourite/)
+    expect(t).toMatch(/3 chai aur 2 bun maska.*malai bun.*3 Chai.*2 Bun Maska.*1 Malai Bun.*favourite/)
   }
   for (const t of said('tea')) expect(t).toMatch(/SARAS BAUG/)
   for (const t of said('drop')) expect(t).toMatch(/Good night/)

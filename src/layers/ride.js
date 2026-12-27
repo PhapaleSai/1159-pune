@@ -8,6 +8,7 @@
  */
 import { drawFcRoad } from './fcroad.js'
 import { bubble } from './words.js'
+import { chetakBack, chetakFront } from './chetak.js'
 import { seededAt } from '../core/rand.js'
 import { drawPerson, CAST } from './people.js'
 
@@ -31,20 +32,19 @@ export function beltX (i, n, spacing, travel) {
  */
 export function rideLayout (w, h) {
   const tall = h > w
-  const H = tall ? w * 0.50 : Math.min(h * 0.44, w * 0.40)
+  const H = tall ? w * 0.59 : Math.min(h * 0.48, w * 0.40)
   return {
     H,
     horizon: h * 0.52,
     roadTop: h * 0.62,
-    near: { x: w * (tall ? 0.56 : 0.57), ground: h * (tall ? 0.845 : 0.915), H }
+    near: { x: w * (tall ? 0.52 : 0.53), ground: h * (tall ? 0.845 : 0.915), H }
   }
 }
 
 export const HIP_ABOVE_GROUND = 0.49
 
 /** Theirs: a black electric Chetak, number 8512. Longer in the saddle than any showroom would sell you. */
-export const CHETAK = { round: true, body: [26, 27, 34], trim: [204, 210, 222] }
-const STRETCH = 0.19
+export const CHETAK = { body: [26, 27, 34] }
 
 /** Who says what on the road: [from, to, who, line], each leg on its own 0..1. */
 const TALK = {
@@ -197,128 +197,29 @@ export function drawRide (ctx, env) {
   if (talk) bubble(ctx, w, h, L.near.x + SEAT[talk.who] * L.near.H + L.near.H * 0.04, L.near.ground - L.near.H * 1.12, L.near.H * 1.1, talk.line, talk.a)
 }
 
-/** What makes black look like paint: light along every edge, chrome on the apron, the name. */
-function gloss (ctx, X, Y, H, col, trim) {
-  ctx.lineCap = 'round'
-  const line = (c, wd, ...p) => { ctx.strokeStyle = c; ctx.lineWidth = H * wd; ctx.beginPath(); ctx.moveTo(X(p[0]), Y(p[1])); ctx.quadraticCurveTo(X(p[2]), Y(p[3]), X(p[4]), Y(p[5])); ctx.stroke() }
-  line('rgba(190,204,236,0.55)', 0.012, -0.37, 0.115, -0.16, 0.150, 0.095, 0.105)
-  line('rgba(150,166,206,0.28)', 0.034, -0.35, 0.165, -0.16, 0.210, 0.085, 0.165)
-  line('rgba(190,204,236,0.50)', 0.009, 0.472, -0.06, 0.525, 0.12, 0.478, 0.27)
-  line(col(trim), 0.012, 0.445, 0.02, 0.482, 0.09, 0.468, 0.17)          // the two chrome blades
-  line('rgba(190,204,236,0.35)', 0.008, 0.17, 0.302, 0.27, 0.306, 0.37, 0.302)
-  // grab rail behind the last seat, tail, number plate
-  line('rgb(70,74,88)', 0.016, -0.36, 0.045, -0.455, 0.030, -0.440, 0.105)
-  ctx.fillStyle = 'rgb(244,244,238)'
-  ctx.beginPath(); ctx.moveTo(X(-0.425), Y(0.215)); ctx.lineTo(X(-0.400), Y(0.215)); ctx.lineTo(X(-0.415), Y(0.300)); ctx.lineTo(X(-0.440), Y(0.300)); ctx.closePath(); ctx.fill()
-  ctx.fillStyle = col(trim)
-  ctx.font = `italic ${Math.max(6, Math.round(H * 0.052))}px 'EB Garamond', Georgia, serif`
-  ctx.textAlign = 'center'; ctx.textBaseline = 'middle'
-  ctx.fillText('Chetak', X(-0.255), Y(0.228))
-}
-
 /** One scooter and whoever is on it. Offsets are in units of H, from the hip. */
-export function machine (ctx, { x, ground, H, ck, light, round, body, trim, riders, parked = false, laugh = false, speaker }) {
-  const col = (c, k = 1) => `rgb(${c.map((v, i) => Math.round(Math.min(255, v * light[i] * k))).join(',')})`
+export function machine (ctx, { x, ground, H, ck, light, riders, parked = false, laugh = false, speaker }) {
   const bob = parked ? 0 : Math.sin(ck * 9) * H * 0.004
   const hip = ground - H * HIP_ABOVE_GROUND + bob
-  // everything behind the driver moves back to make room for two more
-  const X = (a) => x + (a < -0.05 ? a - STRETCH : a) * H
-  const Y = (b) => hip + b * H
-  const R = 0.115
-  const wheelY = ground - R * H
-
   ctx.fillStyle = 'rgba(16,10,30,0.42)'
-  ctx.beginPath(); ctx.ellipse(X(0.03), ground, H * 0.68, H * 0.035, 0, 0, Math.PI * 2); ctx.fill()
+  ctx.beginPath(); ctx.ellipse(x + H * 0.05, ground, H * 0.74, H * 0.035, 0, 0, Math.PI * 2); ctx.fill()
 
   // the beam, thrown ahead down the road
   if (!parked) {
-    const beam = ctx.createLinearGradient(X(0.50), 0, X(1.7), 0)
+    const X = (a) => x + a * H
+    const beam = ctx.createLinearGradient(X(0.54), 0, X(1.7), 0)
     beam.addColorStop(0, 'rgba(255,236,176,0.30)')
     beam.addColorStop(1, 'rgba(255,230,160,0)')
     ctx.fillStyle = beam
     ctx.beginPath()
-    ctx.moveTo(X(0.49), Y(-0.05)); ctx.lineTo(X(1.7), Y(-0.10)); ctx.lineTo(X(1.7), ground + H * 0.05); ctx.lineTo(X(0.60), ground)
+    ctx.moveTo(X(0.54), hip - H * 0.10); ctx.lineTo(X(1.7), hip - H * 0.14); ctx.lineTo(X(1.7), ground + H * 0.05); ctx.lineTo(X(0.70), ground)
     ctx.closePath(); ctx.fill()
   }
 
-  for (const wx of [-0.24, 0.55]) {
-    ctx.fillStyle = 'rgb(16,16,20)'
-    ctx.beginPath(); ctx.arc(X(wx), wheelY, H * R, 0, Math.PI * 2); ctx.fill()
-    ctx.fillStyle = 'rgb(46,48,58)'
-    ctx.beginPath(); ctx.arc(X(wx), wheelY, H * R * 0.68, 0, Math.PI * 2); ctx.fill()
-    ctx.strokeStyle = 'rgb(142,148,164)'         // ten thin black-and-silver spokes
-    ctx.lineWidth = H * 0.007
-    for (let k = 0; k < 5; k++) {
-      const a = ck * 11 + k * Math.PI / 5
-      ctx.beginPath()
-      ctx.moveTo(X(wx) - Math.cos(a) * H * R * 0.64, wheelY - Math.sin(a) * H * R * 0.64)
-      ctx.lineTo(X(wx) + Math.cos(a) * H * R * 0.64, wheelY + Math.sin(a) * H * R * 0.64)
-      ctx.stroke()
-    }
-  }
-
-  // steering column, behind the rider's knees
-  ctx.strokeStyle = col([92, 92, 108])
-  ctx.lineCap = 'round'
-  ctx.lineWidth = H * 0.024
-  ctx.beginPath(); ctx.moveTo(X(0.55), wheelY); ctx.lineTo(X(0.43), Y(-0.16)); ctx.stroke()
-
-  // the shell: haunch, down to the footboard, up the apron
-  ctx.fillStyle = col(body)
-  ctx.beginPath()
-  if (round) {
-    ctx.moveTo(X(-0.40), Y(0.10))
-    ctx.bezierCurveTo(X(-0.46), Y(0.36), X(-0.10), Y(0.40), X(0.10), Y(0.355))
-    ctx.lineTo(X(0.40), Y(0.355))
-    ctx.bezierCurveTo(X(0.52), Y(0.30), X(0.52), Y(0.05), X(0.46), Y(-0.09))
-    ctx.lineTo(X(0.40), Y(-0.08))
-    ctx.bezierCurveTo(X(0.43), Y(0.10), X(0.42), Y(0.24), X(0.36), Y(0.295))
-    ctx.lineTo(X(0.17), Y(0.295))
-    ctx.bezierCurveTo(X(0.11), Y(0.22), X(0.13), Y(0.13), X(0.11), Y(0.07))
-  } else {
-    ctx.moveTo(X(-0.42), Y(0.08))
-    ctx.lineTo(X(-0.40), Y(0.22)); ctx.lineTo(X(-0.12), Y(0.33)); ctx.lineTo(X(0.40), Y(0.345))
-    ctx.lineTo(X(0.53), Y(0.18)); ctx.lineTo(X(0.47), Y(-0.10)); ctx.lineTo(X(0.40), Y(-0.08))
-    ctx.lineTo(X(0.42), Y(0.20)); ctx.lineTo(X(0.36), Y(0.295)); ctx.lineTo(X(0.18), Y(0.295)); ctx.lineTo(X(0.10), Y(0.07))
-  }
-  ctx.closePath(); ctx.fill()
-  // light along its shoulder, a band of trim, a mudguard
-  ctx.strokeStyle = col(trim)
-  ctx.lineWidth = H * 0.007
-  ctx.beginPath(); ctx.moveTo(X(-0.33), Y(0.285)); ctx.quadraticCurveTo(X(-0.12), Y(0.345), X(0.12), Y(0.325)); ctx.stroke()
-  gloss(ctx, X, Y, H, col, trim)
-  ctx.strokeStyle = col(body, 1.5)
-  ctx.lineWidth = H * 0.036
-  ctx.beginPath(); ctx.arc(X(0.55), wheelY, H * (R + 0.022), Math.PI * 1.08, Math.PI * 1.80); ctx.stroke()
-  // seat, lamps, bars, mirror
-  ctx.strokeStyle = 'rgb(12,12,16)'
-  ctx.lineWidth = H * 0.042
-  ctx.beginPath(); ctx.moveTo(X(-0.38), Y(0.066)); ctx.lineTo(X(0.08), Y(0.070)); ctx.stroke()
-  ctx.fillStyle = 'rgb(255,84,70)'
-  ctx.beginPath(); ctx.arc(X(-0.42), Y(0.13), H * 0.020, 0, Math.PI * 2); ctx.fill()
-
-  const at = (id, dx, pose, extra) => drawPerson(ctx, { x: x + dx * H, y: Y(0), h: H, look: CAST[id], light, clock: ck, helmet: true, smile: 1, pose, joy: laugh && id !== speaker ? 1 : 0, gape: id === speaker ? 0.3 + 0.3 * Math.sin(ck * 11) : 0, ...extra })
+  chetakBack(ctx, { x, hip, H, ck, parked })
+  const at = (id, dx, pose, extra) => drawPerson(ctx, { x: x + dx * H, y: hip, h: H, look: CAST[id], light, clock: ck, helmet: true, smile: 1, pose, joy: laugh && id !== speaker ? 1 : 0, gape: id === speaker ? 0.3 + 0.3 * Math.sin(ck * 11) : 0, ...extra })
   if (riders[2]) at(riders[2], -0.415, 'pillion')
   if (riders[1]) at(riders[1], -0.210, 'pillion', { wave: 0.5 + 0.5 * Math.sin(ck * 0.9) })
   if (riders[0]) at(riders[0], 0, 'ride')
-
-  ctx.strokeStyle = 'rgb(48,46,58)'
-  ctx.lineWidth = H * 0.020
-  ctx.beginPath(); ctx.moveTo(X(0.36), Y(-0.185)); ctx.lineTo(X(0.45), Y(-0.165)); ctx.stroke()
-  ctx.lineWidth = H * 0.008
-  ctx.beginPath(); ctx.moveTo(X(0.40), Y(-0.17)); ctx.lineTo(X(0.37), Y(-0.27)); ctx.stroke()
-  ctx.fillStyle = col(trim)
-  ctx.beginPath(); ctx.ellipse(X(0.365), Y(-0.285), H * 0.016, H * 0.024, 0.2, 0, Math.PI * 2); ctx.fill()
-  // the round lamp in its cowl, with the ring of light round it
-  ctx.fillStyle = col(body, 1.3)
-  ctx.beginPath(); ctx.ellipse(X(0.455), Y(-0.085), H * 0.056, H * 0.062, 0, 0, Math.PI * 2); ctx.fill()
-  ctx.fillStyle = 'rgb(255,250,232)'
-  ctx.beginPath(); ctx.ellipse(X(0.480), Y(-0.080), H * 0.030, H * 0.047, 0, 0, Math.PI * 2); ctx.fill()
-  ctx.fillStyle = 'rgb(120,128,146)'
-  ctx.beginPath(); ctx.ellipse(X(0.484), Y(-0.080), H * 0.016, H * 0.029, 0, 0, Math.PI * 2); ctx.fill()
-  if (parked) return
-  const g = ctx.createRadialGradient(X(0.49), Y(-0.075), 0, X(0.49), Y(-0.075), H * 0.22)
-  g.addColorStop(0, 'rgba(255,240,190,0.7)'); g.addColorStop(1, 'rgba(255,230,160,0)')
-  ctx.fillStyle = g
-  ctx.fillRect(X(0.27), Y(-0.295), H * 0.44, H * 0.44)
+  chetakFront(ctx, { x, hip, H, parked })
 }

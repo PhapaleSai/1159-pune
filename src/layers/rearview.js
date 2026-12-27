@@ -5,6 +5,7 @@
  */
 import { seededAt } from '../core/rand.js'
 import { drawPersonBack, CAST, HEAD } from './people.js'
+import { TAIL_RED } from './chetak.js'
 import { barHeight } from './frame.js'
 
 /** H is a person's standing height; `hip` is the saddle, `ground` the road. */
@@ -104,14 +105,15 @@ function scooterBack (ctx, H, ck) {
 
   ctx.fillStyle = 'rgba(12,8,24,0.50)'
   ctx.beginPath(); ctx.ellipse(0, m(0.47), m(0.30), m(0.030), 0, 0, Math.PI * 2); ctx.fill()
-  // bars and mirrors, out past everybody
+  // bars and mirrors, out past everybody: the glass is wide at the outside
+  const glassShape = (s, k) => { const at = (a, b) => [m(s * (0.330 + a * k)), m(-0.285 + b * k)]; ctx.beginPath(); ctx.moveTo(...at(-0.040, 0.012)); ctx.quadraticCurveTo(...at(-0.020, -0.034), ...at(0.040, -0.032)); ctx.quadraticCurveTo(...at(0.052, 0.006), ...at(0.022, 0.034)); ctx.quadraticCurveTo(...at(-0.020, 0.036), ...at(-0.040, 0.012)); ctx.closePath() }
   for (const s of [-1, 1]) {
     line('rgb(30,30,38)', 0.022, [[s * 0.12, -0.17], [s * 0.315, -0.155]])
     line('rgb(30,30,38)', 0.010, [[s * 0.27, -0.16], [s * 0.325, -0.265]])
     ctx.fillStyle = 'rgb(24,24,30)'
-    ctx.beginPath(); ctx.ellipse(m(s * 0.335), m(-0.285), m(0.040), m(0.032), 0, 0, Math.PI * 2); ctx.fill()
+    glassShape(s, 1); ctx.fill()
     ctx.fillStyle = 'rgb(196,170,190)'
-    ctx.beginPath(); ctx.ellipse(m(s * 0.335), m(-0.285), m(0.031), m(0.023), 0, 0, Math.PI * 2); ctx.fill()
+    glassShape(s, 0.76); ctx.fill()
   }
   // the driver, then him in the middle with his arms up, then the last one
   const rider = (id, x, y, k, extra) => {
@@ -139,34 +141,38 @@ function scooterBack (ctx, H, ck) {
   for (let i = 0; i < 5; i++) { const y = 0.345 + ((ck * 0.9 + i / 5) % 1) * 0.105; ctx.fillRect(m(-0.036), m(y), m(0.072), m(0.006)) }
   // her knees and shoes, either side
   for (const s of [-1, 1]) {
-    line(`rgb(${CAST.asha.leg.join(',')})`, 0.072, [[s * 0.17, 0.02], [s * 0.225, 0.13], [s * 0.215, 0.27]])
-    line(`rgb(${CAST.asha.shoe.join(',')})`, 0.046, [[s * 0.205, 0.300], [s * 0.232, 0.302]])
+    line('rgb(104,92,124)', 0.072, [[s * 0.17, 0.02], [s * 0.262, 0.13], [s * 0.255, 0.28]])
+    line(`rgb(${CAST.asha.shoe.join(',')})`, 0.046, [[s * 0.245, 0.312], [s * 0.272, 0.314]])
   }
-  // the body: black, round-hipped, and polished
-  const g = ctx.createLinearGradient(m(-0.21), 0, m(0.21), 0)
-  g.addColorStop(0, 'rgb(12,12,16)'); g.addColorStop(0.16, 'rgb(74,80,100)'); g.addColorStop(0.32, 'rgb(28,29,36)'); g.addColorStop(0.72, 'rgb(22,22,28)'); g.addColorStop(0.88, 'rgb(62,66,84)'); g.addColorStop(1, 'rgb(10,10,14)')
+  // the haunches: black, wide, and polished, with the tail standing proud between them
+  const path = (...p) => { ctx.beginPath(); ctx.moveTo(m(p[0][0]), m(p[0][1])); for (const c of p.slice(1)) c.length === 2 ? ctx.lineTo(m(c[0]), m(c[1])) : c.length === 4 ? ctx.quadraticCurveTo(...c.map(m)) : ctx.bezierCurveTo(...c.map(m)); ctx.closePath() }
+  const g = ctx.createLinearGradient(m(-0.25), 0, m(0.25), 0)
+  for (const [k, c] of [[0, 'rgb(12,12,16)'], [0.10, 'rgb(104,112,138)'], [0.22, 'rgb(34,36,45)'], [0.5, 'rgb(22,23,29)'], [0.78, 'rgb(28,29,37)'], [0.90, 'rgb(84,91,114)'], [1, 'rgb(10,10,14)']]) g.addColorStop(k, c)
   ctx.fillStyle = g
-  ctx.beginPath()
-  ctx.moveTo(m(-0.125), m(0.035))
-  ctx.bezierCurveTo(m(-0.205), m(0.06), m(-0.225), m(0.20), m(-0.165), m(0.285))
-  ctx.quadraticCurveTo(0, m(0.335), m(0.165), m(0.285))
-  ctx.bezierCurveTo(m(0.225), m(0.20), m(0.205), m(0.06), m(0.125), m(0.035))
-  ctx.closePath(); ctx.fill()
-  // saddle and grab rail
-  ctx.fillStyle = 'rgb(14,14,18)'
-  box(-0.135, 0.005, 0.27, 0.050, 0.024)
-  line('rgb(92,98,116)', 0.015, [[-0.150, 0.075], [-0.135, 0.058], [0.135, 0.058], [0.150, 0.075]])
-  // tail lamp, indicators
-  const tail = ctx.createRadialGradient(0, m(0.222), 0, 0, m(0.222), m(0.20))
-  tail.addColorStop(0, 'rgba(255,70,60,0.55)'); tail.addColorStop(1, 'rgba(255,60,50,0)')
-  ctx.fillStyle = tail
-  ctx.fillRect(m(-0.20), m(0.02), m(0.40), m(0.40))
-  ctx.fillStyle = 'rgb(255,66,58)'
-  box(-0.095, 0.203, 0.19, 0.032, 0.015)
-  ctx.fillStyle = 'rgb(255,186,176)'
-  box(-0.080, 0.212, 0.16, 0.009, 0.004)
-  ctx.fillStyle = 'rgb(255,170,56)'
-  for (const s of [-1, 1]) { ctx.beginPath(); ctx.ellipse(m(s * 0.135), m(0.219), m(0.020), m(0.013), 0, 0, Math.PI * 2); ctx.fill() }
+  path([-0.130, 0.045], [-0.215, 0.070, -0.268, 0.190, -0.215, 0.285], [-0.150, 0.325, -0.085, 0.300], [0.085, 0.300], [0.150, 0.325, 0.215, 0.285], [0.268, 0.190, 0.215, 0.070, 0.130, 0.045])
+  ctx.fill()
+  const t = ctx.createLinearGradient(0, m(0.05), 0, m(0.31))
+  t.addColorStop(0, 'rgb(72,77,95)'); t.addColorStop(0.18, 'rgb(34,36,45)'); t.addColorStop(1, 'rgb(15,15,20)')
+  ctx.fillStyle = t
+  path([-0.150, 0.060], [-0.185, 0.130, -0.150, 0.200], [-0.105, 0.262, -0.075, 0.300], [0.075, 0.300], [0.105, 0.262, 0.150, 0.200], [0.185, 0.130, 0.150, 0.060])
+  ctx.fill()
+  line('rgba(206,218,246,0.38)', 0.005, [[-0.140, 0.074], [0.140, 0.074]])
+  // the grab rail loops out behind the seat
+  ctx.strokeStyle = 'rgb(16,16,21)'; ctx.lineWidth = m(0.030)
+  ctx.beginPath(); ctx.moveTo(m(-0.150), m(0.060)); ctx.quadraticCurveTo(m(-0.165), m(0.010), m(-0.100), m(0.012)); ctx.lineTo(m(0.100), m(0.012)); ctx.quadraticCurveTo(m(0.165), m(0.010), m(0.150), m(0.060)); ctx.stroke()
+  line('rgba(186,198,228,0.55)', 0.006, [[-0.105, 0.005], [0.105, 0.005]])
+  // tail lamps: one swept round each haunch, a row of bright beads along the top
+  for (const s of [-1, 1]) {
+    const glow = ctx.createRadialGradient(m(s * 0.165), m(0.225), 0, m(s * 0.165), m(0.225), m(0.15))
+    glow.addColorStop(0, 'rgba(255,60,56,0.55)'); glow.addColorStop(1, 'rgba(255,50,46,0)')
+    ctx.fillStyle = glow
+    ctx.fillRect(m(s * 0.165 - 0.15), m(0.075), m(0.30), m(0.30))
+    ctx.fillStyle = TAIL_RED
+    path([s * 0.092, 0.262], [s * 0.120, 0.205, s * 0.236, 0.158], [s * 0.246, 0.215, s * 0.205, 0.252], [s * 0.150, 0.280, s * 0.092, 0.262])
+    ctx.fill()
+    ctx.fillStyle = 'rgb(255,236,232)'
+    for (let i = 0; i < 6; i++) { const k = i / 5; ctx.beginPath(); ctx.ellipse(m(s * (0.122 + 0.100 * k)), m(0.232 - 0.050 * k), m(0.0085), m(0.0055), -s * 0.45, 0, Math.PI * 2); ctx.fill() }
+  }
 
   ctx.textAlign = 'center'; ctx.textBaseline = 'middle'
   const fit = (str, y, px, room, weight = '') => {
@@ -177,7 +183,7 @@ function scooterBack (ctx, H, ck) {
     ctx.fillText(str, 0, m(y))
   }
   ctx.fillStyle = 'rgb(255,158,44)'
-  fit('Jai Shree Ram', 0.140, 0.080, 0.345, 'bold ')
+  fit('Jai Shree Ram', 0.132, 0.078, 0.300, 'bold ')
   // the plate
   ctx.fillStyle = 'rgb(20,20,24)'
   box(-0.128, 0.262, 0.256, 0.112, 0.014)

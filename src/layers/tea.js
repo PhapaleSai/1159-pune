@@ -3,6 +3,7 @@ import { seededAt } from '../core/rand.js'
 import { drawPerson, CAST } from './people.js'
 import { machine, CHETAK } from './ride.js'
 import { bubble } from './words.js'
+import { table, tag, popIn, vessel } from './food.js'
 
 const clamp01 = (x) => Math.max(0, Math.min(1, x))
 const between = (q, a, b, e = 0.025) => Math.min(clamp01((q - a) / e), clamp01((b - q) / e))
@@ -136,10 +137,10 @@ export function drawTea (ctx, env) {
   const say = (a, b, bx, by, line) => { const on = between(q, a, b); if (on > 0) bubble(ctx, w, h, bx, by, H, line, on) }
   const over = feet - H * 1.08
   say(0.04, 0.17, spots[0], over, 'Bhaiya, 3 chai aur 2 bun maska! ☕')
-  say(0.19, 0.31, spots[0], over, 'Aur iske liye malai bread 😋')
+  say(0.19, 0.31, spots[0], over, 'Aur iske liye malai bun 😋')
   say(0.33, 0.44, vx, floor - H * 0.98, 'Abhi laaya, garma garam! 🔥')
   if (q >= ORDER[0] && q < ORDER[1]) return tray(ctx, w, h, (q - ORDER[0]) / (ORDER[1] - ORDER[0]), ck)
-  say(0.65, 0.80, spots[2], over, 'Malai bread! Meri favourite 😍')
+  say(0.65, 0.80, spots[2], over, 'Malai bun! Meri favourite 😍')
   say(0.83, 0.98, spots[1], over, 'Chai khatam, resolution bhi khatam 😂')
 }
 
@@ -160,7 +161,7 @@ function menu (ctx, x, y, mw, mh, H) {
     ctx.fillStyle = c; ctx.fillText(str, x + mw / 2, ty)
   }
   text('MENU', y + mh * 0.068, H * 0.046, 'rgb(255,255,250)')
-  ;['Irani Chai', 'Bun Maska', 'Malai Bread'].forEach((name, i) => {
+  ;['Irani Chai', 'Bun Maska', 'Malai Bun'].forEach((name, i) => {
     const cy = y + mh * (0.27 + i * 0.29)
     const r = Math.min(mw * 0.18, mh * 0.07)
     ctx.fillStyle = ['rgb(188,116,62)', 'rgb(206,128,58)', 'rgb(232,184,118)'][i]
@@ -207,65 +208,37 @@ function pot (ctx, x, y, r, ck) {
   }
 }
 
-/** Close on the counter: three teas, two bun maska, and one malai bread. */
+/** Close on the counter: three teas, two bun maska, and one malai with its bun. */
 function tray (ctx, w, h, k, ck) {
   const tall = h > w
-  const U = tall ? w * 0.30 : Math.min(w * 0.165, h * 0.29)
-  const bg = ctx.createLinearGradient(0, 0, 0, h)
-  bg.addColorStop(0, 'rgb(20,92,68)'); bg.addColorStop(0.40, 'rgb(52,116,88)'); bg.addColorStop(0.42, 'rgb(150,92,62)'); bg.addColorStop(1, 'rgb(104,60,46)')
-  ctx.fillStyle = bg
-  ctx.fillRect(0, 0, w, h)
-  for (let i = 0; i < 12; i++) { ctx.fillStyle = `rgba(255,226,150,${0.10 + 0.05 * Math.sin(ck * 2 + i)})`; ctx.beginPath(); ctx.arc(w * seededAt(i, 481), h * 0.38 * seededAt(i, 482), U * (0.12 + 0.2 * seededAt(i, 483)), 0, Math.PI * 2); ctx.fill() }
-  ctx.fillStyle = 'rgba(255,220,170,0.12)'
-  for (let i = 0; i < 6; i++) ctx.fillRect(0, h * (0.47 + i * 0.09), w, Math.max(1, h * 0.003))
-  const label = (str, x, y, on) => {
-    const fs = Math.max(17, U * 0.21)
-    ctx.globalAlpha = on
-    ctx.font = `bold ${Math.round(fs)}px 'EB Garamond', Georgia, serif`
-    const tw = Math.min(w * 0.94, ctx.measureText(str).width + fs * 1.2)
-    ctx.fillStyle = 'rgb(255,214,84)'
-    ctx.beginPath(); ctx.arc(x - tw / 2 + fs * 0.8, y, fs * 0.8, Math.PI / 2, Math.PI * 1.5); ctx.arc(x + tw / 2 - fs * 0.8, y, fs * 0.8, -Math.PI / 2, Math.PI / 2); ctx.closePath(); ctx.fill()
-    ctx.fillStyle = 'rgb(92,30,24)'; ctx.fillText(str, x, y)
-  }
-  // each lands on the counter in turn
-  const pop = (from) => { const t = clamp01((k - from) / 0.10); return { a: t, dy: -U * 0.25 * (1 - t) * (1 - t) } }
-  const plate = (x, y, r) => {
-    ctx.fillStyle = 'rgba(40,14,10,0.35)'; ctx.beginPath(); ctx.ellipse(x, y + r * 0.10, r * 1.04, r * 0.34, 0, 0, Math.PI * 2); ctx.fill()
-    ctx.fillStyle = 'rgb(250,250,246)'; ctx.beginPath(); ctx.ellipse(x, y, r, r * 0.32, 0, 0, Math.PI * 2); ctx.fill()
-    ctx.fillStyle = 'rgb(222,226,228)'; ctx.beginPath(); ctx.ellipse(x, y, r * 0.76, r * 0.22, 0, 0, Math.PI * 2); ctx.fill()
-  }
+  const U = tall ? Math.min(w * 0.31, h * 0.165) : Math.min(w * 0.150, h * 0.29)
+  table(ctx, w, h, ck, ['rgb(20,92,68)', 'rgb(40,124,92)'], ['rgb(98,96,104)', 'rgb(58,56,66)'])   // black granite, wiped
   ctx.save()
-  ctx.textAlign = 'center'; ctx.textBaseline = 'middle'
   const at = tall
-    ? { chai: [w * 0.5, h * 0.345], bun: [w * 0.27, h * 0.605], malai: [w * 0.74, h * 0.605] }
-    : { chai: [w * 0.22, h * 0.60], bun: [w * 0.52, h * 0.60], malai: [w * 0.81, h * 0.60] }
-  const gap = tall ? U * 0.86 : U * 0.56
-  const drop = U * (tall ? 0.52 : 0.56)
+    ? { chai: [w * 0.5, h * 0.275], bun: [w * 0.5, h * 0.455], malai: [w * 0.5, h * 0.655] }
+    : { chai: [w * 0.170, h * 0.56], bun: [w * 0.435, h * 0.56], malai: [w * 0.775, h * 0.56] }
+  const size = Math.max(17, U * 0.20)
+  const gap = tall ? U * 0.78 : U * 0.56
 
-  let p = pop(0)
+  let p = popIn(k, 0)
   ctx.globalAlpha = p.a
-  for (const i of [-1, 0, 1]) glass(ctx, at.chai[0] + i * gap, at.chai[1] + p.dy, U * (tall ? 0.62 : 0.60), ck + i)
-  label('3 Chai ☕', at.chai[0], at.chai[1] + drop * 0.62, p.a)
+  for (const i of [-1, 0, 1]) glass(ctx, at.chai[0] + i * gap, at.chai[1] - U * 0.25 * p.up, U * 0.62, ck + i)
+  tag(ctx, w, at.chai[0], at.chai[1] + U * 0.26, size, '3 Chai ☕', p.a)
 
-  p = pop(0.16)
+  p = popIn(k, 0.16)
   ctx.globalAlpha = p.a
   {
     const [x, y0] = at.bun
-    const y = y0 + p.dy
-    plate(x, y, U * 0.72)
-    for (const s of [-1, 1]) bun(ctx, x + s * U * 0.31, y - U * 0.02, U * 0.29)
+    const y = y0 - U * 0.25 * p.up
+    vessel(ctx, x, y, U * 0.76, U * 0.27)
+    for (const s of [-1, 1]) bun(ctx, x + s * U * 0.31, y + U * 0.04, U * 0.29)
   }
-  label('2 Bun Maska 🧈', at.bun[0], at.bun[1] + drop, p.a)
+  tag(ctx, w, at.bun[0], at.bun[1] + U * 0.48, size, '2 Bun Maska 🧈', p.a)
 
-  p = pop(0.34)
+  p = popIn(k, 0.34)
   ctx.globalAlpha = p.a
-  {
-    const [x, y0] = at.malai
-    const y = y0 + p.dy
-    plate(x, y, U * 0.66)
-    malai(ctx, x, y - U * 0.04, U * 0.50)
-  }
-  label('1 Malai Bread 😋', at.malai[0], at.malai[1] + drop + (tall ? U * 0.42 : 0), p.a)
+  malai(ctx, at.malai[0], at.malai[1] - U * 0.25 * p.up, U)
+  tag(ctx, w, at.malai[0], at.malai[1] + U * 0.60, size, '1 Malai Bun 😋', p.a)
   ctx.restore()
 }
 
@@ -297,20 +270,55 @@ function bun (ctx, x, y, r) {
   ctx.fillStyle = 'rgba(255,244,216,0.50)'; ctx.beginPath(); ctx.ellipse(x - r * 0.34, y - r * 0.82, r * 0.26, r * 0.10, -0.4, 0, Math.PI * 2); ctx.fill()
 }
 
-/** Two thick slices, and more malai than bread. */
-function malai (ctx, x, y, r) {
-  for (const [dx, dy] of [[0.10, -0.34], [-0.06, 0]]) {
-    const cx = x + r * dx
-    const cy = y + r * dy
-    ctx.fillStyle = 'rgb(186,112,54)'; ctx.fillRect(cx - r * 0.86, cy - r * 0.24, r * 1.72, r * 0.26)
-    ctx.fillStyle = 'rgb(246,216,164)'; ctx.fillRect(cx - r * 0.82, cy - r * 0.22, r * 1.64, r * 0.18)
-    ctx.fillStyle = 'rgb(255,254,246)'
-    ctx.beginPath(); ctx.moveTo(cx - r * 0.88, cy - r * 0.20)
-    for (let i = 0; i < 6; i++) ctx.quadraticCurveTo(cx - r * (0.88 - (i + 0.5) * 0.293), cy - r * (0.52 + 0.08 * (i % 2)), cx - r * (0.88 - (i + 1) * 0.293), cy - r * 0.26)
-    ctx.lineTo(cx + r * 0.74, cy - r * 0.06); ctx.quadraticCurveTo(cx + r * 0.62, cy + r * 0.06, cx + r * 0.52, cy - r * 0.12)
-    ctx.lineTo(cx - r * 0.30, cy - r * 0.10); ctx.quadraticCurveTo(cx - r * 0.42, cy + r * 0.10, cx - r * 0.54, cy - r * 0.12)
-    ctx.closePath(); ctx.fill()
+/** His favourite: a plate of malai with a spoon in it, and one big shiny bun beside it. */
+function malai (ctx, x, y, U) {
+  const px = x - U * 0.50
+  const rx = U * 0.74
+  const ry = U * 0.34
+  vessel(ctx, px, y, rx, ry)
+  const cream = ctx.createLinearGradient(px - rx, y - ry, px + rx, y + ry)
+  cream.addColorStop(0, 'rgb(255,238,208)'); cream.addColorStop(0.5, 'rgb(250,216,172)'); cream.addColorStop(1, 'rgb(240,196,146)')
+  ctx.fillStyle = cream
+  ctx.beginPath(); ctx.ellipse(px, y, rx * 0.77, ry * 0.76, 0, 0, Math.PI * 2); ctx.fill()
+  ctx.save()                                            // the skin on it, wrinkled
+  ctx.beginPath(); ctx.ellipse(px, y, rx * 0.75, ry * 0.73, 0, 0, Math.PI * 2); ctx.clip()
+  ctx.lineCap = 'round'
+  for (let i = 0; i < 26; i++) {
+    const cx = px + rx * 1.4 * (seededAt(i, 591) - 0.5)
+    const cy = y + ry * 1.4 * (seededAt(i, 592) - 0.5)
+    const l = rx * (0.06 + 0.10 * seededAt(i, 593))
+    ctx.strokeStyle = i % 2 ? 'rgba(255,250,234,0.75)' : 'rgba(206,150,98,0.40)'
+    ctx.lineWidth = U * 0.010
+    ctx.beginPath(); ctx.moveTo(cx - l, cy); ctx.quadraticCurveTo(cx, cy + ry * 0.12 * (seededAt(i, 594) - 0.5) * 2, cx + l, cy + ry * 0.04); ctx.stroke()
   }
-  ctx.fillStyle = 'rgb(224,150,60)'                 // a pinch of kesar
-  for (let i = 0; i < 7; i++) ctx.fillRect(x + r * (-0.6 + i * 0.18), y - r * (0.30 + 0.05 * (i % 3)), r * 0.07, r * 0.025)
+  ctx.restore()
+  // the white plastic spoon, handle over the rim
+  const spoon = (c, d) => {
+    ctx.strokeStyle = c; ctx.lineWidth = U * 0.062
+    ctx.beginPath(); ctx.moveTo(px - rx * 0.36 + d, y - ry * 0.04 + d); ctx.lineTo(px - rx * 0.66 + d, y - ry * 1.18 + d); ctx.stroke()
+    ctx.fillStyle = c
+    ctx.beginPath(); ctx.ellipse(px - rx * 0.29 + d, y + ry * 0.14 + d, U * 0.115, U * 0.080, 0.35, 0, Math.PI * 2); ctx.fill()
+  }
+  spoon('rgba(150,96,56,0.35)', U * 0.014); spoon('rgb(250,251,255)', 0)
+  ctx.fillStyle = 'rgb(222,228,238)'
+  ctx.beginPath(); ctx.ellipse(px - rx * 0.29, y + ry * 0.15, U * 0.080, U * 0.050, 0.35, 0, Math.PI * 2); ctx.fill()
+
+  // the bun, on its own little fluted paper
+  const bx = x + U * 0.82
+  const by = y + U * 0.02
+  const r = U * 0.50
+  vessel(ctx, bx, by + r * 0.10, r * 1.08, r * 0.52, 'rgb(246,222,150)', 'rgb(206,170,92)', 'rgb(230,198,120)')
+  const g = ctx.createRadialGradient(bx - r * 0.25, by - r * 0.55, 0, bx, by - r * 0.10, r * 1.05)
+  g.addColorStop(0, 'rgb(240,152,92)'); g.addColorStop(0.45, 'rgb(208,104,50)'); g.addColorStop(1, 'rgb(152,64,28)')
+  ctx.fillStyle = g
+  ctx.beginPath(); ctx.moveTo(bx - r * 0.93, by + r * 0.06)
+  ctx.bezierCurveTo(bx - r * 0.98, by - r * 0.62, bx - r * 0.35, by - r * 0.84, bx + r * 0.08, by - r * 0.80)
+  ctx.bezierCurveTo(bx + r * 0.62, by - r * 0.76, bx + r * 0.98, by - r * 0.44, bx + r * 0.92, by + r * 0.08)
+  ctx.bezierCurveTo(bx + r * 0.72, by + r * 0.46, bx - r * 0.72, by + r * 0.46, bx - r * 0.93, by + r * 0.06)
+  ctx.closePath(); ctx.fill()
+  ctx.strokeStyle = 'rgba(122,48,20,0.45)'; ctx.lineWidth = r * 0.030       // where the crust creased
+  ctx.beginPath(); ctx.moveTo(bx - r * 0.10, by - r * 0.72); ctx.quadraticCurveTo(bx + r * 0.06, by - r * 0.48, bx - r * 0.06, by - r * 0.30); ctx.moveTo(bx + r * 0.02, by - r * 0.46); ctx.quadraticCurveTo(bx + r * 0.30, by - r * 0.44, bx + r * 0.46, by - r * 0.28); ctx.stroke()
+  ctx.fillStyle = 'rgba(255,236,214,0.55)'
+  ctx.beginPath(); ctx.ellipse(bx - r * 0.42, by - r * 0.50, r * 0.22, r * 0.09, -0.5, 0, Math.PI * 2); ctx.fill()
+  ctx.beginPath(); ctx.ellipse(bx + r * 0.36, by - r * 0.58, r * 0.17, r * 0.06, 0.4, 0, Math.PI * 2); ctx.fill()
 }

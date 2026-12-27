@@ -12,7 +12,7 @@ import { drawPune, puneLayout, riverAt, placeLabels } from '../src/layers/pune.j
 import { captionAt } from '../src/layers/words.js'
 import { hillLayout } from '../src/layers/hilltop.js'
 import { makeEnv } from '../src/scene.js'
-import { nightAt, cafeAt, paniAt, rideAt, CAFE, PANI } from '../src/timeline.js'
+import { nightAt, cafeAt, paniAt, rideAt, CAFE, PANI, MASALA } from '../src/timeline.js'
 import { SHOTS } from '../src/film.js'
 import { fakeCtx } from './helpers/fakeCtx.js'
 
@@ -107,6 +107,24 @@ test('panipuri comes first, and it is too hot for him', () => {
   expect(PANI[1]).toBeLessThan(CAFE[0])
   expect(said).toContain('PANI PURI')
   expect(said.join(' ')).toMatch(/teekha.*Paani/)
+})
+
+test('normal pani puri first, then two plates of masala puri between the three of them', () => {
+  for (const [w, h] of SIZES) {
+    const out = []
+    for (let q = 0.01; q < 1; q += 0.01) {
+      const c = fakeCtx()
+      drawPanipuri(c, { ...makeEnv(PANI[0] + (PANI[1] - PANI[0]) * q, w, h), clock: 2 })
+      expect(finite(c)).toBe(true)
+      out.push(...c.texts)
+    }
+    expect(out.join(' | ')).toMatch(/teekha.*Paani.*2 plate masala puri.*2 Plate Masala Puri.*teen log/)
+  }
+  const shot = SHOTS.find(x => x.at === MASALA[0])     // a close look at them, on its own
+  expect(shot.until).toBe(MASALA[1])
+  expect(shot.scale).toBe(1)
+  expect(captionAt(makeEnv(PANI[0] + 0.002, 420, 900)).line).toContain('panipuri')
+  expect(captionAt(makeEnv(PANI[1] - 0.002, 420, 900)).line).toContain('masala puri')
 })
 
 test('the sign spells the real name in its own letters', () => {

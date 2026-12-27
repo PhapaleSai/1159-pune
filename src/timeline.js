@@ -51,6 +51,7 @@ export const DOOR = [0.3705, 0.392]
 export const RIDE = [0.4405, 0.560]
 export const REAR = [0.4562, 0.461]      // the scooter from behind, for a breath
 export const PANI = [0.461, 0.488]
+export const MASALA = [0.4791, 0.4824]   // close on the second order
 export const CAFE = [0.497, 0.533]
 export const HILL_START = 0.560
 

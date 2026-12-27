@@ -299,7 +299,9 @@ export function drawPerson (ctx, o) {
     ctx.fillStyle = 'rgb(200,204,214)'
     ctx.beginPath(); ctx.arc(arms[1][2] * h + h * 0.006, arms[1][3] * h - h * 0.045, h * 0.018, 0, Math.PI * 2); ctx.fill()
   }
-  if (o.bowl) {
+  if (o.bowl === 'plate') {               // a flat plate, piled
+    masalaPlate(ctx, arms[1][2] * h, arms[1][3] * h - h * 0.010, h * 0.075)
+  } else if (o.bowl) {
     const bx = arms[1][2] * h
     const by = arms[1][3] * h
     ctx.fillStyle = 'rgb(222,154,70)'
@@ -393,9 +395,29 @@ export function drawPerson (ctx, o) {
   ctx.restore()
 }
 
-/** Half a bun maska, or a slice of bread under a lot of malai. */
+/** A plate of masala puri from the side: flat puris, chutney, onion, a heap of sev. */
+function masalaPlate (ctx, x, y, r) {
+  ctx.fillStyle = 'rgb(252,252,248)'
+  ctx.beginPath(); ctx.ellipse(x, y, r, r * 0.24, 0, 0, Math.PI * 2); ctx.fill()
+  for (const k of [-0.5, 0, 0.5]) {
+    ctx.fillStyle = 'rgb(214,140,58)'; ctx.beginPath(); ctx.ellipse(x + k * r, y - r * 0.10, r * 0.30, r * 0.13, 0, 0, Math.PI * 2); ctx.fill()
+    ctx.fillStyle = 'rgb(255,212,84)'; ctx.beginPath(); ctx.ellipse(x + k * r, y - r * 0.24, r * 0.25, r * 0.16, 0, 0, Math.PI * 2); ctx.fill()
+    ctx.fillStyle = 'rgb(84,160,72)'; ctx.fillRect(x + k * r - r * 0.06, y - r * 0.40, r * 0.12, r * 0.07)
+  }
+}
+
+/** Half a bun maska, or the round bun that goes with the malai. */
 function breadInHand (ctx, x, y, h, kind) {
   const bun = kind === 'bun'
+  if (!bun) {
+    ctx.fillStyle = 'rgb(178,86,40)'
+    ctx.beginPath(); ctx.ellipse(x, y, h * 0.044, h * 0.030, 0, 0, Math.PI * 2); ctx.fill()
+    ctx.fillStyle = 'rgb(214,122,64)'
+    ctx.beginPath(); ctx.ellipse(x - h * 0.006, y - h * 0.010, h * 0.030, h * 0.014, 0, 0, Math.PI * 2); ctx.fill()
+    ctx.fillStyle = 'rgb(255,240,212)'      // dipped
+    ctx.beginPath(); ctx.ellipse(x + h * 0.030, y + h * 0.006, h * 0.016, h * 0.019, 0, 0, Math.PI * 2); ctx.fill()
+    return
+  }
   ctx.fillStyle = bun ? 'rgb(206,128,58)' : 'rgb(232,184,118)'
   ctx.beginPath(); ctx.ellipse(x, y, h * 0.040, h * 0.022, 0, Math.PI, 0); ctx.fill()
   ctx.fillStyle = bun ? 'rgb(255,226,110)' : 'rgb(255,254,246)'

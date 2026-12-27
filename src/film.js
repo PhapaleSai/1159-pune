@@ -45,8 +45,10 @@ export const SHOTS = [
   // --- the road, all three on one scooter, and two stops on it ---
   { at: 0.4405, until: 0.4562, trans: 'dip', scale: 1.00, x: 0.50, y: 0.55, to: 1.06, tx: 0.50, ty: 0.58, secs: 9, endsScene: false }, // through the city
   { at: 0.4562, until: 0.461, trans: 'cut', scale: 1.00, x: 0.50, y: 0.50, to: 1.10, tx: 0.50, ty: 0.55, secs: 3.6, endsScene: false, insert: true }, // Jai Shree Ram, 8512
-  { at: 0.461, until: 0.475, trans: 'dip', scale: 1.00, x: 0.50, y: 0.50, to: 1.05, tx: 0.50, ty: 0.53, secs: 8, endsScene: false }, // panipuri, first
-  { at: 0.475, until: 0.488, trans: 'cut', scale: 1.30, x: 0.46, y: 0.575, to: 1.24, tx: 0.47, ty: 0.57, secs: 7, endsScene: false }, // too hot
+  { at: 0.461, until: 0.475, trans: 'dip', scale: 1.00, x: 0.50, y: 0.50, to: 1.05, tx: 0.50, ty: 0.53, secs: 9, endsScene: false }, // panipuri, first
+  { at: 0.475, until: 0.4791, trans: 'cut', scale: 1.30, x: 0.46, y: 0.575, to: 1.24, tx: 0.47, ty: 0.57, secs: 5, endsScene: false }, // too hot; so, order again
+  { at: 0.4791, until: 0.4824, trans: 'cut', scale: 1.00, x: 0.50, y: 0.50, to: 1.04, tx: 0.50, ty: 0.50, secs: 3.4, endsScene: false, insert: true }, // two plates of masala puri
+  { at: 0.4824, until: 0.488, trans: 'cut', scale: 1.00, x: 0.50, y: 0.50, to: 1.05, tx: 0.51, ty: 0.53, secs: 5, endsScene: false }, // two plates, three people
   { at: 0.488, until: 0.497, trans: 'dip', scale: 1.04, x: 0.50, y: 0.56, to: 1.12, tx: 0.52, ty: 0.60, secs: 8, endsScene: false }, // back on, to Neha Cafe
   { at: 0.497, until: 0.516, trans: 'dip', scale: 1.00, x: 0.50, y: 0.50, to: 1.05, tx: 0.52, ty: 0.53, secs: 8, endsScene: false }, // Neha Cafe
   { at: 0.516, until: 0.533, trans: 'cut', scale: 1.34, x: 0.54, y: 0.575, to: 1.28, tx: 0.54, ty: 0.57, secs: 8, endsScene: false }, // three cold coffees

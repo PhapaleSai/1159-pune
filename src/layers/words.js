@@ -3,7 +3,7 @@
  * corner. Emoji only where one says it faster than the sentence would.
  */
 import { barHeight } from './frame.js'
-import { nightAt, cafeAt, paniAt, doorAt } from '../timeline.js'
+import { nightAt, cafeAt, paniAt, doorAt, MASALA } from '../timeline.js'
 
 const clamp01 = (x) => Math.max(0, Math.min(1, x))
 
@@ -44,7 +44,7 @@ export function captionAt (env) {
     return a > 0 ? { time: timeLabel(n.hour), line: n.asleep ? 'Okay. Now, sleep 😴' : n.off || n.yawn > 0 ? 'Just one more scene, he said' : 'Watching Avengers: Doomsday 🍿', a } : null
   }
   if (cafeAt(s) > 0) return { time: timeLabel(21.5 + cafeAt(s) * 0.8), line: 'Then cold coffee at Neha Cafe 🥤', a: clamp01(cafeAt(s) / 0.15) }
-  if (paniAt(s) > 0) return { time: timeLabel(21 + paniAt(s) * 0.4), line: 'First stop: panipuri 😋', a: clamp01(paniAt(s) / 0.15) }
+  if (paniAt(s) > 0) return { time: timeLabel(21 + paniAt(s) * 0.4), line: s < MASALA[0] ? 'First stop: panipuri 😋' : 'Then, 2 plate masala puri 😋', a: clamp01(paniAt(s) / 0.15) }
   return null
 }
 
